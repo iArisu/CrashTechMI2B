@@ -18,7 +18,7 @@ endif
 
 
 # ===== Project Configuration =====
-TARGET := mamama-rpg-bin
+TARGET := crashtech-bin
 SRC_DIRS := src
 ASSETS_DIR := assets
 BUILD_DIR := build
@@ -30,7 +30,7 @@ VERBOSE ?= 0
 
 $(if $(filter 1,$(VERBOSE)),\
 $(info )\
-$(info $(BOLD)===== mamama-rpg build =====$(RESET))\
+$(info $(BOLD)===== crashtech build =====$(RESET))\
 $(info MODE=$(GREEN)$(MODE)$(RESET))\
 $(info TARGET=$(YELLOW)$(TARGET)$(RESET))\
 $(info SRC_DIRS=$(BLUE)$(SRC_DIRS)$(RESET))\

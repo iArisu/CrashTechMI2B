@@ -1,0 +1,1 @@
+ARGS=STAT_MODE make run
