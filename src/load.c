@@ -107,7 +107,7 @@ int bulk_load_carcrashes_csv(
         }
     }
 
-    while ((read = getline(&line, &line_alloc_len, f)) != -1) {
+    while ((read = getline(&line, &line_alloc_len, _file)) != -1) {
         if (parse_line(line, read, &row)) {
             _fn(_instance_object, &row);
         }
