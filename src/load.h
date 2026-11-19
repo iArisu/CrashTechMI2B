@@ -5,7 +5,7 @@
 typedef struct BulkLoadedCarCrashCSVRow_s {
     int year;
     int collision_id;
-    int vehicule_id;
+    int vehicle_id;
     int location;
     int user_type;
     int severity;

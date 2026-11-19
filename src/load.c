@@ -18,7 +18,7 @@ static inline int parse_line(const char *const restrict _line, ssize_t const _re
     if (_read < 9) return 0;
     
     int *const fields[] = {
-        &_out->year, &_out->collision_id, &_out->vehicule_id, 
+        &_out->year, &_out->collision_id, &_out->vehicle_id, 
         &_out->location, &_out->user_type, &_out->severity, 
         &_out->gender, &_out->birth_year, &_out->purpose };
     const int field_count = sizeof(fields)/sizeof(int*);

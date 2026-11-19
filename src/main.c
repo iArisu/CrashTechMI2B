@@ -68,4 +68,3 @@ int main_yeardata(FILE *file) {
     return EXIT_SUCCESS;
 }
 int main_agedata(FILE *file) { return EXIT_SUCCESS; }
-int main_crashdata(FILE *file) { return EXIT_SUCCESS; }
