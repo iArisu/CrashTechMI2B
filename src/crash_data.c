@@ -47,6 +47,7 @@ uint64_t derive_node_key(const BulkLoadedCarCrashCSVRow *const _row) {
 }
 
 static void insert_record(CrashDataMode *const mode, const BulkLoadedCarCrashCSVRow *const _row);
+void avl_free(CrashDataAVL *avl);
 
 int main_crashdata(FILE *file) {
     CrashDataMode mode;
@@ -58,10 +59,31 @@ int main_crashdata(FILE *file) {
         &mode, 
         (blk_carcrashes_csv_callback_fn)&insert_record);
 
-    
+    avl_free(mode.avl);
     return EXIT_SUCCESS;
 }
 
+void avl_free(CrashDataAVL *avl) {
+    if (avl == NULL) return;
+    {
+        VehiclesLinkedNode *iter = avl->vehicles;
+        while (iter != NULL) {
+            InjuredLinkedNode *injured = iter->victims;
+            while (injured != NULL) {
+                InjuredLinkedNode *tmp = injured->next;
+                free(injured);
+                injured = tmp;
+            }
+
+            VehiclesLinkedNode *tmp = iter->next;
+            free(iter);
+            iter = tmp;
+        }
+    }
+    avl_free(avl->left);
+    avl_free(avl->right);
+    free(avl);
+}
 
 CrashDataAVL *avl_rotate_left(CrashDataAVL *a) {
 	if (a == NULL) return NULL;
