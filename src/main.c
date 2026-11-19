@@ -5,34 +5,39 @@
 #include <string.h>
 
 
-int main_statA(const char *file);
-int main_statB(const char *file);
-int main_statC(const char *file);
+int main_yeardata(FILE *_file);
+int main_agedata(FILE *_file);
+int main_crashdata(FILE *_file);
 
 
 int main(int argc, char *argv[]) {
-    if (argc <= 1 || argv[1] == NULL) {
-        // only exe path provided
-        fprintf(stderr, "Missing argument: <STAT MODE>\nUse like: %s <STAT MODE>\n", 
+    if (argc <= 2 || argv[1] == NULL || argv[2] == NULL) {
+        fprintf(stderr, "Missing arguments!\nUse like: %s <STAT MODE> <./file.csv>\n", 
             argc == 1 ? argv[0] : "(null)");
         return EXIT_FAILURE;
     }
 
-    const char *const file_stat_path = "./stat.csv";
     const char *const stat_mode = argv[1];
+    const char *const file_stat_path = argv[2];
 
-    if (strcmp(stat_mode, "STAT_A") == 0)
-        return main_statA(file_stat_path);
+    FILE *const file = fopen(file_stat_path, "rb");
+    if (file <= 0) {
+        fprintf(stderr, "File not found: %s\n", file_stat_path);
+        return EXIT_FAILURE;
+    }
 
-    if (strcmp(stat_mode, "STAT_B") == 0)
-        return main_statB(file_stat_path);
+    if (strcmp(stat_mode, "YEAR_DATA") == 0)
+        return main_yeardata(file);
 
-    if (strcmp(stat_mode, "STAT_C") == 0)
-        return main_statC(file_stat_path);
+    if (strcmp(stat_mode, "AGE_DATA") == 0)
+        return main_agedata(file);
+
+    if (strcmp(stat_mode, "CRASH_DATA") == 0)
+        return main_crashdata(file);
 
     fprintf(
         stderr, 
-        "Invalid stat mode: %s\nOnly STAT_A, STAT_B, STAT_C are valid\n", 
+        "Invalid stat mode: %s\nOnly YEAR_DATA, AGE_DATA and CRASH_DATA are valid\n", 
         stat_mode
     );
     return EXIT_FAILURE;
@@ -55,12 +60,12 @@ void print_row(void *const _null, const BulkLoadedCarCrashCSVRow *const _row) {
     );*/
 }
 
-int main_statA(const char *file) {
+int main_yeardata(FILE *file) {
     int k = 0;
     bulk_load_carcrashes_csv(file, 1, &k, &print_row);
     printf("Records : %d\n", k);
 
     return EXIT_SUCCESS;
 }
-int main_statB(const char *file) { return EXIT_SUCCESS; }
-int main_statC(const char *file) { return EXIT_SUCCESS; }
+int main_agedata(FILE *file) { return EXIT_SUCCESS; }
+int main_crashdata(FILE *file) { return EXIT_SUCCESS; }

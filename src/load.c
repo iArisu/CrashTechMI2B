@@ -75,20 +75,17 @@ static inline int parse_line(const char *const restrict _line, ssize_t const _re
 }
 
 int bulk_load_carcrashes_csv(
-    const char *const _file,
+    FILE *const _file,
     const int _has_header,
     void *_instance_object,
     blk_carcrashes_csv_callback_fn const _fn
 ) {
     if (!_file) return -1;
     if (!_fn) return -2;
-    
-    FILE *const f = fopen(_file, "rb");
-    if (!f) return -3;
 
     // increase buffuring to try reducing bottle neck due to small reads
     // BUFSIZ
-    setvbuf(f, NULL, _IOFBF, 1024 * 16);
+    setvbuf(_file, NULL, _IOFBF, 1024 * 16);
     
     char *line = NULL;
     size_t line_alloc_len = 0;
@@ -97,11 +94,11 @@ int bulk_load_carcrashes_csv(
     BulkLoadedCarCrashCSVRow row;
 
     if (_has_header) {
-        while ((read = getline(&line, &line_alloc_len, f)) < 9) {
+        while ((read = getline(&line, &line_alloc_len, _file)) < 9) {
             if (read == -1) {
                 // couldn't find the separator
                 if (line) free(line);
-                fclose(f);
+                fclose(_file);
 
                 return -1;
             }
@@ -117,7 +114,7 @@ int bulk_load_carcrashes_csv(
     }
 
     if (line) free(line);
-    fclose(f);
+    fclose(_file);
 
     return 0;
 }
