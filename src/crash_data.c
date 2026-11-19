@@ -1,4 +1,5 @@
 #include "load.h"
+#include "main.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,13 +42,18 @@ typedef struct CrashDataMode_s {
 } CrashDataMode;
 
 
-uint64_t derive_node_key(const BulkLoadedCarCrashCSVRow *const _row) {
-    if (_row == NULL) return 0;
-    return (((uint32_t)_row->year) << 31) | ((uint32_t)_row->collision_id);
-}
 
+static uint64_t derive_node_key(const BulkLoadedCarCrashCSVRow *const _row);
 static void insert_record(CrashDataMode *const mode, const BulkLoadedCarCrashCSVRow *const _row);
-void avl_free(CrashDataAVL *avl);
+
+static void avl_free(CrashDataAVL *avl);
+static CrashDataAVL *avl_rotate_left(CrashDataAVL *a);
+static CrashDataAVL *avl_rotate_right(CrashDataAVL *a);
+static CrashDataAVL *avl_double_rotate_right(CrashDataAVL *a);
+static CrashDataAVL *avl_double_rotate_left(CrashDataAVL *a);
+static CrashDataAVL *avl_equilibrate(CrashDataAVL *a);
+static CrashDataAVL *avl_insert(CrashDataAVL *_tree, uint64_t key, int *h, CrashDataAVL **_target_node);
+
 
 int main_crashdata(FILE *file) {
     CrashDataMode mode;
@@ -63,117 +69,10 @@ int main_crashdata(FILE *file) {
     return EXIT_SUCCESS;
 }
 
-void avl_free(CrashDataAVL *avl) {
-    if (avl == NULL) return;
-    {
-        VehiclesLinkedNode *iter = avl->vehicles;
-        while (iter != NULL) {
-            InjuredLinkedNode *injured = iter->victims;
-            while (injured != NULL) {
-                InjuredLinkedNode *tmp = injured->next;
-                free(injured);
-                injured = tmp;
-            }
 
-            VehiclesLinkedNode *tmp = iter->next;
-            free(iter);
-            iter = tmp;
-        }
-    }
-    avl_free(avl->left);
-    avl_free(avl->right);
-    free(avl);
-}
-
-CrashDataAVL *avl_rotate_left(CrashDataAVL *a) {
-	if (a == NULL) return NULL;
-	if (a->right == NULL) return NULL;
-	CrashDataAVL *nov = a->right;
-	a->right = nov->left;
-	nov->left = a;
-
-    int ea = a->equilibrium, eb = nov->equilibrium;
-    a->equilibrium -= 1 + (eb > 0 ? eb : 0);
-    nov->equilibrium = ((eb > 0 && ea -1 < eb) ? ea-1 :
-        (eb < 0 && ea -1 < 0) ? ea+eb-1 :
-        eb) - 1;
-	return nov;
-}
-
-CrashDataAVL *avl_rotate_right(CrashDataAVL *a) {
-	if (a == NULL) return NULL;
-	if (a->right == NULL) return NULL;
-	CrashDataAVL *nov = a->left;
-	a->left = nov->right;
-	nov->right = a;
-	int ea = a->equilibrium, eb = nov->equilibrium;
-	a->equilibrium -= (eb < 0 ? eb : 0) - 1;
-	nov->equilibrium =((eb < 0 && ea+1 > eb) ? ea+1 :
-		(eb > 0 && ea > -1) ? ea+eb+1 :
-                eb) + 1;
-	return nov;
-}
-
-CrashDataAVL *avl_double_rotate_right(CrashDataAVL *a) {
-	a->left = avl_rotate_left(a->left);
-	return avl_rotate_right(a);
-}
-
-CrashDataAVL *avl_double_rotate_left(CrashDataAVL *a) {
-	a->right = avl_rotate_right(a->right);
-    return avl_rotate_left(a);
-}
-
-CrashDataAVL *avl_equilibrate(CrashDataAVL *a) {
-	if (!a || (a->equilibrium <= 1 && a->equilibrium >= 1)) return a;
-	if (a->equilibrium <= -2) {
-		if (a->left->equilibrium <= 0) {
-			a = avl_rotate_right(a);
-		} else {
-			a = avl_double_rotate_right(a);
-		}
-	} else if (a->equilibrium >= 2) {
-		if (a->right->equilibrium >= 0) {
-            a = avl_rotate_left(a);
-        } else {
-            a = avl_double_rotate_left(a);
-        }
-	}
-
-	return a;
-}
-
-CrashDataAVL *avl_insert(CrashDataAVL *_tree, uint64_t key, int *h, CrashDataAVL **_target_node) {
-	if (_tree == NULL) {
-		*h = 1;
-        CrashDataAVL *node = calloc(1, sizeof(CrashDataAVL));
-        if (node == NULL) {
-            // panic : alloc failure
-            exit(1001);
-        }
-
-        node->key = key;
-        *_target_node = node;
-		return node;
-	}
-
-	if (key < _tree->key) {
-		_tree->left = avl_insert(_tree->left, key, h, _target_node);
-		*h = -*h;
-	} else if (key > _tree->key) {
-		_tree->right = avl_insert(_tree->right, key, h, _target_node);
-	} else {
-		*h = 0;
-        *_target_node = _tree;
-	}
-
-	if (*h != 0) {
-		_tree->equilibrium += *h;
-		_tree = avl_equilibrate(_tree);
-		*h = (_tree->equilibrium == 0) ? 0 : 1;
-	}
-
-	return _tree;
+static uint64_t derive_node_key(const BulkLoadedCarCrashCSVRow *const _row) {
+    if (_row == NULL) return 0;
+    return (((uint64_t)_row->year) << 32) | ((uint64_t)_row->collision_id);
 }
 
 static void insert_record(CrashDataMode *const _mode, const BulkLoadedCarCrashCSVRow *const _row) {
@@ -245,7 +144,7 @@ static void insert_record(CrashDataMode *const _mode, const BulkLoadedCarCrashCS
     {
         InjuredLinkedNode *const injured_node = calloc(1, sizeof(InjuredLinkedNode));
         // panic : alloc failure
-        if (vehicle_node == NULL) exit(1003);
+        if (injured_node == NULL) exit(1003);
 
         // insert in linked list
         injured_node->next = vehicle_node->victims;
@@ -258,4 +157,119 @@ static void insert_record(CrashDataMode *const _mode, const BulkLoadedCarCrashCS
 
         // TODO: check uniqueness of the victims?
     }
+}
+
+
+
+static void avl_free(CrashDataAVL *avl) {
+    if (avl == NULL) return;
+    {
+        VehiclesLinkedNode *iter = avl->vehicles;
+        while (iter != NULL) {
+            InjuredLinkedNode *injured = iter->victims;
+            while (injured != NULL) {
+                InjuredLinkedNode *tmp = injured->next;
+                free(injured);
+                injured = tmp;
+            }
+
+            VehiclesLinkedNode *tmp = iter->next;
+            free(iter);
+            iter = tmp;
+        }
+    }
+    avl_free(avl->left);
+    avl_free(avl->right);
+    free(avl);
+}
+
+static CrashDataAVL *avl_rotate_left(CrashDataAVL *a) {
+	if (a == NULL) return NULL;
+	if (a->right == NULL) return NULL;
+	CrashDataAVL *nov = a->right;
+	a->right = nov->left;
+	nov->left = a;
+
+    int ea = a->equilibrium, eb = nov->equilibrium;
+    a->equilibrium -= 1 + (eb > 0 ? eb : 0);
+    nov->equilibrium = ((eb > 0 && ea -1 < eb) ? ea-1 :
+        (eb < 0 && ea -1 < 0) ? ea+eb-1 :
+        eb) - 1;
+	return nov;
+}
+
+static CrashDataAVL *avl_rotate_right(CrashDataAVL *a) {
+	if (a == NULL) return NULL;
+	if (a->left == NULL) return NULL;
+	CrashDataAVL *nov = a->left;
+	a->left = nov->right;
+	nov->right = a;
+	int ea = a->equilibrium, eb = nov->equilibrium;
+	a->equilibrium -= (eb < 0 ? eb : 0) - 1;
+	nov->equilibrium =((eb < 0 && ea+1 > eb) ? ea+1 :
+		(eb > 0 && ea > -1) ? ea+eb+1 :
+                eb) + 1;
+	return nov;
+}
+
+static CrashDataAVL *avl_double_rotate_right(CrashDataAVL *a) {
+	a->left = avl_rotate_left(a->left);
+	return avl_rotate_right(a);
+}
+
+static CrashDataAVL *avl_double_rotate_left(CrashDataAVL *a) {
+	a->right = avl_rotate_right(a->right);
+    return avl_rotate_left(a);
+}
+
+static CrashDataAVL *avl_equilibrate(CrashDataAVL *a) {
+	if (!a || (a->equilibrium <= 1 && a->equilibrium >= 1)) return a;
+	if (a->equilibrium <= -2) {
+		if (a->left->equilibrium <= 0) {
+			a = avl_rotate_right(a);
+		} else {
+			a = avl_double_rotate_right(a);
+		}
+	} else if (a->equilibrium >= 2) {
+		if (a->right->equilibrium >= 0) {
+            a = avl_rotate_left(a);
+        } else {
+            a = avl_double_rotate_left(a);
+        }
+	}
+
+	return a;
+}
+
+static CrashDataAVL *avl_insert(CrashDataAVL *_tree, uint64_t key, int *h, CrashDataAVL **_target_node) {
+	if (_tree == NULL) {
+		*h = 1;
+        CrashDataAVL *node = calloc(1, sizeof(CrashDataAVL));
+        if (node == NULL) {
+            // panic : alloc failure
+            exit(1001);
+        }
+
+        node->key = key;
+        *_target_node = node;
+		return node;
+	}
+
+	if (key < _tree->key) {
+		_tree->left = avl_insert(_tree->left, key, h, _target_node);
+		*h = -*h;
+	} else if (key > _tree->key) {
+		_tree->right = avl_insert(_tree->right, key, h, _target_node);
+	} else {
+		*h = 0;
+        *_target_node = _tree;
+	}
+
+	if (*h != 0) {
+		_tree->equilibrium += *h;
+		_tree = avl_equilibrate(_tree);
+		*h = (_tree->equilibrium == 0) ? 0 : 1;
+	}
+
+	return _tree;
 }

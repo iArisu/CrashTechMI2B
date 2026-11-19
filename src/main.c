@@ -1,13 +1,9 @@
 #include <stdio.h>
-
-#include "load.h"
 #include <stdlib.h>
 #include <string.h>
 
-
-int main_yeardata(FILE *_file);
-int main_agedata(FILE *_file);
-int main_crashdata(FILE *_file);
+#include "load.h"
+#include "main.h"
 
 
 int main(int argc, char *argv[]) {
