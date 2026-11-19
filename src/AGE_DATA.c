@@ -1,16 +1,17 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "load.h"
 
 // LINE IS THE MAGICAL FUNCTION, IT NEEDS TO BE CHANGED BEFORE ANY TEST !!!!!
 
-typedef struct chain{
+typedef struct chainon{
   int age;
   int NbtMan, NbtFemale, NbtOthers, NbtDriver, NbtPassanger, NbtPedestrian;
   struct chainon *next;
-}chain;
+}chainon;
 
 //this create the chain and set the stats to 0. Nbts must be added with a +1 whenever it changes.
-chain* creationchainon(int a){
+chainon* creationchainon(int a){
   chainon *c = malloc(sizeof(chainon));
   if (!c) exit(100);
   c->age = a;
@@ -25,7 +26,7 @@ chain* creationchainon(int a){
 }
 
 //basic implementation fonction
-chain* insertiondebut(chainon* pnext, int a){
+chainon* insertiondebut(chainon* pnext, int a){
   chainon*first=creationchainon(a);
   if (first==NULL){
     exit(101);
@@ -35,7 +36,7 @@ chain* insertiondebut(chainon* pnext, int a){
 }
 
 //basic implementation fonction
-chain* insertfin(chainon* pnext, int a){
+chainon* insertfin(chainon* pnext, int a){
   chainon *last = creationchainon(a);
   if (last == NULL) {
     exit(102);
@@ -57,7 +58,7 @@ chain* insertfin(chainon* pnext, int a){
 }
 
 //basic implementation fonction
-chain* destrfirst(chainon* pfirst){
+chainon* destrfirst(chainon* pfirst){
   chainon*premier=pfirst;
   pfirst=pfirst->next;
   free(premier);
@@ -65,7 +66,7 @@ chain* destrfirst(chainon* pfirst){
 } 
 
 //basic implementation fonction
-chain* destrfin(chainon* pnext){
+chainon* destrfin(chainon* pnext){
   chainon *iterateur = pnext;
   if (pnext == NULL){
     return pnext;
@@ -85,7 +86,7 @@ chain* destrfin(chainon* pnext){
   return pnext;
 }
 
-void DataSorting(ligne, chain*chain){
+void DataSorting(ligne, chainon*chain){
   if (chain==NULL){
     exit(103);
   }
