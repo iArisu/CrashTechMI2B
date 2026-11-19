@@ -86,34 +86,34 @@ chainon* destrfin(chainon* pnext){
   return pnext;
 }
 
-void DataSorting(ligne, chainon*chain){
+void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain) {
   if (chain==NULL){
     exit(103);
   }
   //store the values of the person in variables
-  int genderline=line->gender;
-  int typeline=ligne->usertype;
+  int genderline=ligne->gender;
+  int typeline=ligne->user_type;
   
   //sort it in the main chain. adds +1 to the gender count
   if (genderline=1){
-    chain->NbtMale=chain->NbtMale+1;
+    chain->NbtMan=chain->NbtMan+1;
   }
   if (genderline=2){
-    chain->NbtMale=chain->NbtMale+1;
+    chain->NbtFemale=chain->NbtFemale+1;
   }
   if (genderline!=1&&genderline!=2){
-    chain->NbtMale=chain->NbtMale+1;
+    chain->NbtOthers=chain->NbtOthers+1;
   }
   
   //sort it in the main chain. adds +1 to the type count 
   if (typeline=1){
-    chain->NbtMale=chain->NbtMale+1;
+    chain->NbtMan=chain->NbtMan+1;
   }
   if (typeline=2){
-    chain->NbtMale=chain->NbtMale+1;
+    chain->NbtMan=chain->NbtMan+1;
   }
   if (typeline=3){
-    chain->NbtMale=chain->NbtMale+1;
+    chain->NbtMan=chain->NbtMan+1;
   }
 }
 
