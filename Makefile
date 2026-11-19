@@ -20,7 +20,6 @@ endif
 # ===== Project Configuration =====
 TARGET := crashtech-bin
 SRC_DIRS := src
-ASSETS_DIR := assets
 BUILD_DIR := build
 BUILD_VARIANT_DIR := $(BUILD_DIR)/$(MODE)
 
@@ -34,7 +33,6 @@ $(info $(BOLD)===== crashtech build =====$(RESET))\
 $(info MODE=$(GREEN)$(MODE)$(RESET))\
 $(info TARGET=$(YELLOW)$(TARGET)$(RESET))\
 $(info SRC_DIRS=$(BLUE)$(SRC_DIRS)$(RESET))\
-$(info ASSETS_DIR=$(BLUE)$(ASSETS_DIR)$(RESET))\
 $(info BUILD_DIR=$(BLUE)$(BUILD_DIR)$(RESET))\
 $(info BUILD_VARIANT_DIR=$(BLUE)$(BUILD_VARIANT_DIR)$(RESET))\
 $(info $(BOLD)============================$(RESET))\
@@ -135,62 +133,16 @@ else
 endif
 
 # ===== Targets =====
-.PHONY: clean all program bin assets run fast-run chk-valgrind chk-strace clangd-flags
+.PHONY: clean all program bin run fast-run chk-valgrind chk-strace clangd-flags
 
 all: program
 
 
 
 # ===== Packaging =====
-program: bin assets
+program: bin
 
 bin: $(BUILD_VARIANT_DIR)/$(TARGET)
-
-assets: $(BUILD_VARIANT_DIR)/$(ASSETS_DIR)
-
-$(BUILD_VARIANT_DIR)/$(ASSETS_DIR):
-	@echo "GEN $@"
-	@rm -rf $@
-	@mkdir -p $(BUILD_VARIANT_DIR)
-	@cp -r $(ASSETS_DIR) $@
-	
-
-
-# ===== Testing =====
-run: program
-	@./$(BUILD_VARIANT_DIR)/$(TARGET) $(ARGS)
-
-# Can't be used with ASan
-chk-valgrind: program
-	mkdir -p ./$(BUILD_VARIANT_DIR)/logs/
-	valgrind \
-		-s \
-		--leak-check=full \
-		--xtree-memory=full \
-		--show-leak-kinds=all \
-		--track-origins=yes \
-		--log-file=./$(BUILD_VARIANT_DIR)/logs/valgrind.log \
-		--xtree-memory-file=./$(BUILD_VARIANT_DIR)/logs/xtree.xml \
-		./$(BUILD_VARIANT_DIR)/$(TARGET) $(ARGS)
-	@echo "[VALGRIND]: Logs available at ./$(BUILD_VARIANT_DIR)/logs/valgrind.log"
-	@echo "[VALGRIND]: Xtree available at ./$(BUILD_VARIANT_DIR)/logs/xtree.xml"
-	@echo "[VALGRIND]: Analyse with: callgrind_annotate ./$(BUILD_VARIANT_DIR)/logs/xtree.xml"
-
-
-# Can't be used with ASan
-chk-strace: program
-	mkdir -p ./$(BUILD_VARIANT_DIR)/logs/
-	strace \
-		-ff \
-		-tt \
-		-o \
-		./$(BUILD_VARIANT_DIR)/logs/strace.log \
-		./$(BUILD_VARIANT_DIR)/$(TARGET) $(ARGS)
-	@echo "[STRACE]: Logs available at ./$(BUILD_VARIANT_DIR)/logs/strace.log"
-
-
-chk-asan: program
-	ASAN_OPTIONS=fast_unwind_on_malloc=0:symbolize=1 ./$(BUILD_VARIANT_DIR)/$(TARGET) $(ARGS)
 
 
 # ===== Cleaning =====
@@ -215,14 +167,6 @@ $(BUILD_VARIANT_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-
-
-
-# ===== IDE Tooling =====
-clangd-flags:
-	@for f in $(COMMON_CFLAGS) $(CLANG_FLAGS); do \
-		echo $$f; \
-	done
 
 # ===== Dependencies =====
 -include $(DEPS)
