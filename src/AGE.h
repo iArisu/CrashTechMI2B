@@ -32,4 +32,6 @@ int getPassangers(chainon*chain, int age);
 
 int getPedestrian(chainon*chain, int age);
 
+int useryear(const BulkLoadedCarCrashCSVRow *const ligne)
 
+void AgeAffichage()
