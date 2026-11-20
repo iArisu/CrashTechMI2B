@@ -8,3 +8,4 @@
 /.nix-gc-root
 /.nix-gc-root-*-link
 /flake.nix
+/flake.lock
