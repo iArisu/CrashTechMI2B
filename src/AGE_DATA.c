@@ -1,14 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "load.h"
+#include "AGE.h"
 
-// LINE IS THE MAGICAL FUNCTION, IT NEEDS TO BE CHANGED BEFORE ANY TEST !!!!!
-//Male[0] is the number of male, 1 is the number of male drivers, 2 is passengers and 3 is pedestrian
-typedef struct chainon{
-  int age;
-  int Male[4], Female[4], Others[4];
-  struct chainon *next;
-}chainon;
 
 //this create the chain and set the stats to 0. Nbts must be added with a +1 whenever it changes.
 chainon* creationchainon(int a){
@@ -36,17 +30,18 @@ chainon* creationchainon(int a){
 }
 
 //basic implementation fonction
-chainon* insertiondebut(chainon* pnext, int a){
+chainon* insertiondebut(chainon* pnext, int a, CarCrashCSVRow* row){
   chainon*first=creationchainon(a);
   if (first==NULL){
     exit(101);
     }
   first->next=pnext;
+  DataSorting(first, row);
   return first;
 }
 
 //basic implementation fonction
-chainon* insertfin(chainon* pnext, int a){
+chainon* insertfin(chainon* pnext, int a, CarCrashCSVRow* row){
   chainon *last = creationchainon(a);
   if (last == NULL) {
     exit(102);
@@ -64,11 +59,12 @@ chainon* insertfin(chainon* pnext, int a){
     }
     precedent->next = last;
   }
+  DataSorting(last, row);
   return pnext;
 }
 
 //basic implementation fonction
-chainon* insertminnieu(chainon* pnext, int a){
+chainon* insertmillieu(chainon* pnext, int a, CarCrashCSVRow* row){
   if (pnext == NULL) {
     exit(105);
   }
@@ -87,21 +83,36 @@ chainon* insertminnieu(chainon* pnext, int a){
   chainon*new=creationchainon(a);
   new->next=itterateur;
   itterateurp->next=new;
+  DataSorting(new, row);
+  return(pnext);
 }
 
-//searches for the right value. -1 if failled, 0 if before 1st value, 1 if first value, 2 if between first and last and 3 if after last
+//searches for the right value. 
 int searchforvalue(chainon*chain, int a){
+  
   if (chain == NULL) {
-    exit(105);
+    return(-1);
   }
-  if (chain->next == NULL) {
-    exit(106);
+  
+  if (chain->next == NULL){
+      if (a==chain->age){
+        return(1);
+      }
+        if (a<chain->age){
+        return(0);
+     }
+        if (a>chain->age){
+       return(-2);
+     }
   }
+  
+  int b=0;
+  
   if (a<=chain->age){
-    if (a==chain->age){
+      if (a==chain->age){
       return(1);
     }
-    else{
+      if (a<chain->age){
       return(0);
     }
   }
@@ -111,18 +122,19 @@ int searchforvalue(chainon*chain, int a){
   while (a<=itterateur->age){
     if (itterateur->next!=NULL){
       itterateur=itterateur->next;
+      b++;
       }
     else{
-      return(3);
+      return(-2);
     }
   }
   if (a==itterateur->age){
-    return(1);
+    return(b);
   }
   if (a<itterateur->age){
-    return(2);
+    return(-3);
   }
-  return(-1);
+  return(-4);
 }
 
 //basic implementation fonction
@@ -133,7 +145,7 @@ chainon* destrfirst(chainon* pfirst){
   return pfirst;
 } 
 
-void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain) {
+void DataSorting(chainon* chain, CarCrashCSVRow* ligne) {
   if (chain==NULL){
     exit(103);
   }  
@@ -177,8 +189,48 @@ void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain) {
   }
 }
 
-int useryear(const BulkLoadedCarCrashCSVRow *const ligne){
+int useryear(CarCrashCSVRow* ligne){
   return(ligne->year-ligne->birth_year);
 }
 
+chainon *load_Chain(FILE *file) {
 
+    CarCrashCSVRow row;
+    chainon*chain=NULL;
+    
+    while (read_crash_row(file, &row)) {
+        int age = useryear(&row);
+        int position = searchforvalue(chain, age);
+        
+        //cas ou la chaine est vide
+        if (position == -1){
+          chain=creationchainon(age);
+          DataSorting(chain, &row);
+        }
+        
+        //cas ou le chainon existe deja
+        if (position >= 1){
+          chainon*itterateur = chain;
+          for (int i=0; i<=position; i++){
+            itterateur=itterateur->next;
+          }
+          DataSorting(itterateur, &row);
+        }
+        
+        //cas ou la chaine n'est pas vide mais le chainon n'existe pas
+        if (position <= 0){
+          if (position == 0){
+            chain=insertiondebut(chain, age, &row);          
+          }
+          
+          if (position == -2){
+            chain=insertfin(chain, age, &row);          
+          }
+          
+          if (position == -3){
+            chain=insertmillieu(chain, age, &row);          
+          }
+        }
+    }
+    return (chain);
+  }
