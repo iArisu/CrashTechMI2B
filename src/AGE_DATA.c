@@ -3,6 +3,13 @@
 #include "load.h"
 #include "AGE.h"
 
+// LINE IS THE MAGICAL FUNCTION, IT NEEDS TO BE CHANGED BEFORE ANY TEST !!!!!
+//Male[0] is the number of male, 1 is the number of male drivers, 2 is passengers and 3 is pedestrian
+typedef struct chainon{
+  int age;
+  int Male[4], Female[4], Others[4];
+  struct chainon *next;
+}chainon;
 
 //this create the chain and set the stats to 0. Nbts must be added with a +1 whenever it changes.
 chainon* creationchainon(int a){
@@ -152,85 +159,37 @@ void DataSorting(chainon* chain, CarCrashCSVRow* ligne) {
   //sort it in the main chain. adds +1 to the gender count and to the type count for each genders
   if (ligne->gender==1){
     chain->Male[0]++;
-    if (ligne->user_type==1){
+    if (ligne->type==1){
        chain->Male[1]++;
     }
-    if (ligne->user_type==2){
+    if (ligne->type==2){
        chain->Male[2]++;
     }
-    if (ligne->user_type==3){
+    if (ligne->type==3){
        chain->Male[3]++;
     }
   }
-
   if (ligne->gender==2){
     chain->Female[0]++;
-    if (ligne->user_type==1){
+    if (ligne->type==1){
        chain->Female[1]++;
     }
-    if (ligne->user_type==2){
+    if (ligne->type==2){
        chain->Female[2]++;
     }
-    if (ligne->user_type==3){
+    if (ligne->type==3){
        chain->Female[3]++;
     }
   }
   else{
     chain->Others[0]++;
-    if (ligne->user_type==1){
+    if (ligne->type==1){
        chain->Others[1]++;
     }
-    if (ligne->user_type==2){
+    if (ligne->type==2){
        chain->Others[2]++;
     }
-    if (ligne->user_type==3){
+    if (ligne->type==3){
        chain->Others[3]++;
     }
-  }
-}
-
-int useryear(CarCrashCSVRow* ligne){
-  return(ligne->year-ligne->birth_year);
-}
-
-chainon *load_Chain(FILE *file) {
-
-    CarCrashCSVRow row;
-    chainon*chain=NULL;
-    
-    while (read_crash_row(file, &row)) {
-        int age = useryear(&row);
-        int position = searchforvalue(chain, age);
-        
-        //cas ou la chaine est vide
-        if (position == -1){
-          chain=creationchainon(age);
-          DataSorting(chain, &row);
-        }
-        
-        //cas ou le chainon existe deja
-        if (position >= 1){
-          chainon*itterateur = chain;
-          for (int i=0; i<=position; i++){
-            itterateur=itterateur->next;
-          }
-          DataSorting(itterateur, &row);
-        }
-        
-        //cas ou la chaine n'est pas vide mais le chainon n'existe pas
-        if (position <= 0){
-          if (position == 0){
-            chain=insertiondebut(chain, age, &row);          
-          }
-          
-          if (position == -2){
-            chain=insertfin(chain, age, &row);          
-          }
-          
-          if (position == -3){
-            chain=insertmillieu(chain, age, &row);          
-          }
-        }
-    }
-    return (chain);
   }
