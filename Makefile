@@ -1,8 +1,5 @@
 # ===== Colors =====
-RED    := $(shell printf '\033[31m')
 GREEN  := $(shell printf '\033[32m')
-YELLOW := $(shell printf '\033[33m')
-BLUE   := $(shell printf '\033[34m')
 RESET  := $(shell printf '\033[0m')
 BOLD   := $(shell printf '\033[1m')
 
@@ -22,22 +19,6 @@ TARGET := crashtech-bin
 SRC_DIRS := src
 BUILD_DIR := build
 BUILD_VARIANT_DIR := $(BUILD_DIR)/$(MODE)
-
-
-# ===== Pretty print =====
-VERBOSE ?= 0
-
-$(if $(filter 1,$(VERBOSE)),\
-$(info )\
-$(info $(BOLD)===== crashtech build =====$(RESET))\
-$(info MODE=$(GREEN)$(MODE)$(RESET))\
-$(info TARGET=$(YELLOW)$(TARGET)$(RESET))\
-$(info SRC_DIRS=$(BLUE)$(SRC_DIRS)$(RESET))\
-$(info BUILD_DIR=$(BLUE)$(BUILD_DIR)$(RESET))\
-$(info BUILD_VARIANT_DIR=$(BLUE)$(BUILD_VARIANT_DIR)$(RESET))\
-$(info $(BOLD)============================$(RESET))\
-$(info )\
-)
 
 
 
