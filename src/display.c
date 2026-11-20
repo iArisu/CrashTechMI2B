@@ -28,25 +28,25 @@ void term_set_cursor_pos(int x, int y)
     printf("\033[%d;%dH", x, y);
 }
 
-void term_set_rawmode(struct termios *orig)
-{
-    tcgetattr(STDIN_FILENO, orig);
-    struct termios brut = *orig;
-    brut.c_lflag &= ~(ICANON | ECHO);
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, &brut);
-}
-
-void term_clear_rawmode(struct termios *const orig)
-{
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, orig);
-}
-
 void term_enter_alt_screen(void) {
     printf("\033[?1049h\033[H");
 }
 
 void term_exit_alt_screen(void) {
     printf("\033[?1049l");
+}
+
+void term_set_rawmode(struct termios *original)
+{
+    tcgetattr(STDIN_FILENO, original);
+    struct termios rawterm = *original;
+    rawterm.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &rawterm);
+}
+
+void term_clear_rawmode(struct termios *const original)
+{
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, original);
 }
 
 
@@ -57,8 +57,8 @@ char *ask_id(char *title, size_t max_char)
     id[id_fill] = '\0';
     if (!id) exit(9999);
 
-    struct termios orig;
-    term_set_rawmode(&orig);
+    struct termios original;
+    term_set_rawmode(&original);
     term_enter_alt_screen();
 
     term_hide_cursor();
@@ -133,7 +133,7 @@ char *ask_id(char *title, size_t max_char)
     }
 
     term_exit_alt_screen();
-    term_clear_rawmode(&orig);
+    term_clear_rawmode(&original);
 
     term_show_cursor();
     term_clear_screen();
