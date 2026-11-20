@@ -14,8 +14,6 @@ chainon* insertiondebut(chainon* pnext, int a);
 
 chainon* insertfin(chainon* pnext, int a);
 
-chainon* destrfirst(chainon* pfirst);
-
 chainon* destrfin(chainon* pnext);
 
 void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain);

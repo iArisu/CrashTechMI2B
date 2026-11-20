@@ -68,33 +68,70 @@ chainon* insertfin(chainon* pnext, int a){
 }
 
 //basic implementation fonction
+chainon* insertminnieu(chainon* pnext, int a){
+  if (pnext == NULL) {
+    exit(105);
+  }
+  if (pnext->next == NULL) {
+    exit(106);
+  }
+  
+  chainon *itterateur = pnext;
+  chainon *itterateurp = pnext;
+  
+  while (a<itterateur->age){
+    itterateurp=itterateur;
+    itterateur=itterateur->next;
+  }
+  
+  chainon*new=creationchainon(a);
+  new->next=itterateur;
+  itterateurp->next=new;
+}
+
+//searches for the right value. -1 if failled, 0 if before 1st value, 1 if first value, 2 if between first and last and 3 if after last
+int searchforvalue(chainon*chain, int a){
+  if (chain == NULL) {
+    exit(105);
+  }
+  if (chain->next == NULL) {
+    exit(106);
+  }
+  if (a<=chain->age){
+    if (a==chain->age){
+      return(1);
+    }
+    else{
+      return(0);
+    }
+  }
+  
+  chainon *itterateur = chain;
+  
+  while (a<=itterateur->age){
+    if (itterateur->next!=NULL){
+      itterateur=itterateur->next;
+      }
+    else{
+      return(3);
+    }
+  }
+  if (a==itterateur->age){
+    return(1);
+  }
+  if (a<itterateur->age){
+    return(2);
+  }
+  return(-1);
+}
+
+//basic implementation fonction
 chainon* destrfirst(chainon* pfirst){
   chainon*premier=pfirst;
   pfirst=pfirst->next;
   free(premier);
   return pfirst;
 } 
-
-//basic implementation fonction
-chainon* destrfin(chainon* pnext){
-  chainon *iterateur = pnext;
-  if (pnext == NULL){
-    return pnext;
-  }
-  if (pnext->next == NULL){
-    chainon*destruct=pnext;
-    pnext = NULL;
-    free(destruct);
-    return pnext;
-  }
-  while (iterateur->next->next != NULL){
-    iterateur = iterateur->next;
-  }
-  chainon*destruct=iterateur->next;
-  iterateur->next=NULL;
-  free(destruct);
-  return pnext;
-}
 
 void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain) {
   if (chain==NULL){
@@ -139,4 +176,9 @@ void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain) {
     }
   }
 }
+
+int useryear(const BulkLoadedCarCrashCSVRow *const ligne){
+  return(ligne->year-ligne->birth_year);
+}
+
 
