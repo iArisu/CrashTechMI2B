@@ -3,10 +3,10 @@
 #include "load.h"
 
 // LINE IS THE MAGICAL FUNCTION, IT NEEDS TO BE CHANGED BEFORE ANY TEST !!!!!
-
+//Male[0] is the number of male, 1 is the number of male drivers, 2 is passengers and 3 is pedestrian
 typedef struct chainon{
   int age;
-  int NbtMan, NbtFemale, NbtOthers, NbtDriver, NbtPassanger, NbtPedestrian;
+  int Male[4], Female[4], Others[4];
   struct chainon *next;
 }chainon;
 
@@ -15,12 +15,22 @@ chainon* creationchainon(int a){
   chainon *c = malloc(sizeof(chainon));
   if (!c) exit(100);
   c->age = a;
-  c->NbtMan=0;
-  c->NbtFemale=0;
-  c->NbtOthers=0;
-  c->NbtDriver=0;
-  c->NbtPassanger=0;
-  c->NbtPedestrian=0;
+  
+  c->Male[0]=0;
+  c->Male[1]=0;
+  c->Male[2]=0;
+  c->Male[3]=0;
+  
+  c->Female[0]=0;
+  c->Female[1]=0;
+  c->Female[2]=0;
+  c->Female[3]=0;
+  
+  c->Others[0]=0;
+  c->Others[1]=0;
+  c->Others[2]=0;
+  c->Others[3]=0;
+  
   c->next = NULL;
   return c;
 }
@@ -89,44 +99,43 @@ chainon* destrfin(chainon* pnext){
 void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain) {
   if (chain==NULL){
     exit(103);
+  }  
+  //sort it in the main chain. adds +1 to the gender count and to the type count for each genders
+  if (ligne->gender==1){
+    chain->Male[0]++;
+    if (ligne->type==1){
+       chain->Male[1]++;
+    }
+    if (ligne->type==2){
+       chain->Male[2]++;
+    }
+    if (ligne->type==3){
+       chain->Male[3]++;
+    }
   }
-  //store the values of the person in variables
-  int genderline=ligne->gender;
-  int typeline=ligne->user_type;
-  
-  //sort it in the main chain. adds +1 to the gender count
-  if (genderline=1){
-    chain->NbtMan=chain->NbtMan+1;
-  }
-  if (genderline=2){
-    chain->NbtFemale=chain->NbtFemale+1;
-  }
-  if (genderline!=1&&genderline!=2){
-    chain->NbtOthers=chain->NbtOthers+1;
-  }
-  
-  //sort it in the main chain. adds +1 to the type count 
-  if (typeline=1){
-    chain->NbtMan=chain->NbtMan+1;
-  }
-  if (typeline=2){
-    chain->NbtMan=chain->NbtMan+1;
-  }
-  if (typeline=3){
-    chain->NbtMan=chain->NbtMan+1;
-  }
-}
 
-//get the stats in % of the people by gender.
-
-float statisticsf(int fdata, int hdata){
-  int total=fdata+hdata;
-  return((fdata/total)*100);
-}
-
-float statisticsh(int fdata, int hdata){
-  int total=fdata+hdata;
-  return((hdata/total)*100);
-}
-
+  if (ligne->gender==2){
+    chain->Female[0]++;
+    if (ligne->type==1){
+       chain->Female[1]++;
+    }
+    if (ligne->type==2){
+       chain->Female[2]++;
+    }
+    if (ligne->type==3){
+       chain->Female[3]++;
+    }
+  }
+  else{
+    chain->Others[0]++;
+    if (ligne->type==1){
+       chain->Others[1]++;
+    }
+    if (ligne->type==2){
+       chain->Others[2]++;
+    }
+    if (ligne->type==3){
+       chain->Others[3]++;
+    }
+  }
 
