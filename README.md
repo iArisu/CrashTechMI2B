@@ -1,1 +1,1 @@
-ARGS=STAT_MODE make run
+`MODE=release make clean program && ./build/release/crashtech-bin <STAT MODE> <./file.csv>`
