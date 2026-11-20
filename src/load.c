@@ -1,7 +1,9 @@
 #include "load.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 
 /*
@@ -17,16 +19,13 @@ static inline int parse_line(const char *const restrict _line, ssize_t const _re
     if (_read == -1) return 0;
     if (_read < 9) return 0;
     
-    int *const fields[] = {
-        &_out->year, &_out->collision_id, &_out->vehicle_id, 
-        &_out->location, &_out->user_type, &_out->severity, 
-        &_out->gender, &_out->birth_year, &_out->purpose };
-    const int field_count = sizeof(fields)/sizeof(int*);
+    int32_t fields[9] = { 0 };
+    const int field_count = sizeof(fields)/sizeof(int32_t);
 
     ssize_t off = 0;
     for (int field_idx = 0; field_idx < field_count; field_idx++) {
-        unsigned char consumed = 0; // acts as flag
-        int acc = 0;
+        uint8_t consumed = 0; // acts as flag
+        int32_t acc = 0;
 
         for (; off < _read; off++) {
             const char c = _line[off];
@@ -63,13 +62,23 @@ static inline int parse_line(const char *const restrict _line, ssize_t const _re
             return 0;
         }
 
-        *fields[field_idx] = acc;
+        fields[field_idx] = acc;
     }
 
     while (off < _read) {
         const char c = _line[off++];
         if (c != '\r' && c != '\n') return 0;
     }
+
+    _out->year = (uint32_t)fields[0];
+    _out->collision_id = (uint32_t)fields[1];
+    _out->vehicle_id = (uint8_t)fields[2];
+    _out->location = (uint8_t)fields[3];
+    _out->user_type = (uint8_t)fields[4];
+    _out->severity = (uint8_t)fields[5];
+    _out->gender = (uint8_t)fields[6];
+    _out->birth_year = (uint32_t)fields[7];
+    _out->purpose = (uint8_t)fields[8];
 
     return field_count;
 }

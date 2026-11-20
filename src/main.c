@@ -2,8 +2,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <stdio.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <termios.h>
+#include <unistd.h>
+
+
+#include "display.h"
 #include "load.h"
 #include "main.h"
+
 
 
 int main(int argc, char *argv[]) {
@@ -16,8 +25,11 @@ int main(int argc, char *argv[]) {
     const char *const stat_mode = argv[1];
     const char *const file_stat_path = argv[2];
 
+    ask_id("Bonjouuur", 100);
+    return EXIT_SUCCESS;
+
     FILE *const file = fopen(file_stat_path, "rb");
-    if (file <= 0) {
+    if (file == NULL) {
         fprintf(stderr, "File not found: %s\n", file_stat_path);
         return EXIT_FAILURE;
     }
@@ -39,28 +51,5 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
 }
 
-
-void print_row(void *const _null, const BulkLoadedCarCrashCSVRow *const _row) {
-    (*((int*)_null))++;
-    /*printf("-> %d %d %d %d %d %d %d %d %d %d\n",
-        _row->a, 
-        _row->b, 
-        _row->c, 
-        _row->d, 
-        _row->e, 
-        _row->f, 
-        _row->g, 
-        _row->h, 
-        _row->i, 
-        _row->j
-    );*/
-}
-
-int main_yeardata(FILE *file) {
-    int k = 0;
-    bulk_load_carcrashes_csv(file, 1, &k, &print_row);
-    printf("Records : %d\n", k);
-
-    return EXIT_SUCCESS;
-}
-int main_agedata(FILE *file) { return EXIT_SUCCESS; }
+int main_yeardata(FILE *const file) { return EXIT_SUCCESS; }
+int main_agedata(FILE *const file) { return EXIT_SUCCESS; }

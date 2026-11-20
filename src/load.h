@@ -1,17 +1,18 @@
 #pragma once
 
+#include <stdint.h>
 #include <stdio.h>
 
 typedef struct BulkLoadedCarCrashCSVRow_s {
-    int year;
-    int collision_id;
-    int vehicle_id;
-    int location;
-    int user_type;
-    int severity;
-    int gender;
-    int birth_year;
-    int purpose;
+    uint32_t year;
+    uint32_t birth_year;
+    uint32_t collision_id;
+    uint8_t vehicle_id;
+    uint8_t location;
+    uint8_t user_type;
+    uint8_t severity;
+    uint8_t gender;
+    uint8_t purpose;
 } BulkLoadedCarCrashCSVRow;
 
 typedef void (*blk_carcrashes_csv_callback_fn)(void *, const BulkLoadedCarCrashCSVRow *);
