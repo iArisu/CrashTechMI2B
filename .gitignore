@@ -1,2 +1,10 @@
-/stat.csv
+# Build
 /build/
+
+# Test
+/stat.csv
+
+# Tooling
+/.nix-gc-root
+/.nix-gc-root-*-link
+/flake.nix
