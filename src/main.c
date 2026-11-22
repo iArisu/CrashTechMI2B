@@ -22,13 +22,13 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    const char *const stat_mode = argv[1];
-    const char *const file_stat_path = argv[2];
+    char *stat_mode = argv[1];
+    char *file_stat_path = argv[2];
 
-    ask_id("Bonjouuur", 100);
-    return EXIT_SUCCESS;
+    //ask_id("Bonjouuur", 100);
+    //return EXIT_SUCCESS;
 
-    FILE *const file = fopen(file_stat_path, "rb");
+    FILE *file = fopen(file_stat_path, "rb");
     if (file == NULL) {
         fprintf(stderr, "File not found: %s\n", file_stat_path);
         return EXIT_FAILURE;
@@ -51,5 +51,5 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
 }
 
-int main_yeardata(FILE *const file) { return EXIT_SUCCESS; }
-int main_agedata(FILE *const file) { return EXIT_SUCCESS; }
+int main_yeardata(FILE *file) { return EXIT_SUCCESS; }
+int main_agedata(FILE *file) { return EXIT_SUCCESS; }

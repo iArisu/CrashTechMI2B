@@ -1,129 +1,84 @@
 #include "load.h"
 
 #include <stdint.h>
-#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
 
-/*
- * Aggressively optimized routine to parse a line with a hardcoded pattern.
- *
- * 10-times faster than:
- *  sscanf(line, "%d;%d;%d;%d;%d;%d;%d;%d;%d;%d", &(out->...), &(out->...), ...);
- *
- * returns 0 on fail, 10 on success
-*/
-static inline int parse_line(const char *const restrict _line, ssize_t const _read, BulkLoadedCarCrashCSVRow *const restrict _out) {
-    if (_line == NULL) return 0;
-    if (_read == -1) return 0;
-    if (_read < 9) return 0;
+/**
+ * Returns 1 on success, 0 on fail.
+ */
+int parse_line(char *line, size_t read, CarCrashCSVRow * out);
+
+
+/**
+ * Returns 1 on success, 0 on fail.
+ */
+int read_crash_row(FILE *file, CarCrashCSVRow *out) {
+    if (file == NULL) return 0;
+    if (out == NULL) return 0;
+
+    char buffer[512];
     
-    int32_t fields[9] = { 0 };
-    const int field_count = sizeof(fields)/sizeof(int32_t);
+    while (fgets(buffer, sizeof(buffer), file) != NULL) {
+        if (parse_line(buffer, strlen(buffer), out)) {
+            return 1;
+        }
+    }
 
-    ssize_t off = 0;
-    for (int field_idx = 0; field_idx < field_count; field_idx++) {
-        uint8_t consumed = 0; // acts as flag
-        int32_t acc = 0;
+    return 0;
+}
 
-        for (; off < _read; off++) {
-            const char c = _line[off];
-            const unsigned char normalized = (unsigned char) (c - '0');
 
-            if (normalized <= 9) {
-                consumed = 1;
-                acc = acc * 10 + normalized;
-            } else {
-                // skip LF/CRLF
-                if (c == '\n' || c == '\r') {
-                    off++;
-                    break;
-                }
 
-                if (c == ';' && consumed && field_idx < field_count - 1) {
-                    off++;
-                    break;
-                }
+int parse_line(char *line, size_t read, CarCrashCSVRow * out) {
+    if (line == NULL) return 0;
+    if (read < 9) return 0;
 
-                // if (c == ';' && !consumed)
-                // ==> fail, no int parsed
+    size_t off = 0;
+    uint32_t fields[9] = { 0 };
 
-                // if field_idx == field_count - 1
-                // ends with ';' ?
+    for (int i = 0; i < 9; i++) {
+        size_t start = off;
+        uint32_t acc = 0;
 
-                // else
-                // ==> fail, not an int nor control char
-                return 0;
-            }
+        while (off < read && line[off] >= '0' && line[off] <= '9') {
+            acc = acc * 10 + (uint32_t)(line[off] - '0');
+            off++;
         }
 
-        if (!consumed) {
+        if (off == start) {
+            return 0; // no int consumed
+        }
+
+        fields[i] = acc;
+
+        if (i < 8) {
+            if (off >= read || line[off] != ';') {
+                return 0; // field must be followed by ';'
+            }
+            off++; // skip ';'
+        }
+    }
+
+    while (off < read) {
+        char c = line[off++];
+        if (c != '\r' && c != '\n') {
             return 0;
         }
 
-        fields[field_idx] = acc;
+        off++;
     }
 
-    while (off < _read) {
-        const char c = _line[off++];
-        if (c != '\r' && c != '\n') return 0;
-    }
+    out->year = (uint32_t)fields[0];
+    out->collision_id = (uint32_t)fields[1];
+    out->vehicle_id = (uint8_t)fields[2];
+    out->location = (uint8_t)fields[3];
+    out->user_type = (uint8_t)fields[4];
+    out->severity = (uint8_t)fields[5];
+    out->gender = (uint8_t)fields[6];
+    out->birth_year = (uint32_t)fields[7];
+    out->purpose = (uint8_t)fields[8];
 
-    _out->year = (uint32_t)fields[0];
-    _out->collision_id = (uint32_t)fields[1];
-    _out->vehicle_id = (uint8_t)fields[2];
-    _out->location = (uint8_t)fields[3];
-    _out->user_type = (uint8_t)fields[4];
-    _out->severity = (uint8_t)fields[5];
-    _out->gender = (uint8_t)fields[6];
-    _out->birth_year = (uint32_t)fields[7];
-    _out->purpose = (uint8_t)fields[8];
-
-    return field_count;
-}
-
-int bulk_load_carcrashes_csv(
-    FILE *const _file,
-    const int _has_header,
-    void *_instance_object,
-    blk_carcrashes_csv_callback_fn const _fn
-) {
-    if (!_file) return -1;
-    if (!_fn) return -2;
-
-    // increase buffuring to try reducing bottle neck due to small reads
-    // BUFSIZ
-    setvbuf(_file, NULL, _IOFBF, 1024 * 16);
-    
-    char *line = NULL;
-    size_t line_alloc_len = 0;
-    ssize_t read = 0;
-
-    BulkLoadedCarCrashCSVRow row;
-
-    if (_has_header) {
-        while ((read = getline(&line, &line_alloc_len, _file)) < 9) {
-            if (read == -1) {
-                // couldn't find the separator
-                if (line) free(line);
-                fclose(_file);
-
-                return -1;
-            }
-            // wait for a line with more than 9 chars (9 separators)
-            continue;
-        }
-    }
-
-    while ((read = getline(&line, &line_alloc_len, _file)) != -1) {
-        if (parse_line(line, read, &row)) {
-            _fn(_instance_object, &row);
-        }
-    }
-
-    if (line) free(line);
-    fclose(_file);
-
-    return 0;
+    return 1;
 }

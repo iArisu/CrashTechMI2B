@@ -13,17 +13,6 @@ typedef struct BulkLoadedCarCrashCSVRow_s {
     uint8_t severity;
     uint8_t gender;
     uint8_t purpose;
-} BulkLoadedCarCrashCSVRow;
+} CarCrashCSVRow;
 
-typedef void (*blk_carcrashes_csv_callback_fn)(void *, const BulkLoadedCarCrashCSVRow *);
-
-/**
- * Takes ownership on file.
- * Returns 0 on success, other int otherwise.
- */
-int bulk_load_carcrashes_csv(
-    FILE *const _file,
-    const int _has_header,
-    void *_instance_object,
-    blk_carcrashes_csv_callback_fn const _fn
-);
+int read_crash_row(FILE *file, CarCrashCSVRow *out);

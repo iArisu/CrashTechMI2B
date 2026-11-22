@@ -43,23 +43,28 @@ typedef struct CrashDataMode_s {
 
 
 
-static inline uint64_t derive_node_key(const BulkLoadedCarCrashCSVRow *_row);
-static inline uint64_t derive_node_key2(uint32_t _year, uint32_t _collision_id);
+uint64_t derive_node_key(CarCrashCSVRow *row);
+uint64_t derive_node_key2(uint32_t year, uint32_t collision_id);
 
-static void insert_record(CrashDataMode *mode, const BulkLoadedCarCrashCSVRow *_row);
+void insert_record(CrashDataMode *mode, CarCrashCSVRow *row);
 
-static void avl_free(CrashDataAVL *avl);
-static CrashDataAVL *avl_rotate_left(CrashDataAVL *a);
-static CrashDataAVL *avl_rotate_right(CrashDataAVL *a);
-static CrashDataAVL *avl_double_rotate_right(CrashDataAVL *a);
-static CrashDataAVL *avl_double_rotate_left(CrashDataAVL *a);
-static CrashDataAVL *avl_equilibrate(CrashDataAVL *a);
+void avl_free(CrashDataAVL *a);
+CrashDataAVL *avl_rotate_left(CrashDataAVL *a);
+CrashDataAVL *avl_rotate_right(CrashDataAVL *a);
+CrashDataAVL *avl_double_rotate_right(CrashDataAVL *a);
+CrashDataAVL *avl_double_rotate_left(CrashDataAVL *a);
+CrashDataAVL *avl_equilibrate(CrashDataAVL *a);
 
-static CrashDataAVL *avl_find(CrashDataAVL *const _tree, uint64_t const key);
-static CrashDataAVL *avl_insert_and_find(CrashDataAVL *_tree, uint64_t key, int8_t *h, CrashDataAVL **_target_node);
+CrashDataAVL *avl_find(CrashDataAVL *avl, uint64_t key);
+CrashDataAVL *avl_insert_and_find(CrashDataAVL *avl, uint64_t key, int8_t *h, CrashDataAVL **out_target_node);
+VehiclesLinkedNode *find_or_add_vehicle(CrashDataAVL *collision, uint8_t vehicle_id, uint8_t purpose);
+void add_injured_to_vehicle(VehiclesLinkedNode *vehicle, uint8_t user_type, uint8_t gender, uint8_t age, uint8_t severity);
+
+const char *gender_to_string(uint8_t _gender);
+const char *severity_to_string(uint8_t _severity);
 
 
-static inline const char *gender_to_string(uint8_t const _gender) {
+const char *gender_to_string(uint8_t _gender) {
     switch (_gender) {
         case 1: return "Homme";
         case 2: return "Femme";
@@ -67,7 +72,7 @@ static inline const char *gender_to_string(uint8_t const _gender) {
     }
 }
 
-static inline const char *severity_to_string(uint8_t const _severity) {
+const char *severity_to_string(uint8_t _severity) {
     switch (_severity) {
         case 1: return "indemne";
         case 2: return "tué";
@@ -80,14 +85,18 @@ int main_crashdata(FILE *file) {
     CrashDataMode mode;
     mode.avl = NULL;
 
-    bulk_load_carcrashes_csv(
-        file, 
-        1, 
-        &mode, 
-        (blk_carcrashes_csv_callback_fn)&insert_record);
+    CarCrashCSVRow row;
+    while (read_crash_row(file, &row)) {
+        insert_record(&mode, &row);
+    }
+    if (!feof(file)) {
+        exit(999);
+    }
 
-    const uint32_t year = 2013, collision_id = 5986;
-    const uint64_t key = derive_node_key2(year, collision_id);
+    fclose(file);
+
+    uint32_t year = 2013, collision_id = 5986;
+    uint64_t key = derive_node_key2(year, collision_id);
     CrashDataAVL *node = avl_find(mode.avl, key);
     if (node == NULL) {
         printf("Aucun accident n'a eu lieu en %u, id: %u\n", year, collision_id);
@@ -116,105 +125,89 @@ int main_crashdata(FILE *file) {
 }
 
 
-static inline uint64_t derive_node_key(const BulkLoadedCarCrashCSVRow *restrict const _row) {
-    if (_row == NULL) return 0;
-    return derive_node_key2(_row->year, _row->collision_id);
+uint64_t derive_node_key(CarCrashCSVRow *row) {
+    if (row == NULL) return 0;
+    return derive_node_key2(row->year, row->collision_id);
 }
 
-static inline uint64_t derive_node_key2(uint32_t const _year, uint32_t const _collision_id) {
-    return (((uint64_t)_year) << 32) | ((uint64_t)_collision_id);
+uint64_t derive_node_key2(uint32_t year, uint32_t collision_id) {
+    return (((uint64_t)year) << 32) | ((uint64_t)collision_id);
 }
 
 
-static void insert_record(CrashDataMode *const _mode, const BulkLoadedCarCrashCSVRow *const _row) {
-    if (_mode == NULL || _row == NULL) return; // impossible
+VehiclesLinkedNode *find_or_add_vehicle(CrashDataAVL *collision, uint8_t vehicle_id, uint8_t purpose) {
+    VehiclesLinkedNode *iter = collision->vehicles;
+    while (iter != NULL) {
+        if (iter->vehicle_id == vehicle_id) {
+            return iter;
+        }
+        iter = iter->next;
+    }
 
-    CrashDataAVL *target_node = NULL;
-    uint64_t const row_key = derive_node_key(_row);
+    // not found, create it
+
+    VehiclesLinkedNode *vehicle_node = malloc(sizeof(VehiclesLinkedNode));
+    // panic : alloc failure
+    if (vehicle_node == NULL) exit(1002);
+
+    // insert in linked list
+    vehicle_node->next = collision->vehicles;
+    collision->vehicles = vehicle_node;
+
+    vehicle_node->vehicle_id = vehicle_id;
+    vehicle_node->purpose = purpose;
+    vehicle_node->victims = NULL;
+    return vehicle_node;
+}
+
+void add_injured_to_vehicle(VehiclesLinkedNode *vehicle, uint8_t user_type, uint8_t gender, uint8_t age, uint8_t severity) {
+    InjuredLinkedNode *injured_node = malloc(sizeof(InjuredLinkedNode));
+    // panic : alloc failure
+    if (injured_node == NULL) exit(1003);
+
+    // insert in linked list
+    injured_node->next = vehicle->victims;
+    vehicle->victims = injured_node;
+
+    injured_node->type = user_type;
+    injured_node->gender = gender;
+    injured_node->age = age;
+    injured_node->severity = severity;
+
+    // TODO: check uniqueness of the victims?
+}
+
+void insert_record(CrashDataMode *mode, CarCrashCSVRow *row) {
+    if (mode == NULL || row == NULL) return; // impossible
+
+    CrashDataAVL *collision = NULL;
     int8_t tmp = 0;
-    _mode->avl = avl_insert_and_find(_mode->avl, row_key, &tmp, &target_node);
+    mode->avl = avl_insert_and_find(
+        mode->avl, 
+        derive_node_key(row), 
+        &tmp, 
+        &collision
+    );
 
-    if (target_node == NULL) {
+    if (collision == NULL) {
         // panic : critical failure
         exit(1002);
     }
 
-    /*{
-        CrashDataAVL **iter = &(_mode->avl);
+    VehiclesLinkedNode *vehicle = find_or_add_vehicle(collision, row->vehicle_id, row->purpose);
+    add_injured_to_vehicle(
+        vehicle, 
+        row->user_type, 
+        row->gender, 
+        (uint8_t)(row->year - row->birth_year), 
+        row->severity
+    );
 
-        while ((*iter) != NULL) {
-            if (row_key == (*iter)->key) {
-                target_node = (*iter);
-                break;
-            }
-
-            if (row_key < (*iter)->key) {
-                iter = &((*iter)->left);
-            } else {
-                iter = &((*iter)->right);
-            }
-        }
-        
-        if (target_node == NULL) {
-            target_node = (*iter) = calloc(1, sizeof(CrashDataAVL));
-            if ((*iter) == NULL) {
-                // panic : alloc failure
-                exit(1001);
-            }
-
-            (*iter)->key = derive_node_key(_row);
-        }
-
-        // TODO: equilibrium of the AVL
-    }*/
-
-    VehiclesLinkedNode *vehicle_node = NULL;
-    {
-        VehiclesLinkedNode *iter = target_node->vehicles;
-        while (iter != NULL) {
-            if (iter->vehicle_id == _row->vehicle_id) {
-                vehicle_node = iter;
-                break;
-            }
-            iter = iter->next;
-        }
-
-        if (vehicle_node == NULL) {
-            vehicle_node = malloc(sizeof(VehiclesLinkedNode));
-            // panic : alloc failure
-            if (vehicle_node == NULL) exit(1002);
-
-            // insert in linked list
-            vehicle_node->next = target_node->vehicles;
-            target_node->vehicles = vehicle_node;
-
-            vehicle_node->vehicle_id = _row->vehicle_id;
-            vehicle_node->purpose = _row->purpose;
-            vehicle_node->victims = NULL;
-        }
-    }
-
-    {
-        InjuredLinkedNode *const injured_node = malloc(sizeof(InjuredLinkedNode));
-        // panic : alloc failure
-        if (injured_node == NULL) exit(1003);
-
-        // insert in linked list
-        injured_node->next = vehicle_node->victims;
-        vehicle_node->victims = injured_node;
-
-        injured_node->type = _row->user_type;
-        injured_node->gender = _row->gender;
-        injured_node->age = (uint8_t)(_row->year - _row->birth_year);
-        injured_node->severity = _row->severity;
-
-        // TODO: check uniqueness of the victims?
-    }
 }
 
 
 
-static void avl_free(CrashDataAVL *avl) {
+void avl_free(CrashDataAVL *avl) {
     if (avl == NULL) return;
     {
         VehiclesLinkedNode *iter = avl->vehicles;
@@ -236,71 +229,71 @@ static void avl_free(CrashDataAVL *avl) {
     free(avl);
 }
 
-static CrashDataAVL *avl_rotate_left(CrashDataAVL *a) {
-	if (a == NULL) return NULL;
-	if (a->right == NULL) return NULL;
-	CrashDataAVL *nov = a->right;
-	a->right = nov->left;
-	nov->left = a;
+CrashDataAVL *avl_rotate_left(CrashDataAVL *avl) {
+	if (avl == NULL) return NULL;
+	if (avl->right == NULL) return NULL;
+	CrashDataAVL *nov = avl->right;
+	avl->right = nov->left;
+	nov->left = avl;
 
-    int8_t ea = a->equilibrium, eb = nov->equilibrium;
-    a->equilibrium -= (1 + (eb > 0 ? eb : 0));
+    int8_t ea = avl->equilibrium, eb = nov->equilibrium;
+    avl->equilibrium -= (1 + (eb > 0 ? eb : 0));
     nov->equilibrium = ((eb > 0 && ea -1 < eb) ? ea-1 :
         (eb < 0 && ea -1 < 0) ? ea+eb-1 :
         eb) - 1;
 	return nov;
 }
 
-static CrashDataAVL *avl_rotate_right(CrashDataAVL *a) {
-	if (a == NULL) return NULL;
-	if (a->left == NULL) return NULL;
-	CrashDataAVL *nov = a->left;
-	a->left = nov->right;
-	nov->right = a;
-	int8_t ea = a->equilibrium, eb = nov->equilibrium;
-	a->equilibrium -= (eb < 0 ? eb : 0) - 1;
+CrashDataAVL *avl_rotate_right(CrashDataAVL *avl) {
+	if (avl == NULL) return NULL;
+	if (avl->left == NULL) return NULL;
+	CrashDataAVL *nov = avl->left;
+	avl->left = nov->right;
+	nov->right = avl;
+	int8_t ea = avl->equilibrium, eb = nov->equilibrium;
+	avl->equilibrium -= (eb < 0 ? eb : 0) - 1;
 	nov->equilibrium =((eb < 0 && ea+1 > eb) ? ea+1 :
 		(eb > 0 && ea > -1) ? ea+eb+1 :
                 eb) + 1;
 	return nov;
 }
 
-static CrashDataAVL *avl_double_rotate_right(CrashDataAVL *a) {
-	a->left = avl_rotate_left(a->left);
-	return avl_rotate_right(a);
+CrashDataAVL *avl_double_rotate_right(CrashDataAVL *avl) {
+	avl->left = avl_rotate_left(avl->left);
+	return avl_rotate_right(avl);
 }
 
-static CrashDataAVL *avl_double_rotate_left(CrashDataAVL *a) {
-	a->right = avl_rotate_right(a->right);
-    return avl_rotate_left(a);
+CrashDataAVL *avl_double_rotate_left(CrashDataAVL *avl) {
+	avl->right = avl_rotate_right(avl->right);
+    return avl_rotate_left(avl);
 }
 
-static CrashDataAVL *avl_equilibrate(CrashDataAVL *a) {
-	if (!a) return a;
-    if (-1 <= a->equilibrium && a->equilibrium <= 1) return a;
+CrashDataAVL *avl_equilibrate(CrashDataAVL *avl) {
+	if (!avl) return avl;
+    if (-1 <= avl->equilibrium && avl->equilibrium <= 1) return avl;
     
-	if (a->equilibrium <= -2) {
-		if (a->left->equilibrium <= 0) {
-			a = avl_rotate_right(a);
+	if (avl->equilibrium <= -2) {
+		if (avl->left->equilibrium <= 0) {
+			avl = avl_rotate_right(avl);
 		} else {
-			a = avl_double_rotate_right(a);
+			avl = avl_double_rotate_right(avl);
 		}
-	} else if (a->equilibrium >= 2) {
-		if (a->right->equilibrium >= 0) {
-            a = avl_rotate_left(a);
+	} else if (avl->equilibrium >= 2) {
+		if (avl->right->equilibrium >= 0) {
+            avl = avl_rotate_left(avl);
         } else {
-            a = avl_double_rotate_left(a);
+            avl = avl_double_rotate_left(avl);
         }
 	}
 
-	return a;
+	return avl;
 }
 
-static CrashDataAVL *avl_insert_and_find(CrashDataAVL *const _tree, uint64_t const key, int8_t *const h, CrashDataAVL **const _found) {
-	if (_tree == NULL)
+CrashDataAVL *avl_insert_and_find(CrashDataAVL *avl, uint64_t key, int8_t *h, CrashDataAVL **out_found) {
+	if (avl == NULL)
     {
 		*h = 1;
-        CrashDataAVL *const node = malloc(sizeof(CrashDataAVL));
+        CrashDataAVL *node = malloc(sizeof(CrashDataAVL));
 
         // panic : alloc failure
         if (node == NULL) exit(1001);
@@ -310,31 +303,26 @@ static CrashDataAVL *avl_insert_and_find(CrashDataAVL *const _tree, uint64_t con
         node->left = NULL;
         node->right = NULL;
         node->vehicles = NULL;
-        *_found = node;
+        *out_found = node;
 
 		return node;
 	}
 
-    CrashDataAVL *root = _tree;
+    CrashDataAVL *root = avl;
 
-    if (key == root->key)
-    {
-        *_found = root;
+    if (key == root->key) {
+        *out_found = root;
         *h = 0;
     }
 
-    if (key < root->key)
-    {
-		root->left = avl_insert_and_find(root->left, key, h, _found);
+    if (key < root->key) {
+		root->left = avl_insert_and_find(root->left, key, h, out_found);
 		*h = -*h;
-	}
-    else if (key > root->key)
-    {
-		root->right = avl_insert_and_find(root->right, key, h, _found);
+	} else if (key > root->key) {
+		root->right = avl_insert_and_find(root->right, key, h, out_found);
 	}
 
-	if (*h != 0)
-    {
+	if (*h != 0) {
 		root->equilibrium += *h;
 		root = avl_equilibrate(root);
 		*h = (root->equilibrium == 0) ? 0 : 1;
@@ -343,22 +331,16 @@ static CrashDataAVL *avl_insert_and_find(CrashDataAVL *const _tree, uint64_t con
 	return root;
 }
 
-static CrashDataAVL *avl_find(CrashDataAVL *const _tree, uint64_t const key) {
-	if (_tree == NULL)
-    {
+CrashDataAVL *avl_find(CrashDataAVL *avl, uint64_t key) {
+	if (avl == NULL) {
 		return NULL;
 	}
 
-    if (key == _tree->key)
-    {
-        return _tree;
+    if (key < avl->key) {
+        return avl_find(avl->left, key);
+    } else if (key > avl->key) {
+        return avl_find(avl->right, key);
     }
-    else if (key < _tree->key)
-    {
-        return avl_find(_tree->left, key);
-    }
-    else
-    {
-        return avl_find(_tree->right, key);
-    }
+
+    return avl;
 }
