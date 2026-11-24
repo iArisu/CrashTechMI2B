@@ -1,5 +1,6 @@
 #include "display.h"
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,7 +32,7 @@ void term_clear_screen() {
 }
 
 void term_set_cursor_pos(int x, int y) {
-    printf("\033[%d;%dH", x, y);
+    printf("\033[%d;%dH", y, x);
 }
 
 void term_enter_alt_screen(void) {
@@ -45,7 +46,8 @@ void term_exit_alt_screen(void) {
 void term_set_rawmode(struct termios *original) {
     tcgetattr(STDIN_FILENO, original);
     struct termios rawterm = *original;
-    rawterm.c_lflag &= (tcflag_t)~(ICANON | ECHO);
+    // disable echo, canonical mode and signals (e.g. CTRL+C)
+    rawterm.c_lflag &= (tcflag_t)~(ICANON | ECHO | ISIG);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &rawterm);
 }
 
@@ -54,11 +56,20 @@ void term_clear_rawmode(struct termios *original) {
 }
 
 
-char *ask_id(char *title, size_t max_char) {
+char *ask_id(
+    const char *title,
+    const char *question,
+    const char *error,
+    size_t max_char
+) {
+    size_t title_len = title ? strlen(title) : 0;
+    size_t question_len = question ? strlen(question) : 0;
+
     char *id = malloc(sizeof(char) * max_char);
+    if (!id) return NULL;
+
     size_t id_fill = 0;
     id[id_fill] = '\0';
-    if (!id) exit(9999);
 
     struct termios original;
     term_set_rawmode(&original);
@@ -69,34 +80,67 @@ char *ask_id(char *title, size_t max_char) {
     term_clear_screen();
     fflush(stdout);
     
+    int ctrl_c = 0;
 
     char c;
     while (1) {
-        char buffer[256];
-        sprintf(buffer, "> %s <", id);
-        size_t fmt_len = strlen(buffer);
-
         struct winsize w;
         ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
 
+        size_t fmt_len = id_fill + 4; /*"> %s <"*/
+        size_t error_len = error ? strlen(error) : 0;
+
         // ansi starts coords at 1
-        int row = (w.ws_row / 2) + 1;
-        int col = ((w.ws_col - (int)fmt_len) / 2) + 1;
+        // we center the field
+        int field_x = ((w.ws_col - (int)fmt_len) / 2) + 1;
+        int field_y = (w.ws_row / 2) + 1;
         
+
+        int title_x = ((w.ws_col - (int)(title_len + 2/*" %s "*/)) / 2) + 1;
+        int title_y = field_y-2;
+
+        int error_x = ((w.ws_col - (int)(error_len + 2/*" %s "*/)) / 2) + 1;
+        int error_y = field_y+1;
+
+        int question_x = ((w.ws_col - (int)(question_len + 2/*" %s "*/)) / 2) + 1;
+        int question_y = field_y+3;
+
         term_clear_screen();
-        term_set_cursor_pos(1, 1);
-        printf("\033[47;30m%s\033[0m", title);
-        term_set_cursor_pos(row, col);
-        printf("%s", buffer);
+
+        if (title) {
+            term_set_cursor_pos(title_x, title_y);
+            printf("\033[47;30m %s \033[0m", title);
+        }
+        
+        term_set_cursor_pos(field_x, field_y);
+        printf("> %s <", id);
+
+        if (error) {
+            term_set_cursor_pos(error_x, error_y);
+            printf("\033[1;31m %s \033[0m", error);
+        }
+
+        if (question) {
+            term_set_cursor_pos(question_x, question_y);
+            printf("\033[47;30m %s \033[0m", question);
+        }
         fflush(stdout);
 
         if (read(STDIN_FILENO, &c, 1) != 1) {
             break;
         }
 
+        // CTRL+C
+        if (c == '\x3') {
+            ctrl_c = 1;
+            break;
+        }
+
         if (c == '\n') {
             if (id_fill > 0) {
                 break;
+            } else {
+                error = "Vous n'avez rien écrit.";
             }
         }
 
@@ -106,13 +150,15 @@ char *ask_id(char *title, size_t max_char) {
         }
 
         if (c == 127) {
-            id[--id_fill] = '\0';
+            if (id_fill > 0) id_fill--;
+            id[id_fill] = '\0';
         }
 
         if (c == '\033') {
             char seq[2];
 
-            if (read(STDIN_FILENO, &seq[0], 1) == 1 && read(STDIN_FILENO, &seq[1], 1) == 1) {
+            if (read(STDIN_FILENO, &seq[0], 1) == 1 &&
+                read(STDIN_FILENO, &seq[1], 1) == 1) {
                 if (seq[0] == '[') {
                     switch (seq[1]) {
                         case 'A': break; // up
@@ -126,12 +172,89 @@ char *ask_id(char *title, size_t max_char) {
     }
 
     term_exit_alt_screen();
-    term_clear_rawmode(&original);
-
     term_show_cursor();
-    term_clear_screen();
-    term_set_cursor_pos(1, 1);
     fflush(stdout);
 
+    term_clear_rawmode(&original);
+
+    if (ctrl_c) {
+        free(id);
+        raise(SIGINT);
+        return NULL;
+    }
+
     return id;
+}
+
+
+void display(
+    const char *title, 
+    char **lines,
+    size_t line_count
+) {
+    size_t title_len = title ? strlen(title) : 0;
+    
+    struct termios original;
+    term_set_rawmode(&original);
+    term_enter_alt_screen();
+
+    term_hide_cursor();
+    
+    term_clear_screen();
+    fflush(stdout);
+    
+    int ctrl_c = 0;
+
+    char c;
+    while (1) {
+        struct winsize w;
+        ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+
+
+        // ansi starts coords at 1
+        // we center the field
+        int center_y = ((w.ws_row - (int)line_count) / 2) + 1;
+        
+
+        int title_x = ((w.ws_col - (int)(title_len + 2/*" %s "*/)) / 2) + 1;
+        int title_y = center_y-2;
+
+        term_clear_screen();
+
+        if (title) {
+            term_set_cursor_pos(title_x, title_y);
+            printf("\033[47;30m %s \033[0m", title);
+        }
+
+        for (size_t i = 0; i < line_count; i++) {
+            int center_x = ((w.ws_col - (int)strlen(lines[i])) / 2) + 1;
+            term_set_cursor_pos(center_x, center_y + i);
+            printf("%s", lines[i]);
+        }
+        fflush(stdout);
+
+        if (read(STDIN_FILENO, &c, 1) != 1) {
+            break;
+        }
+
+        // CTRL+C
+        if (c == '\x3') {
+            ctrl_c = 1;
+            break;
+        }
+
+        if (c == '\n') {
+            break;
+        }
+    }
+
+    term_exit_alt_screen();
+    term_show_cursor();
+    fflush(stdout);
+
+    term_clear_rawmode(&original);
+
+    if (ctrl_c) {
+        raise(SIGINT);
+    }
 }

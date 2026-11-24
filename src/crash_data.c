@@ -1,8 +1,13 @@
+#include "display.h"
 #include "load.h"
 #include "main.h"
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
+#include <errno.h>
+#include <string.h>
 
 /**
  * Linked list of injured persons.
@@ -81,6 +86,41 @@ const char *severity_to_string(uint8_t _severity) {
     }
 }
 
+bool parse_uint32(char *str, uint32_t *out) {
+    if (str == NULL || *str == '\0') {
+        return false;
+    }
+
+    size_t len = strlen(str);
+
+    // refuse leading witespace and '-'
+    if (((unsigned char )(*str - '0')) > 9) {
+        return false;
+    }
+
+    char *endptr;
+    errno = 0;
+
+    // at least 64bits, uniform across arches / platforms
+    unsigned long long val = strtoull(str, &endptr, 10);
+
+    // check if the whole string is valid
+    if ((uintptr_t)endptr != (uintptr_t)str + (uintptr_t)len) {
+        return false;
+    }
+
+    // check for overflow beyond UINT32_MAX
+    if ((errno == ERANGE && val == ULLONG_MAX) || val > UINT32_MAX) {
+        return false;
+    }
+
+    // accept as valid
+    if (out != NULL) {
+        *out = (uint32_t)val;
+    }
+    return true;
+}
+
 int main_crashdata(FILE *file) {
     CrashDataMode mode;
     mode.avl = NULL;
@@ -89,35 +129,109 @@ int main_crashdata(FILE *file) {
     while (read_crash_row(file, &row)) {
         insert_record(&mode, &row);
     }
+    
     if (!feof(file)) {
-        exit(999);
+        return EXIT_FAILURE;
     }
 
     fclose(file);
 
-    uint32_t year = 2013, collision_id = 5986;
+
+    uint32_t year, collision_id;
+
+
+    char *result;
+    const char *error = NULL;
+    while (1) {
+        result = ask_id("CRASH_DATA", "Année de l'accident ?", error, 100);
+        if (result == NULL) {
+            return EXIT_FAILURE;
+        }
+
+        if (!parse_uint32(result, &year)) {
+            free(result);
+            error = "Année invalide";
+        } else {
+            free(result);
+            break;
+        }
+    }
+
+    error = NULL;
+    while (1) {
+        result = ask_id("CRASH_DATA", "Identifiant de la collision ?", error, 100);
+        if (result == NULL) {
+            return EXIT_FAILURE;
+        }
+
+        if (!parse_uint32(result, &collision_id)) {
+            free(result);
+            error = "Identifiant invalide";
+        } else {
+            free(result);
+            break;
+        }
+    }
+
     uint64_t key = derive_node_key2(year, collision_id);
     CrashDataAVL *node = avl_find(mode.avl, key);
     if (node == NULL) {
-        printf("Aucun accident n'a eu lieu en %u, id: %u\n", year, collision_id);
+        char *lines[] = {
+            (char[512]){0}
+        };
+        sprintf(lines[0], "Aucun accident n'a eu lieu en %u, id: %u", year, collision_id);
+
+        display("CRASH_DATA", lines, 1);
     } else {
-        printf("[Accident] Année %u, identifiant: %u\n", year, collision_id);
-        printf("Véhicules impliqués:\n");
+        size_t nb_ligne = 2;
         VehiclesLinkedNode *iter = node->vehicles;
         while (iter != NULL) {
-            printf(" → Véhicule %d\n", iter->vehicle_id);
-            {
-                InjuredLinkedNode *iter_injured = iter->victims;
-                while (iter_injured != NULL) {
-                    printf("    ↪ Blessé %d ans (%s), sévérité: %s\n", iter_injured->age, 
-                        gender_to_string(iter_injured->gender),
-                        severity_to_string(iter_injured->severity)
-                    );
-                    iter_injured = iter_injured->next;
-                }
+            InjuredLinkedNode *iter_injured = iter->victims;
+            nb_ligne++;
+            while (iter_injured != NULL) {
+                nb_ligne++;
+                iter_injured = iter_injured->next;
             }
             iter = iter->next;
         }
+
+        char (*lines)[1024] = malloc(sizeof(*lines) * nb_ligne);
+        char **ptrs = malloc(sizeof(char *) * nb_ligne);
+        if (lines == NULL) {
+            return EXIT_FAILURE;
+        }
+        if (ptrs == NULL) {
+            return EXIT_FAILURE;
+        }
+
+        for (size_t i = 0; i < nb_ligne; i++) {
+            ptrs[i] = (lines[i]);
+        }
+
+        sprintf(lines[0], "[Accident] Année %u, identifiant: %u", year, collision_id);
+        sprintf(lines[1], "Véhicules impliqués:");
+
+        size_t idx = 2;
+        iter = node->vehicles;
+        while (iter != NULL) {
+            sprintf(lines[idx++], " → Véhicule %d\n", iter->vehicle_id);
+            
+            InjuredLinkedNode *iter_injured = iter->victims;
+            while (iter_injured != NULL) {
+                sprintf(lines[idx++], "    ↪ Blessé %d ans (%s), sévérité: %s\n", iter_injured->age, 
+                    gender_to_string(iter_injured->gender),
+                    severity_to_string(iter_injured->severity)
+                );
+                iter_injured = iter_injured->next;
+            }
+
+            iter = iter->next;
+        }
+
+
+        display("CRASH_DATA", ptrs, nb_ligne);
+        free(lines);
+        free(ptrs); 
     }
 
     avl_free(mode.avl);

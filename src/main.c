@@ -25,8 +25,6 @@ int main(int argc, char *argv[]) {
     char *stat_mode = argv[1];
     char *file_stat_path = argv[2];
 
-    //ask_id("Bonjouuur", 100);
-    //return EXIT_SUCCESS;
 
     FILE *file = fopen(file_stat_path, "rb");
     if (file == NULL) {
