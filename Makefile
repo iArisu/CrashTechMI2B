@@ -6,10 +6,10 @@ BOLD   := $(shell printf '\033[1m')
 
 
 # ===== Build Mode =====
-MODE ?= debug
+MODE ?= release
 
-ifneq ($(filter $(MODE),debug release debug-noasan),$(MODE))
-$(error Invalid MODE '$(MODE)'. Use debug, debug-noasan or release)
+ifneq ($(filter $(MODE),debug release),$(MODE))
+$(error Invalid MODE '$(MODE)'. Use debug, or release)
 endif
 
 
@@ -82,39 +82,29 @@ COMMON_CFLAGS += -Wunused -Wunused-variable -Wunused-parameter -Wunused-function
 
 
 
-CFLAGS += $(COMMON_CFLAGS)
-
-ifneq (,$(findstring clang,$(COMPILER_VERSION_LOWER)))
-	CFLAGS += $(CLANG_FLAGS) -Wno-unknown-warning-option
-else ifneq (,$(findstring gcc,$(COMPILER_VERSION_LOWER)))
-	CFLAGS += $(GCC_FLAGS)
-else 
-# 	CFLAGS += -Wno-unknown-warning-option
-endif
+CFLAGS += $(COMMON_CFLAGS) $(GCC_FLAGS)
+# -Wno-unknown-warning-option
 
 CPPFLAGS += -MMD -MP
 LDFLAGS += -z noexecstack -lm
 
-ifeq ($(filter $(MODE),debug debug-noasan),$(MODE))
+ifeq ($(filter $(MODE),debug),$(MODE))
 # Debug flags
 	CFLAGS  += -g -O0 -fno-omit-frame-pointer -DDEBUG
 
 # Safe-guards (canaries)
 	CFLAGS  += -fstack-protector-strong -fstack-clash-protection
-
 	LDFLAGS += -z noexecstack
 
 # Address Sanitizer (ASan)
-	ifneq ($(MODE),debug-noasan)
-		CFLAGS  += -fsanitize=address,undefined
-		LDFLAGS += -fsanitize=address,undefined
-	endif
+	CFLAGS  += -fsanitize=address,undefined
+	LDFLAGS += -fsanitize=address,undefined
 else
 	CFLAGS += -O2 -D_FORTIFY_SOURCE=2
 endif
 
 # ===== Targets =====
-.PHONY: clean all program bin run fast-run chk-valgrind chk-strace clangd-flags
+.PHONY: clean all program bin
 
 all: program
 
