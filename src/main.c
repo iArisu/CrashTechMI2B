@@ -9,8 +9,6 @@
 #include <unistd.h>
 
 
-#include "display.h"
-#include "load.h"
 #include "main.h"
 
 

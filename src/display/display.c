@@ -1,6 +1,8 @@
 #include "display.h"
+#include "display/format.h"
 
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -184,6 +186,33 @@ char *ask_id(
     }
 
     return id;
+}
+
+uint32_t ask_uint32(
+    const char *title, 
+    const char *question, 
+    const char *error_message
+) {
+    uint32_t value;
+    char *result;
+    const char *error = NULL;
+
+    while (1) {
+        result = ask_id(title, question, error, 10);
+        if (result == NULL) {
+            return EXIT_FAILURE;
+        }
+
+        if (!parse_uint32(result, &value)) {
+            free(result);
+            error = error_message;
+        } else {
+            free(result);
+            break;
+        }
+    }
+
+    return value;
 }
 
 
