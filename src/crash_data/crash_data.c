@@ -61,49 +61,34 @@ int main_crashdata(FILE *file) {
     uint64_t key = derive_node_key(year, collision_id);
     CrashDataAVL *node = avl_find(avl, key);
     if (node == NULL) {
-        char *lines[] = {
-            (char[512]){0}
-        };
-        sprintf(lines[0], "Aucun accident n'a eu lieu en %u, id: %u", year, collision_id);
+        char *buf;
+        size_t bufsize;
+        FILE *fmtstream = open_memstream(&buf, &bufsize);
 
-        display("CRASH_DATA", lines, 1);
+        fprintf(fmtstream, "Aucun accident n'a eu lieu en %u, id: %u\n", year, collision_id);
+        
+        if (fclose(fmtstream) != 0) {
+            free(buf);
+            return EXIT_FAILURE;
+        }
+
+        display("CRASH_DATA", buf);
+        free(buf);
     } else {
-        size_t nb_ligne = 2;
+        char *buf;
+        size_t bufsize;
+        FILE *fmtstream = open_memstream(&buf, &bufsize);
+
+        fprintf(fmtstream, "Année %u, identifiant: %u\n\n", year, collision_id);
+        fprintf(fmtstream, ".. Véhicules impliqués ..\n");
+
         VehiclesLinkedNode *iter = node->vehicles;
         while (iter != NULL) {
-            InjuredLinkedNode *iter_injured = iter->victims;
-            nb_ligne++;
-            while (iter_injured != NULL) {
-                nb_ligne++;
-                iter_injured = iter_injured->next;
-            }
-            iter = iter->next;
-        }
-
-        char (*lines)[1024] = malloc(sizeof(*lines) * nb_ligne);
-        char **ptrs = malloc(sizeof(char *) * nb_ligne);
-        if (lines == NULL) {
-            return EXIT_FAILURE;
-        }
-        if (ptrs == NULL) {
-            return EXIT_FAILURE;
-        }
-
-        for (size_t i = 0; i < nb_ligne; i++) {
-            ptrs[i] = (lines[i]);
-        }
-
-        snprintf(lines[0], sizeof(lines[0]), "[Accident] Année %u, identifiant: %u", year, collision_id);
-        snprintf(lines[1], sizeof(lines[0]), "Véhicules impliqués:");
-
-        size_t idx = 2;
-        iter = node->vehicles;
-        while (iter != NULL) {
-            snprintf(lines[idx++], sizeof(lines[0]), " → Véhicule %d\n", iter->vehicle_id);
+            fprintf(fmtstream, "\n → Véhicule %d ←\n", iter->vehicle_id);
             
             InjuredLinkedNode *iter_injured = iter->victims;
             while (iter_injured != NULL) {
-                snprintf(lines[idx++], sizeof(lines[0]), "    ↪ Blessé %d ans (%s), sévérité: %s\n", iter_injured->age, 
+                fprintf(fmtstream, "    ↪ Blessé %d ans (%s), sévérité: %s ↩\n", iter_injured->age, 
                     gender_to_string(iter_injured->gender),
                     severity_to_string(iter_injured->severity)
                 );
@@ -113,10 +98,14 @@ int main_crashdata(FILE *file) {
             iter = iter->next;
         }
 
+        if (fclose(fmtstream) != 0) {
+            free(buf);
+            return EXIT_FAILURE;
+        }
 
-        display("CRASH_DATA", ptrs, nb_ligne);
-        free(lines);
-        free(ptrs); 
+
+        display("CRASH_DATA", buf);
+        free(buf);
     }
 
     free_crash_avl(avl);

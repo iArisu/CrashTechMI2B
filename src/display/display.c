@@ -2,6 +2,7 @@
 #include "display/format.h"
 
 #include <signal.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -216,12 +217,41 @@ uint32_t ask_uint32(
 }
 
 
+size_t count_lines(char *str) {
+    if (str == NULL) return 0;
+    size_t len = strlen(str);
+    size_t count = 0;
+
+    for (size_t off = 0; off < len; off++) {
+        if (str[off] == '\n') {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+size_t line_len(char *str) {
+    if (str == NULL) return 0;
+    size_t len = strlen(str);
+    size_t count = 0;
+
+    for (size_t off = 0; off < len; off++) {
+        if (str[off] == '\n') {
+            return off;
+        }
+    }
+
+    return len;
+}
+
+
 void display(
     const char *title, 
-    char **lines,
-    size_t line_count
+    char *message
 ) {
     size_t title_len = title ? strlen(title) : 0;
+    size_t line_count = count_lines(message);
     
     struct termios original;
     term_set_rawmode(&original);
@@ -255,11 +285,18 @@ void display(
             printf("\033[47;30m %s \033[0m", title);
         }
 
+        size_t off = 0;
         for (size_t i = 0; i < line_count; i++) {
-            int center_x = ((w.ws_col - (int)strlen(lines[i])) / 2) + 1;
+            size_t len = line_len(&message[off]);
+            int center_x = ((w.ws_col - (int)len) / 2) + 1;
             term_set_cursor_pos(center_x, center_y + i);
-            printf("%s", lines[i]);
+            printf("%.*s", (int)len, &message[off]);
+            off += len + 1;
         }
+
+        term_set_cursor_pos(((w.ws_col - (int)(6/*"  OK  "*/)) / 2) + 1, center_y + line_count + 1);
+        printf("\033[47;30m  OK  \033[0m");
+
         fflush(stdout);
 
         if (read(STDIN_FILENO, &c, 1) != 1) {

@@ -18,6 +18,5 @@ uint32_t ask_uint32(
 
 void display(
     const char *title, 
-    char **lines,
-    size_t line_count
+    char *message
 );
