@@ -27,10 +27,10 @@ CrashDataAVL *avl_find(CrashDataAVL *avl, uint64_t key) {
             return iter;
         }
 
-        if (key < avl->key) {
-            iter = avl->left;
+        if (key < iter->key) {
+            iter = iter->left;
         } else {
-            iter = avl->right;
+            iter = iter->right;
         }
     }
 
