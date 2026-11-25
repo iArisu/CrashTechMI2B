@@ -15,7 +15,8 @@
 
 int main(int argc, char *argv[]) {
     if (argc <= 2 || argv[1] == NULL || argv[2] == NULL) {
-        fprintf(stderr, "Missing arguments!\nUse like: %s <STAT MODE> <./file.csv>\n", 
+        fprintf(stderr, "Missing arguments!\n");
+        fprintf(stderr, "Usage: %s <STAT MODE> <./file.csv>\n", 
             argc == 1 ? argv[0] : "(null)");
         return EXIT_FAILURE;
     }

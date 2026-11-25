@@ -4,34 +4,30 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
+#include <pthread.h>
 
-#include "crash_data/crash_data_injured.h"
-#include "crash_data/crash_data_vehicle.h"
+#include "crash_data_avl.h"
+#include "crash_data_injured.h"
+#include "crash_data_vehicle.h"
+
 #include "display/display.h"
 #include "load.h"
 #include "main.h"
-
-#include "crash_data_avl.h"
 
 
 const char *gender_to_string(uint8_t _gender);
 const char *severity_to_string(uint8_t _severity);
 
-int main_crashdata(FILE *file) {
-    CrashDataAVL *avl = NULL;
+CrashDataAVL *load_data(FILE *file);
 
-    CarCrashCSVRow row;
-    while (read_crash_row(file, &row)) {
-        avl = avl_insert(avl, &row);
-    }
-    
-    if (!feof(file)) {
+
+int main_crashdata(FILE *file) {
+    pthread_t thread_id;
+
+    if (pthread_create(&thread_id, NULL, (void *(*)(void *))&load_data, file) != 0) {
+        perror("Failed to create thread");
         return EXIT_FAILURE;
     }
-
-    fclose(file);
-
-
 
     uint32_t year = ask_uint32(
         "CRASH_DATA", 
@@ -45,6 +41,22 @@ int main_crashdata(FILE *file) {
         "Identifiant invalide"
     );
 
+    // block main thread
+    CrashDataAVL* avl;
+    if (pthread_join(thread_id, (void **)&avl) != 0) {
+        perror("Failed to join thread");
+        return EXIT_FAILURE;
+    }
+
+    if (avl == NULL) {
+        return EXIT_FAILURE;
+    }
+    
+    if (ferror(file) || !feof(file)) {
+        return EXIT_FAILURE;
+    }
+
+    fclose(file);
 
     uint64_t key = derive_node_key(year, collision_id);
     CrashDataAVL *node = avl_find(avl, key);
@@ -81,17 +93,17 @@ int main_crashdata(FILE *file) {
             ptrs[i] = (lines[i]);
         }
 
-        sprintf(lines[0], "[Accident] Année %u, identifiant: %u", year, collision_id);
-        sprintf(lines[1], "Véhicules impliqués:");
+        snprintf(lines[0], sizeof(lines[0]), "[Accident] Année %u, identifiant: %u", year, collision_id);
+        snprintf(lines[1], sizeof(lines[0]), "Véhicules impliqués:");
 
         size_t idx = 2;
         iter = node->vehicles;
         while (iter != NULL) {
-            sprintf(lines[idx++], " → Véhicule %d\n", iter->vehicle_id);
+            snprintf(lines[idx++], sizeof(lines[0]), " → Véhicule %d\n", iter->vehicle_id);
             
             InjuredLinkedNode *iter_injured = iter->victims;
             while (iter_injured != NULL) {
-                sprintf(lines[idx++], "    ↪ Blessé %d ans (%s), sévérité: %s\n", iter_injured->age, 
+                snprintf(lines[idx++], sizeof(lines[0]), "    ↪ Blessé %d ans (%s), sévérité: %s\n", iter_injured->age, 
                     gender_to_string(iter_injured->gender),
                     severity_to_string(iter_injured->severity)
                 );
@@ -127,4 +139,15 @@ const char *severity_to_string(uint8_t _severity) {
         case 3: return "blessé grave";
         default: return "blessé léger";
     }
+}
+
+CrashDataAVL *load_data(FILE *file) {
+    CrashDataAVL *avl = NULL;
+
+    CarCrashCSVRow row;
+    while (read_crash_row(file, &row)) {
+        avl = avl_insert(avl, &row);
+    }
+
+    return avl;
 }

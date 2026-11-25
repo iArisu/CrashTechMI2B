@@ -2,6 +2,7 @@
 #include "crash_data_vehicle.h"
 
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -38,38 +39,46 @@ CrashDataAVL *avl_find(CrashDataAVL *avl, uint64_t key) {
 }
 
 CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint64_t key, CrashDataAVL **found) {
+    if (h == NULL) return avl;
+
     if (avl == NULL) {
-        avl = malloc(sizeof(CrashDataAVL));
-        if (!avl) {
-            exit(999);
+        CrashDataAVL *new = malloc(sizeof(CrashDataAVL));
+        if (!new) {
+            fprintf(stderr, "avl_find_or_create_node: malloc failed\n");
+            exit(EXIT_FAILURE);
         }
 
-        avl->equilibrium = 0;
-        avl->key = key;
-        avl->left = NULL;
-        avl->right = NULL;
-        avl->vehicles = NULL;
+        new->eq = 0;
+        new->key = key;
+        new->left = NULL;
+        new->right = NULL;
+        new->vehicles = NULL;
         *h = 1;
-        *found = avl;
-        return avl;
+
+        if (found != NULL) {
+            *found = new;
+        }
+        return new;
     }
 
     if (key == avl->key) {
         // already exists
-        *found = avl;
+        if (found != NULL) {
+            *found = avl;
+        }
         *h = 0; // cancel equilibrium recomputation
     } else {
         if (key < avl->key) {
             avl->left = avl_find_or_create_node(avl->left, h, key, found);
-            avl->equilibrium -= *h;
+            avl->eq -= *h;
         } else {
             avl->right = avl_find_or_create_node(avl->right, h, key, found);
-            avl->equilibrium += *h;
+            avl->eq += *h;
         }
 
         if (*h != 0) {
             avl = avl_equilibrate(avl);
-            *h = (int8_t)abs(avl->equilibrium);
+            *h = 1;//(int8_t)abs(avl->eq);
         }
     }
 
@@ -77,57 +86,60 @@ CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint64_t key
 }
 
 CrashDataAVL *avl_rotate_left(CrashDataAVL *a) {
+    if (a == NULL) return a;
+    if (a->right == NULL) return a;
+
     CrashDataAVL *p = a->right;
     a->right = p->left;
     p->left = a;
 
-    int8_t ea = a->equilibrium;
-    int8_t ep = p->equilibrium;
-
     // equilibrium recomputation
-    a->equilibrium += (int8_t)(- max(0, ep) - 1);
-    ea = a->equilibrium;
-    p->equilibrium += (int8_t)(min(0, ea) - 1);
+    a->eq += (int8_t)(- max(0, p->eq) - 1);
+    p->eq += (int8_t)(min(0, a->eq) - 1);
     
     return p;
 }
 
 CrashDataAVL *avl_rotate_right(CrashDataAVL *a) {
+    if (a == NULL) return a;
+    if (a->left == NULL) return a;
+    
     CrashDataAVL *p = a->left;
     a->left = p->right;
     p->right = a;
 
-    int8_t ea = a->equilibrium;
-    int8_t ep = p->equilibrium;
-
     // equilibrium recomputation
-    a->equilibrium += (int8_t)(- min(0, ep) + 1);
-    ea = a->equilibrium;
-    p->equilibrium += (int8_t)(max(0, ea) + 1);
+    a->eq += (int8_t)(- min(0, p->eq) + 1);
+    p->eq += (int8_t)(max(0, a->eq) + 1);
     
     return p;
 }
 
 CrashDataAVL *avl_double_rotate_right(CrashDataAVL *a) {
+if (a == NULL) return a;
     a->left = avl_rotate_left(a->left);
     return avl_rotate_right(a);
 }
 
 CrashDataAVL *avl_double_rotate_left(CrashDataAVL *a) {
+    if (a == NULL) return a;
+
     a->right = avl_rotate_right(a->right);
     return avl_rotate_left(a);
 }
 
 CrashDataAVL *avl_equilibrate(CrashDataAVL *a) {
-    if (abs(a->equilibrium) <= 1) return a;
-    if (a->equilibrium > 1) {
-        if (a->right->equilibrium < 0) {
+    if (a == NULL) return a;
+
+    if (abs(a->eq) <= 1) return a;
+    if (a->eq > 1) {
+        if (a->right->eq < 0) {
             a = avl_double_rotate_left(a);
         } else {
             a = avl_rotate_left(a);
         }
     } else {
-        if (a->left->equilibrium > 0) {
+        if (a->left->eq > 0) {
             a = avl_double_rotate_right(a);
         } else {
             a = avl_rotate_right(a);
@@ -154,8 +166,8 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
     );
 
     if (collision == NULL) {
-        // panic : critical failure
-        exit(1002);
+        fprintf(stderr, "avl_find_or_create_node: returned NULL\n");
+        exit(EXIT_FAILURE);
     }
 
     VehiclesLinkedNode *vehicle = find_vehicle(
@@ -164,7 +176,7 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
         row->purpose
     );
 
-    if (!vehicle) {
+    if (vehicle == NULL) {
         vehicle = (collision->vehicles = add_vehicle(
             collision->vehicles, 
             row->vehicle_id, 

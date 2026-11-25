@@ -10,7 +10,7 @@
  */
 typedef struct CrashDataAVL_s {
     uint64_t key; // (year << 32) | collision_id
-    int8_t equilibrium;
+    int8_t eq;
     struct CrashDataAVL_s *left, *right;
     VehiclesLinkedNode *vehicles;
 } CrashDataAVL;
