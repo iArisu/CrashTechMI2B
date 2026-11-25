@@ -86,6 +86,7 @@ CrashDataAVL *avl_rotate_left(CrashDataAVL *a) {
 
     // equilibrium recomputation
     a->equilibrium += (int8_t)(- max(0, ep) - 1);
+    ea = a->equilibrium;
     p->equilibrium += (int8_t)(min(0, ea) - 1);
     
     return p;
@@ -101,6 +102,7 @@ CrashDataAVL *avl_rotate_right(CrashDataAVL *a) {
 
     // equilibrium recomputation
     a->equilibrium += (int8_t)(- min(0, ep) + 1);
+    ea = a->equilibrium;
     p->equilibrium += (int8_t)(max(0, ea) + 1);
     
     return p;
