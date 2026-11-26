@@ -3,7 +3,6 @@
 #include "display/term.h"
 #include "util.h"
 
-#include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -57,26 +56,33 @@ bool close_display(Display *display) {
 }
 
 
-char *ask_string(
+DisplayResult ask_string(
     Display *display,
-    const char *title,
+    ModalProperties *modal_props,
     const char *question,
     const char *error_message,
     bool digit_only,
-    size_t max_char
+    size_t max_char,
+    char **out
 ) {
-    size_t title_len = title ? strlen(title) : 0;
+    if (display == NULL) return DISPLAY_FAILURE;
+    if (modal_props == NULL) return DISPLAY_FAILURE;
+    if (out == NULL) return DISPLAY_FAILURE;
+
+    bool allow_exit = modal_props->exit_btn != NULL;
+
+    size_t title_len = modal_props->title ? strlen(modal_props->title) : 0;
     size_t question_len = question ? strlen(question) : 0;
 
     char *id = malloc(sizeof(char) * (max_char + 1));
-    if (!id) return NULL;
+    if (!id) return DISPLAY_FAILURE;
 
     size_t id_fill = 0;
     id[id_fill] = '\0';
     
-    int ctrl_c = 0;
-
     double last_error = error_message ? get_time_millis() : 0;
+
+    int selected_button = 0; /* 0 = ok, 1 = exit */
 
     char c;
     while (1) {
@@ -101,6 +107,14 @@ char *ask_string(
         int question_x = ((w.ws_col - (int)(question_len + 2/*" %s "*/)) / 2) + 1;
         int question_y = field_y+3;
 
+        int buttons_width = 
+            (modal_props->exit_btn ? (strlen(modal_props->exit_btn) + 2 /* padding */) : 0)
+            + strlen(modal_props->ok_btn ? modal_props->ok_btn : "OK") + 2 /* padding */
+            + 2; /* separator */
+
+        int buttons_x = ((w.ws_col - (int)(buttons_width)) / 2) + 1;
+        int buttons_y = field_y+5;
+
         if (error_message) {
             if (get_time_millis() - last_error > 1500) { // show errors during 1.5s
                 error_message = NULL;
@@ -109,9 +123,9 @@ char *ask_string(
 
         term_clear_screen();
 
-        if (title) {
+        if (modal_props->title) {
             term_set_cursor_pos(title_x, title_y);
-            printf("\033[47;30m %s \033[0m", title);
+            printf("\033[47;30m %s \033[0m", modal_props->title);
         }
         
         term_set_cursor_pos(field_x, field_y);
@@ -126,6 +140,22 @@ char *ask_string(
             term_set_cursor_pos(question_x, question_y);
             printf("\033[47;30m %s \033[0m", question);
         }
+
+        term_set_cursor_pos(buttons_x, buttons_y);
+        if (modal_props->exit_btn) {
+            if (selected_button == 0) {
+                printf("\033[47;30m %s \033[0m   %s ", 
+                    modal_props->ok_btn ? modal_props->ok_btn : "OK",
+                    modal_props->exit_btn);
+            } else {
+                printf(" %s   \033[47;30m %s \033[0m", 
+                    modal_props->ok_btn ? modal_props->ok_btn : "OK",
+                    modal_props->exit_btn);
+            }
+        } else {
+            printf("\033[47;30m %s \033[0m",
+                modal_props->ok_btn ? modal_props->ok_btn : "OK");
+        }
         fflush(stdout);
 
         if (read(STDIN_FILENO, &c, 1) != 1) {
@@ -133,12 +163,15 @@ char *ask_string(
         }
 
         // CTRL+C
-        if (c == '\x3') {
-            ctrl_c = 1;
-            break;
+        if (c == '\x3' && allow_exit) {
+            free(id);
+            return DISPLAY_EXIT;
         }
 
         if (c == '\n') {
+            if (selected_button == 1 && allow_exit) {
+                break;
+            }
             if (id_fill > 0) {
                 break;
             } else {
@@ -178,38 +211,47 @@ char *ask_string(
                     switch (seq[1]) {
                         case 'A': break; // up
                         case 'B': break; // down
-                        case 'C': break; // left
-                        case 'D': break; // right
+                        case 'C': selected_button = (selected_button + 1) % 2; break; // left
+                        case 'D': selected_button = (selected_button + 1) % 2; break; // right
                     }
                 }
             }
         }
     }
 
-    if (ctrl_c) {
-        close_display(display);
+    if (allow_exit && selected_button == 1) {
         free(id);
-        raise(SIGINT);
-        return NULL;
+        return DISPLAY_EXIT;
     }
-
-    return id;
+    *out = id;
+    return DISPLAY_OK;
 }
 
-uint32_t ask_uint32(
+
+DisplayResult ask_uint32(
     Display *display,
-    const char *title, 
+    ModalProperties *modal_props,
     const char *question, 
-    const char *error_message
+    const char *error_message,
+    uint32_t *out
 ) {
-    uint32_t value;
-    char *result;
+    if (display == NULL) return DISPLAY_FAILURE;
+    if (out == NULL) return DISPLAY_FAILURE;
+
+    uint32_t value = 0;
+    char *result = NULL;
     const char *error = NULL;
 
     while (1) {
-        result = ask_string(display, title, question, error, true, 10);
+        DisplayResult display_result = 
+            ask_string(display, modal_props, question, error, true, 10, &result);
+        
+        if (display_result != DISPLAY_OK) {
+            return display_result;
+        }
+        
         if (result == NULL) {
-            return EXIT_FAILURE;
+            return DISPLAY_FAILURE;
         }
 
         if (!parse_uint32(result, &value)) {
@@ -221,20 +263,30 @@ uint32_t ask_uint32(
         }
     }
 
-    return value;
+    *out = value;
+    return DISPLAY_OK;
 }
 
 
 
-void show(
+DisplayResult show(
     Display *display,
-    const char *title, 
+    ModalProperties *modal_props,
     char *message
 ) {
-    size_t title_len = title ? strlen(title) : 0;
+    if (display == NULL) return DISPLAY_FAILURE;
+    if (modal_props == NULL) return DISPLAY_FAILURE;
+
+    bool allow_exit = modal_props->exit_btn == NULL;
+
+    size_t title_len = modal_props->title ? strlen(modal_props->title) : 0;
     size_t line_count = count_lines(message);
     
-    int ctrl_c = 0;
+    int selected_button = 0; // 0 = ok, 1 = exit
+
+    size_t buttons_width = (modal_props->exit_btn ?
+        strlen(modal_props->exit_btn) + 2 : 0) +
+        strlen(modal_props->ok_btn ? modal_props->ok_btn : "OK") + 2;
 
     char c;
     while (read(STDIN_FILENO, &c, 1) == 1) continue;
@@ -254,9 +306,9 @@ void show(
 
         term_clear_screen();
 
-        if (title) {
+        if (modal_props->title) {
             term_set_cursor_pos(title_x, title_y);
-            printf("\033[47;30m %s \033[0m", title);
+            printf("\033[47;30m %s \033[0m", modal_props->title);
         }
 
         size_t off = 0;
@@ -268,8 +320,21 @@ void show(
             off += len + 1;
         }
 
-        term_set_cursor_pos(((w.ws_col - (int)(6/*"  OK  "*/)) / 2) + 1, center_y + (int)line_count + 1);
-        printf("\033[47;30m  OK  \033[0m");
+        term_set_cursor_pos(((w.ws_col - (int)(buttons_width)) / 2) + 1, center_y + (int)line_count + 1);
+        if (modal_props->exit_btn) {
+            if (selected_button == 0) {
+                printf("\033[47;30m %s \033[0m   %s ", 
+                    modal_props->ok_btn ? modal_props->ok_btn : "OK",
+                    modal_props->exit_btn);
+            } else {
+                printf(" %s   \033[47;30m %s \033[0m", 
+                    modal_props->ok_btn ? modal_props->ok_btn : "OK",
+                    modal_props->exit_btn);
+            }
+        } else {
+            printf("\033[47;30m %s \033[0m",
+                modal_props->ok_btn ? modal_props->ok_btn : "OK");
+        }
 
         fflush(stdout);
 
@@ -282,9 +347,8 @@ void show(
         }
 
         // CTRL+C
-        if (c == '\x3') {
-            ctrl_c = 1;
-            break;
+        if (c == '\x3' && allow_exit) {
+            return DISPLAY_EXIT;
         }
 
         if (c == '\n') {
@@ -292,8 +356,5 @@ void show(
         }
     }
 
-    if (ctrl_c) {
-        close_display(display);
-        raise(SIGINT);
-    }
+    return DISPLAY_OK;
 }

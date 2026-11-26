@@ -21,6 +21,8 @@ const char *purpose_to_string(int16_t purpose);
 
 CrashDataAVL *load_data(FILE *file);
 
+DisplayResult ask_user_choice(Display *display, uint32_t *year_out, uint32_t *collision_out);
+
 
 int main_crashdata(FILE *file) {
     // Instagram trick: load Ahead of Time
@@ -36,89 +38,110 @@ int main_crashdata(FILE *file) {
         exit(EXIT_FAILURE);
     }
 
-    uint32_t year = ask_uint32(
-        &display,
-        "CRASH_DATA", 
-        "Année de l'accident ?",
-        "Année invalide"
-    );
 
-    uint32_t collision_id = ask_uint32(
-        &display,
-        "CRASH_DATA", 
-        "Identifiant de la collision ?",
-        "Identifiant invalide"
-    );
+    CrashDataAVL* avl = NULL;
 
-    // block main thread
-    CrashDataAVL* avl;
-    if (pthread_join(background_load_tid, (void **)&avl) != 0) {
-        perror("Failed to join thread");
-        return EXIT_FAILURE;
+    while (1) {
+        uint32_t year, collision_id;
+
+        DisplayResult result = ask_user_choice(
+            &display, 
+            &year, 
+            &collision_id
+        );
+
+        if (result != DISPLAY_OK) {
+            if (result == DISPLAY_FAILURE) {
+                fprintf(stderr, "Display failure trying to ask user choice for crash_data.\n");
+                return EXIT_FAILURE;
+            }
+
+            if (result == DISPLAY_EXIT) {
+                break;
+            }
+        }
+
+        // block main thread to load AVL
+        if (avl == NULL) {
+            if (pthread_join(background_load_tid, (void **)&avl) != 0) {
+                perror("Failed to join thread");
+                return EXIT_FAILURE;
+            }
+
+            if (avl == NULL) {
+                fprintf(stderr, "Failed to load AVL from CSV\n");
+                return EXIT_FAILURE;
+            }
+            
+            if (ferror(file) || !feof(file)) {
+                fprintf(stderr, "Failed to load AVL from CSV (FILE *broken)\n");
+                return EXIT_FAILURE;
+            }
+
+            fclose(file);
+        }
+
+        uint64_t key = derive_node_key(year, collision_id);
+        CrashDataAVL *node = avl_find(avl, key);
+        if (node == NULL) {
+            char *buf;
+            size_t bufsize;
+            FILE *fmtstream = open_memstream(&buf, &bufsize);
+
+            fprintf(fmtstream, "Aucun accident n'a eu lieu en %u, id: %u\n", year, collision_id);
+            
+            if (fclose(fmtstream) != 0) {
+                free(buf);
+                return EXIT_FAILURE;
+            }
+
+            show(
+                &display, 
+                &MODAL("CRASH_DATA", "Retour", "Quitter"),
+                buf
+            );
+
+            free(buf);
+        } else {
+            char *buf;
+            size_t bufsize;
+            FILE *fmtstream = open_memstream(&buf, &bufsize);
+
+            fprintf(fmtstream, "Année %u, identifiant: %u\n\n", year, collision_id);
+            fprintf(fmtstream, ".. Véhicules impliqués ..\n");
+
+            VehiclesLinkedNode *iter = node->vehicles;
+            while (iter != NULL) {
+                fprintf(fmtstream, "\n → Véhicule %d, but : %s ←\n", 
+                    iter->vehicle_id, purpose_to_string(iter->purpose));
+                
+                InjuredLinkedNode *iter_injured = iter->victims;
+                while (iter_injured != NULL) {
+                    fprintf(fmtstream, "    ↪ Blessé %d ans (%s), sévérité: %s ↩\n", iter_injured->age, 
+                        gender_to_string(iter_injured->gender),
+                        severity_to_string(iter_injured->severity)
+                    );
+                    iter_injured = iter_injured->next;
+                }
+
+                iter = iter->next;
+            }
+
+            if (fclose(fmtstream) != 0) {
+                free(buf);
+                return EXIT_FAILURE;
+            }
+
+
+            show(&display, &MODAL("CRASH_DATA", "Retour", "Quitter"), buf);
+
+            free(buf);
+        }
     }
 
     if (avl == NULL) {
-        return EXIT_FAILURE;
+        free_crash_avl(avl);
     }
-    
-    if (ferror(file) || !feof(file)) {
-        return EXIT_FAILURE;
-    }
-
-    fclose(file);
-
-    uint64_t key = derive_node_key(year, collision_id);
-    CrashDataAVL *node = avl_find(avl, key);
-    if (node == NULL) {
-        char *buf;
-        size_t bufsize;
-        FILE *fmtstream = open_memstream(&buf, &bufsize);
-
-        fprintf(fmtstream, "Aucun accident n'a eu lieu en %u, id: %u\n", year, collision_id);
-        
-        if (fclose(fmtstream) != 0) {
-            free(buf);
-            return EXIT_FAILURE;
-        }
-
-        show(&display, "CRASH_DATA", buf);
-        free(buf);
-    } else {
-        char *buf;
-        size_t bufsize;
-        FILE *fmtstream = open_memstream(&buf, &bufsize);
-
-        fprintf(fmtstream, "Année %u, identifiant: %u\n\n", year, collision_id);
-        fprintf(fmtstream, ".. Véhicules impliqués ..\n");
-
-        VehiclesLinkedNode *iter = node->vehicles;
-        while (iter != NULL) {
-            fprintf(fmtstream, "\n → Véhicule %d, but : %s ←\n", 
-                iter->vehicle_id, purpose_to_string(iter->purpose));
-            
-            InjuredLinkedNode *iter_injured = iter->victims;
-            while (iter_injured != NULL) {
-                fprintf(fmtstream, "    ↪ Blessé %d ans (%s), sévérité: %s ↩\n", iter_injured->age, 
-                    gender_to_string(iter_injured->gender),
-                    severity_to_string(iter_injured->severity)
-                );
-                iter_injured = iter_injured->next;
-            }
-
-            iter = iter->next;
-        }
-
-        if (fclose(fmtstream) != 0) {
-            free(buf);
-            return EXIT_FAILURE;
-        }
-
-
-        show(&display, "CRASH_DATA", buf);
-        free(buf);
-    }
-
-    free_crash_avl(avl);
 
     close_display(&display);
     return EXIT_SUCCESS;
@@ -168,3 +191,39 @@ CrashDataAVL *load_data(FILE *file) {
     return avl;
 }
 
+
+
+DisplayResult ask_user_choice(Display *display, uint32_t *year_out, uint32_t *collision_out) {
+    if (display == NULL || year_out == NULL || collision_out == NULL) return DISPLAY_FAILURE;
+
+    DisplayResult result;
+
+
+    result = ask_uint32(
+        display,
+        &MODAL("CRASH_DATA", "Suivant", "Quitter"),
+        "Année de l'accident ?",
+        "Année invalide",
+        year_out
+    );
+
+    if (result != DISPLAY_OK) {
+        return result;
+    }
+
+    result = ask_uint32(
+        display,
+        &MODAL("CRASH_DATA", "Suivant", "Quitter"),
+        "Identifiant de la collision ?",
+        "Identifiant invalide",
+        collision_out
+    );
+
+
+    // can be merged with a single return
+    if (result != DISPLAY_OK) {
+        return result;
+    }
+
+    return DISPLAY_OK;
+}

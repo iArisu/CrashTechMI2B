@@ -6,32 +6,54 @@
 #include <termios.h>
 
 
+#define MODAL(TITLE, OK_BTN, EXIT_BTN) \
+    ((ModalProperties) { \
+        .title = TITLE, \
+        .ok_btn = OK_BTN, \
+        .exit_btn = EXIT_BTN \
+    })
+
 typedef struct Display_s {
     bool is_open;
     struct termios original;
 } Display;
 
+typedef struct ModalProperties_s {
+    const char *title;
+    const char *ok_btn;
+    const char *exit_btn;
+} ModalProperties;
+
+typedef enum DisplayResult_e {
+    DISPLAY_OK = 1,
+    DISPLAY_EXIT = 2,
+
+    DISPLAY_FAILURE = 3 // critical
+} DisplayResult;
+
 bool open_display(Display *out);
 bool close_display(Display *display);
 
-char *ask_string(
+DisplayResult ask_string(
     Display *display,
-    const char *title,
+    ModalProperties *modal_props,
     const char *question,
     const char *error_message,
     bool digit_only,
-    size_t max_char
+    size_t max_char,
+    char **out
 );
 
-uint32_t ask_uint32(
+DisplayResult ask_uint32(
     Display *display,
-    const char *title, 
+    ModalProperties *modal_props,
     const char *question, 
-    const char *error_message
+    const char *error_message,
+    uint32_t *out
 );
 
-void show(
+DisplayResult show(
     Display *display,
-    const char *title, 
+    ModalProperties *modal_props,
     char *message
 );
