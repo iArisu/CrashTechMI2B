@@ -344,9 +344,9 @@ DisplayResult ask_choice(
         // ansi starts coords at 1
         // we center the field
         //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-        int field_y = ((w.ws_row - choices_len) / 2) + 1;
+        int field_y = ((w.ws_row - (int)choices_len) / 2) + 1;
 
-        int end_y = field_y + choices_len;
+        int end_y = field_y + (int)choices_len;
 
         int error_x = ((w.ws_col - (int)(error_len + 2/*" %s "*/)) / 2) + 1;
         int error_y = end_y+1;
@@ -373,7 +373,7 @@ DisplayResult ask_choice(
         for (size_t i = 0; i < choices_len; i++) {
             term_set_cursor_pos(
                 ((w.ws_col - ((int)strlen(choices[i]) + 4)) / 2) + 1, 
-                field_y + i
+                field_y + (int)i
             );
             printf("%s> %s <%s", i == choice ? HIGHLIGHT : RESET, choices[i], RESET);
         }

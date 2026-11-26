@@ -21,7 +21,7 @@ const char *purpose_to_string(int16_t purpose);
 
 CrashDataAVL *load_data(FILE *file);
 
-DisplayResult ask_user_choice(Display *display, uint32_t *year_out, uint32_t *collision_out);
+DisplayResult ask_user_year_and_id(Display *display, uint32_t *year_out, uint32_t *collision_out);
 
 
 int main_crashdata(FILE *file) {    
@@ -38,22 +38,6 @@ int main_crashdata(FILE *file) {
         exit(EXIT_FAILURE);
     }
 
-    size_t a;
-    ask_choice(
-        &display,
-        &MODAL("TEST", "OK", "EXIT"),
-        "QUESTION ?",
-        (const char *const*)((char*[]) {
-            "TEST 1",
-            "TEST 2",
-            "TEST 3",
-            "TEST 4"
-        }),
-        4,
-        NULL,
-        &a
-    );
-
     CrashDataAVL* avl = NULL;
 
     while (1) {
@@ -61,7 +45,7 @@ int main_crashdata(FILE *file) {
 
         DisplayResult result;
         
-        result = ask_user_choice(
+        result = ask_user_year_and_id(
             &display, 
             &year, 
             &collision_id
@@ -208,7 +192,7 @@ CrashDataAVL *load_data(FILE *file) {
 
 
 
-DisplayResult ask_user_choice(Display *display, uint32_t *year_out, uint32_t *collision_out) {
+DisplayResult ask_user_year_and_id(Display *display, uint32_t *year_out, uint32_t *collision_out) {
     if (display == NULL || year_out == NULL || collision_out == NULL) return DISPLAY_FAILURE;
 
     DisplayResult result;
