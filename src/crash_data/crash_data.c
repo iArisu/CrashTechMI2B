@@ -15,27 +15,36 @@
 #include "main.h"
 
 
-const char *gender_to_string(uint8_t _gender);
-const char *severity_to_string(uint8_t _severity);
+const char *gender_to_string(uint8_t gender);
+const char *severity_to_string(uint8_t severity);
+const char *purpose_to_string(int16_t purpose);
 
 CrashDataAVL *load_data(FILE *file);
 
 
 int main_crashdata(FILE *file) {
-    pthread_t thread_id;
-
-    if (pthread_create(&thread_id, NULL, (void *(*)(void *))&load_data, file) != 0) {
+    // Instagram trick: load Ahead of Time
+    pthread_t background_load_tid;
+    if (pthread_create(&background_load_tid, NULL, (void *(*)(void *))&load_data, file) != 0) {
         perror("Failed to create thread");
         return EXIT_FAILURE;
     }
 
+    Display display = { .is_open = false };
+    if (!open_display(&display)) {
+        fprintf(stderr, "Failed to open display\n");
+        exit(EXIT_FAILURE);
+    }
+
     uint32_t year = ask_uint32(
+        &display,
         "CRASH_DATA", 
         "Année de l'accident ?",
         "Année invalide"
     );
 
     uint32_t collision_id = ask_uint32(
+        &display,
         "CRASH_DATA", 
         "Identifiant de la collision ?",
         "Identifiant invalide"
@@ -43,7 +52,7 @@ int main_crashdata(FILE *file) {
 
     // block main thread
     CrashDataAVL* avl;
-    if (pthread_join(thread_id, (void **)&avl) != 0) {
+    if (pthread_join(background_load_tid, (void **)&avl) != 0) {
         perror("Failed to join thread");
         return EXIT_FAILURE;
     }
@@ -72,7 +81,7 @@ int main_crashdata(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        display("CRASH_DATA", buf);
+        show(&display, "CRASH_DATA", buf);
         free(buf);
     } else {
         char *buf;
@@ -84,7 +93,8 @@ int main_crashdata(FILE *file) {
 
         VehiclesLinkedNode *iter = node->vehicles;
         while (iter != NULL) {
-            fprintf(fmtstream, "\n → Véhicule %d ←\n", iter->vehicle_id);
+            fprintf(fmtstream, "\n → Véhicule %d, but : %s ←\n", 
+                iter->vehicle_id, purpose_to_string(iter->purpose));
             
             InjuredLinkedNode *iter_injured = iter->victims;
             while (iter_injured != NULL) {
@@ -104,29 +114,46 @@ int main_crashdata(FILE *file) {
         }
 
 
-        display("CRASH_DATA", buf);
+        show(&display, "CRASH_DATA", buf);
         free(buf);
     }
 
     free_crash_avl(avl);
+
+    close_display(&display);
     return EXIT_SUCCESS;
 }
 
 
-const char *gender_to_string(uint8_t _gender) {
-    switch (_gender) {
+const char *gender_to_string(uint8_t gender) {
+    switch (gender) {
         case 1: return "Homme";
         case 2: return "Femme";
         default: return "Autre";
     }
 }
 
-const char *severity_to_string(uint8_t _severity) {
-    switch (_severity) {
+const char *severity_to_string(uint8_t severity) {
+    switch (severity) {
         case 1: return "indemne";
         case 2: return "tué";
         case 3: return "blessé grave";
         default: return "blessé léger";
+    }
+}
+
+const char *purpose_to_string(int16_t purpose) {
+    switch (purpose) {
+        case -1:
+        case 0: return "Non renseigné";
+
+        case 1: return "Domicile – travail";
+        case 2: return "Domicile – ecole";
+        case 3: return "Courses";
+        case 4: return "Déplacement professionnel";
+        case 5: return "Loisirs";
+        case 6: 
+        default: return "Autres";
     }
 }
 
@@ -140,3 +167,4 @@ CrashDataAVL *load_data(FILE *file) {
 
     return avl;
 }
+

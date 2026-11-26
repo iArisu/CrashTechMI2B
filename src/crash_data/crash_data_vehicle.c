@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, uint8_t vehicle_id, uint8_t purpose) {
+VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, uint8_t vehicle_id, int16_t purpose) {
     VehiclesLinkedNode *vehicle_node = malloc(sizeof(VehiclesLinkedNode));
     // panic : alloc failure
     if (vehicle_node == NULL) {
@@ -20,10 +20,11 @@ VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, uint8_t vehicle_id, ui
     return vehicle_node;
 }
 
-VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, uint8_t vehicle_id, uint8_t purpose) {
+VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, uint8_t vehicle_id, int16_t purpose) {
     VehiclesLinkedNode *iter = list;
     while (iter != NULL) {
-        if (iter->vehicle_id == vehicle_id) {
+        // note: vehicle_id is supposed unique, yet we might aswell still compare purposes
+        if (iter->vehicle_id == vehicle_id && iter->purpose == purpose) {
             return iter;
         }
         iter = iter->next;

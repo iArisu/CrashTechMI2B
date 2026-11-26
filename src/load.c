@@ -78,7 +78,7 @@ int parse_line(char *line, size_t read, CarCrashCSVRow * out) {
     out->severity = (uint8_t)fields[5];
     out->gender = (uint8_t)fields[6];
     out->birth_year = (uint32_t)fields[7];
-    out->purpose = (uint8_t)fields[8];
+    out->purpose = (int16_t)fields[8];
 
     return 1;
 }
