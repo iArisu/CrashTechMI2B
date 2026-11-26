@@ -1,6 +1,4 @@
-#include <stdio.h>
 #include <stdlib.h>
-#include "load.h"
 #include "AGE.h"
 
 //get only the drivers, no matter the gender

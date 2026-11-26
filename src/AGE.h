@@ -1,6 +1,10 @@
 #pragma once
 
+#include "load.h"
 #include <stdio.h>
+
+//Male[0] is the number of male, 1 is the number of male drivers, 2 is passengers and 3 is pedestrian
+
 
 typedef struct chainon{
   int age;
@@ -10,13 +14,15 @@ typedef struct chainon{
 
 chainon* creationchainon(int a);
 
-chainon* insertiondebut(chainon* pnext, int a);
+chainon* insertiondebut(chainon* pnext, int a, CarCrashCSVRow* row);
 
-chainon* insertfin(chainon* pnext, int a);
+chainon* insertmillieu(chainon* pnext, int a, CarCrashCSVRow* row);
 
 chainon* destrfin(chainon* pnext);
 
-void DataSorting(const BulkLoadedCarCrashCSVRow *const ligne, chainon* chain);
+void DataSorting(chainon* chain, CarCrashCSVRow* ligne);
+
+int searchforvalue(chainon*chain, int a);
 
 float statisticsFemale(chainon*chain, int age);
 
@@ -30,6 +36,8 @@ int getPassangers(chainon*chain, int age);
 
 int getPedestrian(chainon*chain, int age);
 
-int useryear(const BulkLoadedCarCrashCSVRow *const ligne)
+int useryear(CarCrashCSVRow* ligne);
 
-void AgeAffichage()
+void AgeAffichage();
+
+chainon *load_Chain(FILE *file);
