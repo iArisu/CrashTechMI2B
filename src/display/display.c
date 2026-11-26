@@ -28,7 +28,7 @@ DisplayResult draw_ui_base(
     int selected_button
 );
 
-int fetch_and_handle_arrow_keys(
+int fetch_and_handle_magic_sequence(
     char *key,
     int *selected_button
 );
@@ -45,8 +45,14 @@ bool open_display(Display *out) {
     term_set_rawmode(&out->original);
 
     term_enter_alt_screen();
-    term_hide_cursor();
+
     term_clear_screen();
+    
+    term_hide_cursor();
+    
+    term_enable_mouse_tracking();
+    term_enable_sgr_mode();
+
     fflush(stdout);
 
     out->is_open = true;
@@ -64,7 +70,12 @@ bool close_display(Display *display) {
     }
 
     term_clear_screen();
+
     term_show_cursor();
+
+    term_disable_mouse_tracking();
+    term_disable_sgr_mode();
+
     term_exit_alt_screen();
     fflush(stdout);
 
@@ -138,7 +149,7 @@ DisplayResult draw_ui_base(
  * 4 : ARROW LEFT
  * 5 : ARROW RIGHT
  */
-int fetch_and_handle_arrow_keys(
+int fetch_and_handle_magic_sequence(
     char *key,
     int *selected_button
 ) {
@@ -163,6 +174,11 @@ int fetch_and_handle_arrow_keys(
                     case 'B': return 3; // down
                     case 'C': *selected_button = (*selected_button + 1) % 2; return 4; // left
                     case 'D': *selected_button = (*selected_button + 1) % 2; return 5; // right
+                    case '<': {
+                        // SGR : \033[<Cb;Cx;CyM
+
+                        break;
+                    }
                 }
             }
         }
@@ -252,8 +268,7 @@ DisplayResult ask_string(
 
         fflush(stdout);
 
-
-        if (fetch_and_handle_arrow_keys(&c, &selected_button) != 1) {
+        if (fetch_and_handle_magic_sequence(&c, &selected_button) != 1) {
             continue;
         }
 
@@ -391,7 +406,7 @@ DisplayResult ask_choice(
         fflush(stdout);
 
 
-        int r = fetch_and_handle_arrow_keys(&c, &selected_button);
+        int r = fetch_and_handle_magic_sequence(&c, &selected_button);
         if (r == 0) continue; 
         if (r == 1) {
             // CTRL+C
@@ -510,7 +525,7 @@ DisplayResult show(
 
         fflush(stdout);
 
-        if (fetch_and_handle_arrow_keys(&c, &selected_button) != 1) {
+        if (fetch_and_handle_magic_sequence(&c, &selected_button) != 1) {
             continue;
         }
 
