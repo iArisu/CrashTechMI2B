@@ -24,7 +24,7 @@ CrashDataAVL *load_data(FILE *file);
 DisplayResult ask_user_choice(Display *display, uint32_t *year_out, uint32_t *collision_out);
 
 
-int main_crashdata(FILE *file) {
+int main_crashdata(FILE *file) {    
     // Instagram trick: load Ahead of Time
     pthread_t background_load_tid;
     if (pthread_create(&background_load_tid, NULL, (void *(*)(void *))&load_data, file) != 0) {
@@ -38,13 +38,30 @@ int main_crashdata(FILE *file) {
         exit(EXIT_FAILURE);
     }
 
+    size_t a;
+    ask_choice(
+        &display,
+        &MODAL("TEST", "OK", "EXIT"),
+        "QUESTION ?",
+        (const char *const*)((char*[]) {
+            "TEST 1",
+            "TEST 2",
+            "TEST 3",
+            "TEST 4"
+        }),
+        4,
+        NULL,
+        &a
+    );
 
     CrashDataAVL* avl = NULL;
 
     while (1) {
         uint32_t year, collision_id;
 
-        DisplayResult result = ask_user_choice(
+        DisplayResult result;
+        
+        result = ask_user_choice(
             &display, 
             &year, 
             &collision_id
@@ -83,30 +100,14 @@ int main_crashdata(FILE *file) {
 
         uint64_t key = derive_node_key(year, collision_id);
         CrashDataAVL *node = avl_find(avl, key);
+
+        size_t bufsize;
+        char *buf = NULL;
+        FILE *fmtstream = open_memstream(&buf, &bufsize);
+
         if (node == NULL) {
-            char *buf;
-            size_t bufsize;
-            FILE *fmtstream = open_memstream(&buf, &bufsize);
-
             fprintf(fmtstream, "Aucun accident n'a eu lieu en %u, id: %u\n", year, collision_id);
-            
-            if (fclose(fmtstream) != 0) {
-                free(buf);
-                return EXIT_FAILURE;
-            }
-
-            show(
-                &display, 
-                &MODAL("CRASH_DATA", "Retour", "Quitter"),
-                buf
-            );
-
-            free(buf);
         } else {
-            char *buf;
-            size_t bufsize;
-            FILE *fmtstream = open_memstream(&buf, &bufsize);
-
             fprintf(fmtstream, "Année %u, identifiant: %u\n\n", year, collision_id);
             fprintf(fmtstream, ".. Véhicules impliqués ..\n");
 
@@ -126,16 +127,30 @@ int main_crashdata(FILE *file) {
 
                 iter = iter->next;
             }
+        }
 
-            if (fclose(fmtstream) != 0) {
-                free(buf);
-                return EXIT_FAILURE;
-            }
-
-
-            show(&display, &MODAL("CRASH_DATA", "Retour", "Quitter"), buf);
-
+        if (fclose(fmtstream) != 0) {
             free(buf);
+            close_display(&display);
+            return EXIT_FAILURE;
+        }
+
+        result = show(
+            &display, 
+            &MODAL("CRASH_DATA", "Retour", "Quitter"), 
+            buf
+        );
+
+        free(buf);
+
+        if (result == DISPLAY_EXIT) {
+            break;
+        }
+
+        if (result == DISPLAY_FAILURE) {
+            fprintf(stderr, "Display failure trying to show user the output of crash_data.\n");
+            close_display(&display);
+            return EXIT_FAILURE;
         }
     }
 
