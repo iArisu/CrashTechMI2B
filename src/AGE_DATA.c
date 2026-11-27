@@ -6,11 +6,6 @@
 
 // LINE IS THE MAGICAL FUNCTION, IT NEEDS TO BE CHANGED BEFORE ANY TEST !!!!!
 //Male[0] is the number of male, 1 is the number of male drivers, 2 is passengers and 3 is pedestrian
-typedef struct chainon{
-  int age;
-  int Male[4], Female[4], Others[4];
-  struct chainon *next;
-}chainon;
 
 //this create the chain and set the stats to 0. Nbts must be added with a +1 whenever it changes.
 chainon* creationchainon(int a){
