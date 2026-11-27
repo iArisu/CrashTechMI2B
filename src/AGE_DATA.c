@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "load.h"
 #include "AGE.h"
+#include "main.h"
 
 // LINE IS THE MAGICAL FUNCTION, IT NEEDS TO BE CHANGED BEFORE ANY TEST !!!!!
 //Male[0] is the number of male, 1 is the number of male drivers, 2 is passengers and 3 is pedestrian
@@ -193,3 +194,64 @@ void DataSorting(chainon* chain, CarCrashCSVRow* ligne) {
        chain->Others[3]++;
     }
   }
+}
+
+int useryear(CarCrashCSVRow* ligne){
+  return((int)ligne->year-(int)ligne->birth_year);
+}
+
+chainon *load_Chain(FILE *file) {
+
+  printf("data en compilations\n");
+  CarCrashCSVRow row;
+
+  chainon*chain=NULL;
+    
+  while (read_crash_row(file, &row)) {
+    int age = useryear(&row);
+    int position = searchforvalue(chain, age);
+        
+    //cas ou la chaine est vide
+    if (position == -1){
+      chain=creationchainon(age);
+      DataSorting(chain, &row);
+    }
+        
+    //cas ou le chainon existe deja
+    if (position >= 1){
+      chainon*itterateur = chain;
+      for (int i=0; i<=position; i++){
+        itterateur=itterateur->next;
+      }
+      printf("%d ",age);
+      DataSorting(itterateur, &row);
+    }
+        
+    //cas ou la chaine n'est pas vide mais le chainon n'existe pas
+    if (position <= 0){
+      if (position == 0){
+        printf("%d ",age);
+        chain=insertiondebut(chain, age, &row);          
+      }
+          
+      if (position == -2){
+        printf("%d ",age);
+        chain=insertfin(chain, age, &row);          
+      }
+          
+      if (position == -3){
+        printf("%d ",age);
+        chain=insertmillieu(chain, age, &row);          
+      }
+    }
+  }
+    return (chain);
+}
+
+
+int main_agedata(FILE *file) {
+  chainon* chain;
+  chain = load_Chain(file);
+  AgeDisplay(chain);
+  return EXIT_SUCCESS; 
+}

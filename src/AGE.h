@@ -38,6 +38,10 @@ int getPedestrian(chainon*chain, int age);
 
 int useryear(CarCrashCSVRow* ligne);
 
-void AgeAffichage();
-
 chainon *load_Chain(FILE *file);
+
+void AgeDisplay(chainon*chain);
+
+void closing(chainon* chain);
+
+chainon* insertfin(chainon* pnext, int a, CarCrashCSVRow* row);
