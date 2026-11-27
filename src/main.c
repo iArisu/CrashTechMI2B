@@ -2,24 +2,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "load.h"
 #include "main.h"
-
 
 
 int main(int argc, char *argv[]) {
     if (argc <= 2 || argv[1] == NULL || argv[2] == NULL) {
-        fprintf(stderr, "Missing arguments!\n");
-        fprintf(stderr, "Usage: %s <STAT MODE> <./file.csv>\n", 
+        fprintf(stderr, "Missing arguments!\nUse like: %s <STAT MODE> <./file.csv>\n", 
             argc == 1 ? argv[0] : "(null)");
         return EXIT_FAILURE;
     }
 
-    char *stat_mode = argv[1];
-    char *file_stat_path = argv[2];
+    const char *const stat_mode = argv[1];
+    const char *const file_stat_path = argv[2];
 
-
-    FILE *file = fopen(file_stat_path, "rb");
-    if (file == NULL) {
+    FILE *const file = fopen(file_stat_path, "rb");
+    if (file <= 0) {
         fprintf(stderr, "File not found: %s\n", file_stat_path);
         return EXIT_FAILURE;
     }
@@ -44,5 +42,7 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
 }
 
-int main_yeardata(FILE *file) { return EXIT_SUCCESS; }
-int main_agedata(FILE *file) { return EXIT_SUCCESS; }
+int main_yeardata(FILE *file) {
+
+    return EXIT_SUCCESS;
+}
