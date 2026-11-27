@@ -33,6 +33,9 @@ int main(int argc, char *argv[]) {
     if (strcmp(stat_mode, "CRASH_DATA") == 0)
         return main_crashdata(file);
 
+    if (strcmp(stat_mode, "PLACE_DU_MORT") == 0)
+        return main_placedumort(file);
+
     fprintf(
         stderr, 
         "Invalid stat mode: %s\nOnly YEAR_DATA, AGE_DATA and CRASH_DATA are valid\n", 

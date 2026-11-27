@@ -1,9 +1,10 @@
 #include "crash_data_injured.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-InjuredLinkedNode *add_injured(InjuredLinkedNode *list, uint8_t user_type, uint8_t gender, uint8_t age, uint8_t severity) {
+InjuredLinkedNode *add_injured(InjuredLinkedNode *list, uint8_t user_type, uint8_t gender, uint8_t age, uint8_t location, uint8_t severity) {
     InjuredLinkedNode *injured_node = malloc(sizeof(InjuredLinkedNode));
     // panic : alloc failure
     if (injured_node == NULL) {
@@ -17,6 +18,7 @@ InjuredLinkedNode *add_injured(InjuredLinkedNode *list, uint8_t user_type, uint8
     injured_node->type = user_type;
     injured_node->gender = gender;
     injured_node->age = age;
+    injured_node->location = location;
     injured_node->severity = severity;
 
     return injured_node;

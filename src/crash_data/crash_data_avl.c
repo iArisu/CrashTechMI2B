@@ -19,6 +19,20 @@ uint64_t derive_node_key(uint32_t year, uint32_t collision_id) {
     return (((uint64_t)year) << 32) | ((uint64_t)collision_id);
 }
 
+
+
+CrashDataAVL *avl_load_data(FILE *file) {
+    CrashDataAVL *avl = NULL;
+
+    CarCrashCSVRow row;
+    while (read_crash_row(file, &row)) {
+        avl = avl_insert(avl, &row);
+    }
+
+    return avl;
+}
+
+
 CrashDataAVL *avl_find(CrashDataAVL *avl, uint64_t key) {
     if (avl == NULL) return NULL;
 
@@ -186,13 +200,24 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
 
     vehicle->victims = add_injured(
         vehicle->victims,
-        row->user_type, 
+        row->user_type,
         row->gender, 
         (uint8_t)(row->year - row->birth_year), 
+        row->location,
         row->severity
     );
 
     return avl;
+}
+
+bool avl_year_exists(CrashDataAVL *avl, uint32_t year) {
+    if (avl == NULL) return false;
+
+    uint32_t node_year = (uint32_t)(avl->key >> 32);
+    if (year == node_year) return true;
+
+    if (year > node_year) return avl_year_exists(avl->right, year);
+    return avl_year_exists(avl->left, year);
 }
 
 void free_crash_avl(CrashDataAVL *avl) {

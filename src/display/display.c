@@ -331,6 +331,7 @@ DisplayResult ask_choice(
     const char * const*choices,
     size_t choices_len,
     const char *error_message,
+    size_t start_choice,
     size_t *out_idx
 ) {
     if (display == NULL) return DISPLAY_FAILURE;
@@ -343,7 +344,7 @@ DisplayResult ask_choice(
 
     size_t question_len = question ? strlen(question) : 0;
 
-    size_t choice = 0;
+    size_t choice = start_choice < choices_len ? start_choice : 0;
     
     double last_error = error_message ? get_time_millis() : 0;
 
