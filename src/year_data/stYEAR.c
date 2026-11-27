@@ -1,4 +1,11 @@
-#define SIZE 20;
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "ACC.h"
+#include "load.h"
+
+#define SIZE 20
+#define SEVERITY 4
 
 void nbCrash(Accident tab[SIZE], int year){
     Accident* cur = tab[year];
@@ -14,35 +21,32 @@ void nbCrash(Accident tab[SIZE], int year){
     printf("En %d, il y a eu %d accidents.\n", &year, &crash);
 }
 
-void nbSeverity(Accident* tab[SIZE], int year){
-    int indemne = 0;
-    int tue = 0;
-    int grave = 0;
-    int leger = 0;
+int* nbSeverity(Accident* tab[SIZE], int year){
+    int sev[SEVERITY+1]={0};
+    if (sev == NULL){
+        exit(1);
+    }
     Accident* cur = tab[year];
     if(cur==NULL){
-        printf("Il n'y a pas eu d'accidents routiers en %d.\n", &year);
+        exit(2);
     }
     else {
         while (cur!=NULL){
             if(cur->accident.severity==1){
-                indemne++;
+                tab[0]++; //indemne
             }
             else if(cur->accident.severity==2){
-                tue++;
+                tab[1]++; //tues
             }
             else if(cur->accident.severity==3){
-                grave++;
+                tab[2]++; //grave
             }
             else if(cur->accident.severity==4){
-                leger++;
+                tab[3]++; //leger
             }
+            tab[4]++;     //nb total victims
             cur=cur->next;
         }
-        printf("En %d, il y a eu :\n", &year);
-        printf("  → %d indemnes\n", &indemne);
-        printf("  → %d tués\n", &tue);
-        printf("  → %d blessés gravement\n", &grave);
-        printf("  → %d blessés légèrement\n", &leger);
     }
+    return sev;
 }
