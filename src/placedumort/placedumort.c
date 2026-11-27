@@ -2,6 +2,9 @@
 #include "crash_data/crash_data_injured.h"
 #include "crash_data/crash_data_vehicle.h"
 #include "display/display.h"
+#include "display/modals/show_message.h"
+#include "display/modals/ask_choice.h"
+#include "display/modals/ask_uint32.h"
 #include "main.h"
 #include <pthread.h>
 #include <stdbool.h>
@@ -113,7 +116,7 @@ int main_placedumort(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        result = show(
+        result = show_message(
             &display, 
             &MODAL("PLACE_DU_MORT", "Retour", "Quitter"), 
             buf

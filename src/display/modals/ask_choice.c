@@ -1,0 +1,132 @@
+#include "ask_choice.h"
+#include "display/modals/modal.h"
+#include "display/term.h"
+#include "display/term_event.h"
+#include "util.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <sys/ioctl.h>
+
+
+typedef struct AskChoiceModal_s {
+    size_t choice;
+    size_t choices_len;
+    const char *const *choices;
+    
+    const char *question;
+    size_t question_len;
+} AskChoiceModal;
+
+
+Boundaries render_ask_choice(ModalContext *ctx, struct winsize w);
+
+/**
+ * Return true to override default behaviour.
+ */
+bool handle_ask_choice(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
+
+
+DisplayResult ask_choice(
+    Display *display,
+    ModalProperties *modal_props,
+    const char *question,
+    const char * const*choices,
+    size_t choices_len,
+    const char *error_message,
+    size_t start_choice,
+    size_t *out_idx
+) {
+    AskChoiceModal data = {
+        .choice = (start_choice < choices_len ? start_choice : 0),
+        .choices_len = choices_len,
+        .choices = choices,
+        .question = question,
+        .question_len = (question ? strlen(question) : 0),
+    };
+    
+    DisplayResult result = execute_modal(
+        display, 
+        modal_props, 
+        &data, 
+        error_message, 
+        &render_ask_choice,
+        &handle_ask_choice
+    );
+
+    if (result == DISPLAY_OK) {
+        *out_idx = data.choice;
+    }
+
+    return result;
+}
+
+
+Boundaries render_ask_choice(ModalContext *ctx, struct winsize w) {
+    AskChoiceModal *data = ctx->data;
+    size_t error_len = ctx->error_message ? strlen(ctx->error_message) : 0;
+
+    // ansi starts coords at 1
+    // we center the field
+    //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
+    int field_y = ((w.ws_row - (int)data->choices_len) / 2) + 1;
+
+    int end_y = field_y + (int)data->choices_len;
+
+    int error_x = ((w.ws_col - (int)(error_len + 2/*" %s "*/)) / 2) + 1;
+    int error_y = end_y+1;
+
+    int question_x = ((w.ws_col - (int)(data->question_len + 2/*" %s "*/)) / 2) + 1;
+    int question_y = end_y+3;
+
+    for (size_t i = 0; i < data->choices_len; i++) {
+        term_set_cursor_pos(
+            ((w.ws_col - ((int)strlen(data->choices[i]) + 4)) / 2) + 1, 
+            field_y + (int)i
+        );
+        printf("%s> %s <%s", i == data->choice ? HIGHLIGHT : RESET, data->choices[i], RESET);
+    }
+
+    if (ctx->error_message) {
+        term_set_cursor_pos(error_x, error_y);
+        printf(BOLD_RED " %s " RESET, ctx->error_message);
+    }
+
+    if (data->question) {
+        term_set_cursor_pos(question_x, question_y);
+        printf(HIGHLIGHT " %s " RESET, data->question);
+    }
+
+    return (Boundaries) { field_y, question_y };
+}
+
+
+bool handle_ask_choice(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop) {
+    AskChoiceModal *data = ctx->data;
+    switch (event->kind) {
+        case KEY_UP: { // arrow up
+            if (data->choice > 0) {
+                data->choice--;
+            } else {
+                ctx->error_message = "Vous êtes au bout.";
+                ctx->last_error = get_time_millis();
+            }
+            return true; // override
+        }
+
+        case KEY_DOWN: { // arrow down
+            if (data->choice < data->choices_len - 1) {
+                data->choice++;
+            } else {
+                ctx->error_message = "Vous êtes au bout.";
+                ctx->last_error = get_time_millis();
+            }
+            return true; // override
+        }
+
+        default:
+            break;
+    }
+
+    return false;
+}

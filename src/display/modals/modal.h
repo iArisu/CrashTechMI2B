@@ -1,0 +1,39 @@
+
+#include "display/display.h"
+#include "display/term_event.h"
+
+#include <sys/ioctl.h>
+
+
+typedef struct {
+    Display *display;
+    ModalProperties *modal_props;
+    void *data;
+    bool allow_exit;
+    int selected_button;
+    int hovering_button;
+    const char *error_message;
+    double last_error;
+} ModalContext;
+
+typedef struct Boundaries_s {
+    int start_y, end_y;
+} Boundaries;
+
+typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx, struct winsize w);
+
+/**
+ * Return true to override default behaviour.
+ */
+typedef bool (*handle_modal_fn_t)(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
+
+DisplayResult execute_modal(
+    Display *display,
+    ModalProperties *modal_props,
+    void *data,
+    const char *initial_error,
+    render_modal_fn_t render_modal_fn,
+    handle_modal_fn_t handle_modal_fn
+);
+
+

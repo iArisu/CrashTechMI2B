@@ -16,7 +16,7 @@ double get_time_millis(void) {
 }
 
 
-size_t count_lines(char *str) {
+size_t count_lines(const char *str) {
     if (str == NULL) return 0;
     size_t len = strlen(str);
     size_t count = 0;
@@ -30,7 +30,7 @@ size_t count_lines(char *str) {
     return count;
 }
 
-size_t line_len(char *str) {
+size_t line_len(const char *str) {
     if (str == NULL) return 0;
     size_t len = strlen(str);
 

@@ -1,0 +1,117 @@
+
+#include "display/term_event.h"
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <unistd.h>
+
+
+KeyEvent read_key(char *out_char) {
+    KeyEvent event = { .kind = KEY_NONE };
+
+    char c;
+    if (read(STDIN_FILENO, &c, 1) == 1) {
+        switch (c) {
+            case '\n':
+            case '\r':
+                event.kind = KEY_ENTER;
+                break;
+
+            case '\t':
+                event.kind = KEY_TAB;
+                break;
+
+            case '\x7f': // o177: 127 backspace
+            case '\b':
+                event.kind = KEY_BACKSPACE;
+                break;
+
+            case '\003': // \x3 : CTRL+C
+                event.kind = KEY_CTRL_C;
+                break;
+
+            case '\033': {// \x1b : ESC
+                char seq[2];
+
+                if (read(STDIN_FILENO, &seq[0], 1) == 1 &&
+                    read(STDIN_FILENO, &seq[1], 1) == 1) {
+
+                    if (seq[0] == '[') {
+                        switch (seq[1]) {
+                            case 'A': // arrow up
+                                event.kind = KEY_UP;
+                                break;
+
+                            case 'B': // down
+                                event.kind = KEY_DOWN;
+                                break;
+
+                            case 'C': // right
+                                event.kind = KEY_RIGHT;
+                                break;
+
+                            case 'D': // left
+                                event.kind = KEY_LEFT;
+                                break;
+
+                            case '<': {
+                                // SGR : \033[<Cb;Cx;CyM
+                                if (parse_sgr_mouse(&event)) {
+                                    event.kind = KEY_MOUSE;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                break;
+            }
+
+            default: {
+                event.kind = KEY_CHAR;
+                if (out_char != NULL) {
+                    *out_char = c;
+                }
+            }
+        }
+    } else {
+        event.kind = KEY_NONE;
+    }
+
+    return event;
+}
+
+bool parse_sgr_mouse(KeyEvent *out) {
+    // Biggest SGR payload (like) "65;1920;1080" is 12 chars
+    char buf[64]; // enough
+
+    char c;
+    size_t buff_idx = 0;
+
+    while (read(STDIN_FILENO, &c, 1) == 1) {
+        if (c == 'M' || c == 'm') {
+            buf[buff_idx] = '\0';
+            int cb = 0, cx = 0, cy = 0;
+            if (out && sscanf(buf, "%d;%d;%d", &cb, &cx, &cy) == 3) {
+                out->payload.mouse.button = cb;
+                out->payload.mouse.mouse_x = cx;
+                out->payload.mouse.mouse_y = cy;
+                out->payload.mouse.pressed = (c == 'M');
+                return true;
+            }
+            return false;
+        }
+
+        // only 0-9 digits and ';' are valid
+        if ((c >= '0' && c <= '9') || c == ';') {
+            if (buff_idx < sizeof(buf) - 1) {
+                buf[buff_idx++] = c;
+            }
+        } else {
+            // unexpected byte: abort
+            return false;
+        }
+    }
+    return false;
+}

@@ -11,6 +11,8 @@
 #include "crash_data_vehicle.h"
 
 #include "display/display.h"
+#include "display/modals/show_message.h"
+#include "display/modals/ask_uint32.h"
 #include "main.h"
 
 
@@ -63,6 +65,7 @@ int main_crashdata(FILE *file) {
             // block main thread to load AVL
             if (pthread_join(background_load_tid, (void **)&avl) != 0) {
                 perror("Failed to join thread");
+                fprintf(stderr, "Failed to load AVL from CSV: Failed to join thread\n");
                 return EXIT_FAILURE;
             }
 
@@ -121,7 +124,7 @@ int main_crashdata(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        result = show(
+        result = show_message(
             &display, 
             &MODAL("CRASH_DATA", "Retour", "Quitter"), 
             buf
@@ -140,7 +143,7 @@ int main_crashdata(FILE *file) {
         }
     }
 
-    if (avl == NULL) {
+    if (avl != NULL) {
         free_crash_avl(avl);
     }
 

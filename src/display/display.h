@@ -5,6 +5,16 @@
 #include <stdbool.h>
 #include <termios.h>
 
+#define BUTTON_NONE -1
+#define BUTTON_OK 0
+#define BUTTON_EXIT 1
+
+#define HIGHLIGHT "\033[47;30m"
+#define UNDERLINE "\033[4m"
+#define NO_UNDERLINE "\033[24m"
+#define BOLD_RED "\033[1;31m"
+#define RESET "\033[0m"
+
 
 #define MODAL(TITLE, OK_BTN, EXIT_BTN) \
     ((ModalProperties) { \
@@ -33,38 +43,3 @@ typedef enum DisplayResult_e {
 
 bool open_display(Display *out);
 bool close_display(Display *display);
-
-DisplayResult ask_string(
-    Display *display,
-    ModalProperties *modal_props,
-    const char *question,
-    const char *error_message,
-    bool digit_only,
-    size_t max_char,
-    char **out
-);
-
-DisplayResult ask_uint32(
-    Display *display,
-    ModalProperties *modal_props,
-    const char *question, 
-    const char *error_message,
-    uint32_t *out
-);
-
-DisplayResult show(
-    Display *display,
-    ModalProperties *modal_props,
-    char *message
-);
-
-DisplayResult ask_choice(
-    Display *display,
-    ModalProperties *modal_props,
-    const char *question,
-    const char * const*choices,
-    size_t choices_len,
-    const char *error_message,
-    size_t start_choice,
-    size_t *out_idx
-) ;
