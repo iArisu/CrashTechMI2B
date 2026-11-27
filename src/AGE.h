@@ -18,7 +18,7 @@ chainon* insertiondebut(chainon* pnext, int a, CarCrashCSVRow* row);
 
 chainon* insertmillieu(chainon* pnext, int a, CarCrashCSVRow* row);
 
-chainon* destrfin(chainon* pnext);
+chainon* destrfirst(chainon* pnext);
 
 void DataSorting(chainon* chain, CarCrashCSVRow* ligne);
 
