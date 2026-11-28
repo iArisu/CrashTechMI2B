@@ -1,52 +1,54 @@
-#include <stdio.h>
+#include "stYEAR.h"
+
 #include <stdlib.h>
 
-#include "ACC.h"
-#include "load.h"
+#include "year_data.h"
 
-#define SIZE 20
-#define SEVERITY 4
 
-void nbCrash(Accident tab[SIZE], int year){
-    Accident* cur = tab[year];
-    if (cur==NULL){
-        printf("Il n'y a pas eu d'accidents routiers en %d.\n", &year);
+int count_crashes(YDCrashNode *year_bucket[NUM_YEARS], int year) {
+    int index = year - START_YEAR;
+    if (index < 0 || index >= NUM_YEARS || year_bucket[index] == NULL) {
+        //printf("Il n'y a pas eu d'accidents routiers en %d.\n", year);
+        return -1;
     }
-    int crash = 1;
-    while(cur->next!=NULL){
-        if(cur->next->accident.collision_id != cur->accident.collision_id){
-            crash++;
+
+    YDCrashNode *cur = year_bucket[index];
+
+    int crash_count = 1; // initial, since we iter by cur->next
+    
+    // since the list is sorted, this effectively acounts for dupes
+    while (cur->next != NULL) {
+        if (cur->next->collision_id != cur->collision_id) {
+            crash_count++;
         }
+
+        cur = cur->next;
     }
-    printf("En %d, il y a eu %d accidents.\n", &year, &crash);
+
+    //printf("En %d, il y a eu %d accidents.\n", year, crash);
+    return crash_count;
 }
 
-int* nbSeverity(Accident* tab[SIZE], int year){
-    int sev[SEVERITY+1]={0};
-    if (sev == NULL){
-        exit(1);
-    }
-    Accident* cur = tab[year];
-    if(cur==NULL){
+SeverityReport get_severity_report(YDCrashNode *year_bucket[NUM_YEARS], int year) {
+    int index = year - START_YEAR;
+
+    if (index < 0 || index >= NUM_YEARS || year_bucket[index] == NULL) {
         exit(2);
     }
-    else {
-        while (cur!=NULL){
-            if(cur->accident.severity==1){
-                tab[0]++; //indemne
-            }
-            else if(cur->accident.severity==2){
-                tab[1]++; //tues
-            }
-            else if(cur->accident.severity==3){
-                tab[2]++; //grave
-            }
-            else if(cur->accident.severity==4){
-                tab[3]++; //leger
-            }
-            tab[4]++;     //nb total victims
-            cur=cur->next;
-        }
+
+    SeverityReport report = {0}; // set all fields to 0
+
+    YDCrashNode* cur = year_bucket[index];
+    while (cur != NULL) {
+        if (cur->severity == 1) /*      unharmed     */ report.unharmed++;
+        if (cur->severity == 2) /*       killed      */ report.killed++;
+        if (cur->severity == 3) /* seriously injured */ report.seriously_injured++;
+        if (cur->severity == 4) /*  slightly injured */ report.slightly_injured++;
+        
+        report.total_count++;   /*     total count   */
+
+        cur = cur->next;
     }
-    return sev;
+
+    return report;
 }

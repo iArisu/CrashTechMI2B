@@ -41,8 +41,3 @@ int main(int argc, char *argv[]) {
     );
     return EXIT_FAILURE;
 }
-
-int main_yeardata(FILE *file) {
-
-    return EXIT_SUCCESS;
-}

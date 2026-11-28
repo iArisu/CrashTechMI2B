@@ -9,18 +9,15 @@
 
 
 DisplayResult execute_modal(
-    Display *display,
     ModalProperties *modal_props,
     void *data,
     const char *initial_error,
     render_modal_fn_t render_modal_fn,
     handle_modal_fn_t handle_modal_fn
 ) {
-    if (display == NULL) return DISPLAY_FAILURE;
     if (modal_props == NULL) return DISPLAY_FAILURE;
 
     ModalContext ctx = {
-        .display = display,
         .modal_props = modal_props,
         .data = data,
         .allow_exit = modal_props->exit_btn != NULL,

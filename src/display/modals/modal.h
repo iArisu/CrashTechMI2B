@@ -1,12 +1,32 @@
+#pragma once
 
 #include "display/display.h"
 #include "display/term_event.h"
-
+#include <stdbool.h>
 #include <sys/ioctl.h>
 
 
-typedef struct {
-    Display *display;
+#define BUTTON_NONE -1
+#define BUTTON_OK 0
+#define BUTTON_EXIT 1
+
+
+#define MODAL(TITLE, OK_BTN, EXIT_BTN) \
+    ((ModalProperties) { \
+        .title = TITLE, \
+        .ok_btn = OK_BTN, \
+        .exit_btn = EXIT_BTN \
+    })
+
+
+typedef struct ModalProperties_s {
+    const char *title;
+    const char *ok_btn;
+    const char *exit_btn;
+} ModalProperties;
+
+
+typedef struct ModalContext_s {
     ModalProperties *modal_props;
     void *data;
     bool allow_exit;
@@ -17,7 +37,8 @@ typedef struct {
 } ModalContext;
 
 typedef struct Boundaries_s {
-    int start_y, end_y;
+    int start_y;
+    int end_y;
 } Boundaries;
 
 typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx, struct winsize w);
@@ -28,7 +49,6 @@ typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx, struct winsize w);
 typedef bool (*handle_modal_fn_t)(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
 
 DisplayResult execute_modal(
-    Display *display,
     ModalProperties *modal_props,
     void *data,
     const char *initial_error,

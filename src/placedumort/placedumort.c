@@ -16,7 +16,7 @@
 #define MODE_GLOBAL 0
 #define MODE_YEAR 1
 
-DisplayResult ask_user_mode_and_year(Display *display, int8_t *mode_out, uint32_t *year_out);
+DisplayResult ask_user_mode_and_year(int8_t *mode_out, uint32_t *year_out);
 
 void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, uint32_t year, size_t *deaths_out, size_t *deaths_deadsplace_out);
 void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_deadsplace_out);
@@ -29,11 +29,7 @@ int main_placedumort(FILE *file) {
         return EXIT_FAILURE;
     }
 
-    Display display = { .is_open = false };
-    if (!open_display(&display)) {
-        fprintf(stderr, "Failed to open display\n");
-        exit(EXIT_FAILURE);
-    }
+    Display display = display_open();
 
     CrashDataAVL *avl = NULL;
 
@@ -45,7 +41,6 @@ int main_placedumort(FILE *file) {
         DisplayResult result;
         
         result = ask_user_mode_and_year(
-            &display, 
             &mode, 
             &year
         );
@@ -112,12 +107,11 @@ int main_placedumort(FILE *file) {
 
         if (fclose(fmtstream) != 0) {
             free(buf);
-            close_display(&display);
+            display_close(&display);
             return EXIT_FAILURE;
         }
 
         result = show_message(
-            &display, 
             &MODAL("PLACE_DU_MORT", "Retour", "Quitter"), 
             buf
         );
@@ -130,16 +124,16 @@ int main_placedumort(FILE *file) {
 
         if (result == DISPLAY_FAILURE) {
             fprintf(stderr, "Display failure trying to show user the output of place_du_mort.\n");
-            close_display(&display);
+            display_close(&display);
             return EXIT_FAILURE;
         }
     }
 
     if (avl == NULL) {
-        free_crash_avl(avl);
+        avl_free(avl);
     }
 
-    close_display(&display);
+    display_close(&display);
     return EXIT_SUCCESS;
 }
 
@@ -228,17 +222,15 @@ void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_pla
 
 
 DisplayResult ask_user_mode_and_year(
-    Display *display, 
     int8_t *mode_out, 
     uint32_t *year_out
 ) {
-    if (display == NULL || mode_out == NULL || year_out == NULL) return DISPLAY_FAILURE;
+    if (mode_out == NULL || year_out == NULL) return DISPLAY_FAILURE;
 
     DisplayResult result;
 
     size_t choix;
     result = ask_choice(
-        display,
         &MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
         "Type de pourcentage ?",
         (const char *const *)(char *[]) {
@@ -262,7 +254,6 @@ DisplayResult ask_user_mode_and_year(
     }
 
     result = ask_uint32(
-        display,
         &MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
         "Année à étudier ?",
         "Année invalide",

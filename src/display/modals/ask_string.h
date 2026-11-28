@@ -1,7 +1,9 @@
 #include "display/display.h"
+#include "display/modals/modal.h"
+
+#include <stddef.h>
 
 DisplayResult ask_string(
-    Display *display,
     ModalProperties *modal_props,
     const char *question,
     const char *error_message,

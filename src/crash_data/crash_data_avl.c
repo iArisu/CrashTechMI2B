@@ -220,11 +220,11 @@ bool avl_year_exists(CrashDataAVL *avl, uint32_t year) {
     return avl_year_exists(avl->left, year);
 }
 
-void free_crash_avl(CrashDataAVL *avl) {
+void avl_free(CrashDataAVL *avl) {
     if (avl == NULL) return;
     free_crash_vehicle_list(avl->vehicles);
-    free_crash_avl(avl->left);
-    free_crash_avl(avl->right);
+    avl_free(avl->left);
+    avl_free(avl->right);
     free(avl);
 }
 

@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-typedef struct BulkLoadedCarCrashCSVRow_s {
+typedef struct CarCrashCSVRow_s {
     uint32_t year;
     uint32_t birth_year;
     uint32_t collision_id;

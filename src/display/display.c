@@ -2,24 +2,12 @@
 #include "display/term.h"
 
 #include <stddef.h>
-#include <stdint.h>
 #include <stdio.h>
 
-#include <sys/ioctl.h>
-#include <termios.h>
-#include <unistd.h>
 
-
-bool open_display(Display *out) {
-    if (out == NULL) {
-        return false;
-    }
-
-    if (out->is_open) {
-        return true;
-    }
-
-    term_set_rawmode(&out->original);
+Display display_open() {
+    Display display;
+    term_set_rawmode(&display.original);
 
     term_enter_alt_screen();
 
@@ -32,18 +20,13 @@ bool open_display(Display *out) {
 
     fflush(stdout);
 
-    out->is_open = true;
-    return true;
+    return display;
 }
 
 
-bool close_display(Display *display) {
+void display_close(Display *display) {
     if (display == NULL) {
-        return false;
-    }
-
-    if (!display->is_open) {
-        return true;
+        return;
     }
 
     term_clear_screen();
@@ -57,8 +40,6 @@ bool close_display(Display *display) {
     fflush(stdout);
 
     term_clear_rawmode(&display->original);
-    display->is_open = false;
-    return true;
 }
 
 

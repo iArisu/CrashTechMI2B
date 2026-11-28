@@ -17,7 +17,6 @@ Boundaries render_show_message(ModalContext *ctx, struct winsize w);
 
 
 DisplayResult show_message(
-    Display *display,
     ModalProperties *modal_props,
     char *message
 ) {
@@ -27,7 +26,6 @@ DisplayResult show_message(
     };
 
     return execute_modal(
-        display, 
         modal_props, 
         &data,
         NULL, 

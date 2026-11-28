@@ -155,37 +155,37 @@ void DataSorting(chainon* chain, CarCrashCSVRow* ligne) {
   //sort it in the main chain. adds +1 to the gender count and to the type count for each genders
   if (ligne->gender==1){
     chain->Male[0]++;
-    if (ligne->type==1){
+    if (ligne->user_type==1){
        chain->Male[1]++;
     }
-    if (ligne->type==2){
+    if (ligne->user_type==2){
        chain->Male[2]++;
     }
-    if (ligne->type==3){
+    if (ligne->user_type==3){
        chain->Male[3]++;
     }
   }
   if (ligne->gender==2){
     chain->Female[0]++;
-    if (ligne->type==1){
+    if (ligne->user_type==1){
        chain->Female[1]++;
     }
-    if (ligne->type==2){
+    if (ligne->user_type==2){
        chain->Female[2]++;
     }
-    if (ligne->type==3){
+    if (ligne->user_type==3){
        chain->Female[3]++;
     }
   }
   else{
     chain->Others[0]++;
-    if (ligne->type==1){
+    if (ligne->user_type==1){
        chain->Others[1]++;
     }
-    if (ligne->type==2){
+    if (ligne->user_type==2){
        chain->Others[2]++;
     }
-    if (ligne->type==3){
+    if (ligne->user_type==3){
        chain->Others[3]++;
     }
   }

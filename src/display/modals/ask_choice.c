@@ -28,7 +28,6 @@ bool handle_ask_choice(ModalContext *ctx, struct winsize w, KeyEvent *event, cha
 
 
 DisplayResult ask_choice(
-    Display *display,
     ModalProperties *modal_props,
     const char *question,
     const char * const*choices,
@@ -46,7 +45,6 @@ DisplayResult ask_choice(
     };
     
     DisplayResult result = execute_modal(
-        display, 
         modal_props, 
         &data, 
         error_message, 

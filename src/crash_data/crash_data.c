@@ -20,7 +20,7 @@ const char *gender_to_string(uint8_t gender);
 const char *severity_to_string(uint8_t severity);
 const char *purpose_to_string(int16_t purpose);
 
-DisplayResult ask_user_year_and_id(Display *display, uint32_t *year_out, uint32_t *collision_out);
+DisplayResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out);
 
 
 int main_crashdata(FILE *file) {    
@@ -31,11 +31,7 @@ int main_crashdata(FILE *file) {
         return EXIT_FAILURE;
     }
 
-    Display display = { .is_open = false };
-    if (!open_display(&display)) {
-        fprintf(stderr, "Failed to open display\n");
-        exit(EXIT_FAILURE);
-    }
+    Display display = display_open();
 
     CrashDataAVL* avl = NULL;
 
@@ -45,7 +41,6 @@ int main_crashdata(FILE *file) {
         DisplayResult result;
         
         result = ask_user_year_and_id(
-            &display, 
             &year, 
             &collision_id
         );
@@ -120,12 +115,11 @@ int main_crashdata(FILE *file) {
 
         if (fclose(fmtstream) != 0) {
             free(buf);
-            close_display(&display);
+            display_close(&display);
             return EXIT_FAILURE;
         }
 
         result = show_message(
-            &display, 
             &MODAL("CRASH_DATA", "Retour", "Quitter"), 
             buf
         );
@@ -138,16 +132,16 @@ int main_crashdata(FILE *file) {
 
         if (result == DISPLAY_FAILURE) {
             fprintf(stderr, "Display failure trying to show user the output of crash_data.\n");
-            close_display(&display);
+            display_close(&display);
             return EXIT_FAILURE;
         }
     }
 
     if (avl != NULL) {
-        free_crash_avl(avl);
+        avl_free(avl);
     }
 
-    close_display(&display);
+    display_close(&display);
     return EXIT_SUCCESS;
 }
 
@@ -184,14 +178,13 @@ const char *purpose_to_string(int16_t purpose) {
     }
 }
 
-DisplayResult ask_user_year_and_id(Display *display, uint32_t *year_out, uint32_t *collision_out) {
-    if (display == NULL || year_out == NULL || collision_out == NULL) return DISPLAY_FAILURE;
+DisplayResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out) {
+    if (year_out == NULL || collision_out == NULL) return DISPLAY_FAILURE;
 
     DisplayResult result;
 
 
     result = ask_uint32(
-        display,
         &MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Année de l'accident ?",
         "Année invalide",
@@ -203,7 +196,6 @@ DisplayResult ask_user_year_and_id(Display *display, uint32_t *year_out, uint32_
     }
 
     result = ask_uint32(
-        display,
         &MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Identifiant de la collision ?",
         "Identifiant invalide",

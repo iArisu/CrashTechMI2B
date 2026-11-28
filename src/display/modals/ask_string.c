@@ -4,6 +4,7 @@
 #include "util.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 
@@ -27,7 +28,6 @@ bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, cha
 
 
 DisplayResult ask_string(
-    Display *display,
     ModalProperties *modal_props,
     const char *question,
     const char *error_message,
@@ -55,7 +55,6 @@ DisplayResult ask_string(
     };
 
     DisplayResult result = execute_modal(
-        display, 
         modal_props, 
         &data, 
         error_message, 

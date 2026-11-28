@@ -37,4 +37,4 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row);
 
 bool avl_year_exists(CrashDataAVL *avl, uint32_t year);
 
-void free_crash_avl(CrashDataAVL *avl);
+void avl_free(CrashDataAVL *avl);

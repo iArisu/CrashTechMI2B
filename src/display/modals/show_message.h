@@ -1,8 +1,8 @@
-
 #include "display/display.h"
+#include "display/modals/modal.h"
+
 
 DisplayResult show_message(
-    Display *display,
     ModalProperties *modal_props,
     char *message
 );

@@ -1,21 +1,21 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
-
-#include "ACC.h"
+/*
+#include "year_data_crash.h"
 #include "stYear.h"
 #include "insertAcc.h"
 #include "displaySev.h"
 
 
 int main_yeardata(FILE* file){
-    Accident tab[20] = createTab(file);
+    YearDataCrash tab[20] = createTab(file);
     fclose(file);
     int stop=0;
     while (stop!=1){
         int back =0;
         Display display;
-        open_display(&display);
+        display_open(&display);
         uint32_t annee;
         ask_uint32(
             &display,
@@ -24,7 +24,7 @@ int main_yeardata(FILE* file){
             "Année invalide",
             &annee
         );
-        close_display(&display);
+        display_close(&display);
         while (back!=1){
             ...                                                //demande de quelle stat
             ...                                                //recup de stat
@@ -42,4 +42,4 @@ int main_yeardata(FILE* file){
         scanf("%d", &stop);
     }
     return EXIT_SUCCESS;
-}
+}*/
