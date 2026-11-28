@@ -1,45 +1,40 @@
 
 
 #include "ask_uint32.h"
+#include "display/display.h"
 #include "display/modals/ask_string.h"
 #include "display/format.h"
 
+#include <assert.h>
 #include <stdlib.h>
 
 
-DisplayResult ask_uint32(
+ModalResult ask_uint32(
     ModalProperties *modal_props,
     const char *question, 
-    const char *error_message,
-    uint32_t *out
+    const char *error_message
 ) {
-    if (out == NULL) return DISPLAY_FAILURE;
-
     uint32_t value = 0;
-    char *result = NULL;
+    char buffer[11]; // 10 + null terminator
     const char *error = NULL;
 
     while (1) {
-        DisplayResult display_result = 
-            ask_string(modal_props, question, error, true, 10, &result);
+        ModalResult result = 
+            ask_string(modal_props, question, error, true, buffer, 10);
         
-        if (display_result != DISPLAY_OK) {
-            return display_result;
-        }
-        
-        if (result == NULL) {
-            return DISPLAY_FAILURE;
+        if (result.action != ACTION_OK) {
+            return result;
         }
 
-        if (!parse_uint32(result, &value)) {
-            free(result);
+        if (!parse_uint32(buffer, &value)) {
             error = error_message;
         } else {
-            free(result);
             break;
         }
     }
 
-    *out = value;
-    return DISPLAY_OK;
+    return (ModalResult) {
+        .action = ACTION_OK,
+        .payload.ask_uint32 = value
+    };
 }

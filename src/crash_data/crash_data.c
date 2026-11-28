@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -20,13 +21,18 @@ const char *gender_to_string(uint8_t gender);
 const char *severity_to_string(uint8_t severity);
 const char *purpose_to_string(int16_t purpose);
 
-DisplayResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out);
+ModalResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out);
 
 
 int main_crashdata(FILE *file) {    
     // Instagram trick: load Ahead of Time
     pthread_t background_load_tid;
-    if (pthread_create(&background_load_tid, NULL, (void *(*)(void *))&avl_load_data, file) != 0) {
+    if (pthread_create(
+        &background_load_tid,
+        NULL,
+        (void *(*)(void *))&avl_load_data,
+        file
+    ) != 0) {
         perror("Failed to create thread");
         return EXIT_FAILURE;
     }
@@ -38,22 +44,11 @@ int main_crashdata(FILE *file) {
     while (1) {
         uint32_t year, collision_id;
 
-        DisplayResult result;
-        
-        result = ask_user_year_and_id(
-            &year, 
+        if (ask_user_year_and_id(
+            &year,
             &collision_id
-        );
-
-        if (result != DISPLAY_OK) {
-            if (result == DISPLAY_FAILURE) {
-                fprintf(stderr, "Display failure trying to ask user choice for crash_data.\n");
-                return EXIT_FAILURE;
-            }
-
-            if (result == DISPLAY_EXIT) {
-                break;
-            }
+        ).action == ACTION_EXIT) {
+            break;
         }
 
         if (avl == NULL) {
@@ -119,21 +114,15 @@ int main_crashdata(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        result = show_message(
+        ModalResult result = show_message(
             &MODAL("CRASH_DATA", "Retour", "Quitter"), 
             buf
         );
 
         free(buf);
 
-        if (result == DISPLAY_EXIT) {
+        if (result.action == ACTION_EXIT) {
             break;
-        }
-
-        if (result == DISPLAY_FAILURE) {
-            fprintf(stderr, "Display failure trying to show user the output of crash_data.\n");
-            display_close(&display);
-            return EXIT_FAILURE;
         }
     }
 
@@ -178,35 +167,35 @@ const char *purpose_to_string(int16_t purpose) {
     }
 }
 
-DisplayResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out) {
-    if (year_out == NULL || collision_out == NULL) return DISPLAY_FAILURE;
+ModalResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out) {
+    assert(year_out != NULL);
+    assert(collision_out != NULL);
 
-    DisplayResult result;
-
+    ModalResult result;
 
     result = ask_uint32(
         &MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Année de l'accident ?",
-        "Année invalide",
-        year_out
+        "Année invalide"
     );
 
-    if (result != DISPLAY_OK) {
+    if (result.action == ACTION_EXIT) {
         return result;
     }
+    
+    *year_out = result.payload.ask_uint32;
 
     result = ask_uint32(
         &MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Identifiant de la collision ?",
-        "Identifiant invalide",
-        collision_out
+        "Identifiant invalide"
     );
 
-
-    // can be merged with a single return
-    if (result != DISPLAY_OK) {
+    if (result.action == ACTION_EXIT) {
         return result;
     }
+    
+    *collision_out = result.payload.ask_uint32;
 
-    return DISPLAY_OK;
+    return result;
 }

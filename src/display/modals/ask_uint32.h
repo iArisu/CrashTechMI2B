@@ -4,9 +4,8 @@
 #include <stdint.h>
 
 
-DisplayResult ask_uint32(
+ModalResult ask_uint32(
     ModalProperties *modal_props,
     const char *question, 
-    const char *error_message,
-    uint32_t *out
+    const char *error_message
 );

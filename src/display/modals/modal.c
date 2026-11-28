@@ -3,19 +3,20 @@
 #include "display/term.h"
 #include "util.h"
 
+#include <assert.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
 
-DisplayResult execute_modal(
+ModalResult execute_modal(
     ModalProperties *modal_props,
     void *data,
     const char *initial_error,
     render_modal_fn_t render_modal_fn,
     handle_modal_fn_t handle_modal_fn
 ) {
-    if (modal_props == NULL) return DISPLAY_FAILURE;
+    assert(modal_props != NULL);
 
     ModalContext ctx = {
         .modal_props = modal_props,
@@ -161,7 +162,7 @@ DisplayResult execute_modal(
 
                 case KEY_CTRL_C: {
                     if (ctx.allow_exit)
-                        return DISPLAY_EXIT;
+                        return (ModalResult) { .action = ACTION_EXIT };
                     break;
                 }
 
@@ -172,10 +173,10 @@ DisplayResult execute_modal(
     }
 
     if (ctx.allow_exit && ctx.selected_button == BUTTON_EXIT) {
-        return DISPLAY_EXIT;
+        return (ModalResult) { .action = ACTION_EXIT };
     }
     
-    return DISPLAY_OK;
+    return (ModalResult) { .action = ACTION_OK };
 }
 
 

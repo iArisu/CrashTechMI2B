@@ -36,22 +36,17 @@ int main_yeardata(FILE *file) {
     while (loop) {
         int back = 0;
 
-        uint32_t year;
-        DisplayResult result = ask_uint32(
+        ModalResult result = ask_uint32(
             &MODAL("Année","ok", "quitter"),
             "Pour quelle année souhaitez-vous regarder les statistiques ?", 
-            "Année invalide",
-            &year
+            "Année invalide"
         );
 
-        if (result == DISPLAY_EXIT) {
+        if (result.action == ACTION_EXIT) {
             break;
         }
 
-        if (result == DISPLAY_FAILURE) {
-            fprintf(stderr, "Une erreur est survenue\n");
-            break;
-        }
+        uint32_t year = result.payload.ask_uint32;
 
         if (year < 2005 || year > 2024) {
             // todo: error message
@@ -81,14 +76,8 @@ int main_yeardata(FILE *file) {
 
         free(buf);
 
-        if (result == DISPLAY_EXIT) {
+        if (result.action == ACTION_EXIT) {
             break;
-        }
-
-        if (result == DISPLAY_FAILURE) {
-            fprintf(stderr, "Display failure trying to show user the output of year_data.\n");
-            display_close(&display);
-            return EXIT_FAILURE;
         }
     }
 

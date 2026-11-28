@@ -48,7 +48,7 @@ typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx, struct winsize w);
  */
 typedef bool (*handle_modal_fn_t)(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
 
-DisplayResult execute_modal(
+ModalResult execute_modal(
     ModalProperties *modal_props,
     void *data,
     const char *initial_error,

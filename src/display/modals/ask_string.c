@@ -3,6 +3,7 @@
 #include "display/term.h"
 #include "util.h"
 
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,12 +11,14 @@
 
 
 typedef struct AskChoiceModal_s {
-    bool digit_only;
-    char *id;
     const char *question;
-    size_t id_fill;
-    size_t max_char;
     size_t question_len;
+
+    bool digit_only;
+
+    char *buffer;
+    size_t buffer_size;
+    size_t buffer_fill;
 } AskStringModal;
 
 
@@ -27,55 +30,45 @@ Boundaries render_ask_string(ModalContext *ctx, struct winsize w);
 bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
 
 
-DisplayResult ask_string(
+ModalResult ask_string(
     ModalProperties *modal_props,
     const char *question,
     const char *error_message,
     bool digit_only,
-    size_t max_char,
-    char **out
+    char *buffer,
+    size_t buffer_size // includes null terminator
 ) {
-    char *id = malloc(sizeof(char) * (max_char + 1));
-    if (!id) return DISPLAY_FAILURE;
+    assert(modal_props != NULL);
+    assert(buffer != NULL);
+    assert(buffer_size > 0);
 
     size_t question_len = question ? strlen(question) : 0;    
 
-    size_t id_fill = 0;
-    id[id_fill] = '\0';
-
-    size_t title_len = modal_props->title ? strlen(modal_props->title) : 0;
+    buffer[0] = '\0';
 
     AskStringModal data = {
         .digit_only = digit_only,
-        .id = id,
-        .id_fill = id_fill,
-        .max_char = max_char,
+        .buffer = buffer,
+        .buffer_size = buffer_size,
+        .buffer_fill = 0,
         .question = question,
         .question_len = question_len,
     };
 
-    DisplayResult result = execute_modal(
+    return execute_modal(
         modal_props, 
         &data, 
         error_message, 
         &render_ask_string,
         &handle_ask_string
     );
-
-    if (result == DISPLAY_OK) {
-        *out = id;
-    } else {
-        free(id);
-    }
-
-    return result;
 }
 
 
 
 Boundaries render_ask_string(ModalContext *ctx, struct winsize w) {
     AskStringModal *data = ctx->data;
-    size_t fmt_len = data->id_fill + 4; /*"> %s <"*/
+    size_t fmt_len = data->buffer_fill + 4; /*"> %s <"*/
     size_t error_len = ctx->error_message ? strlen(ctx->error_message) : 0;
 
     // ansi starts coords at 1
@@ -90,7 +83,7 @@ Boundaries render_ask_string(ModalContext *ctx, struct winsize w) {
     int question_y = field_y+3;
 
     term_set_cursor_pos(field_x, field_y);
-    printf("> %s <", data->id);
+    printf("> %s <", data->buffer);
 
     if (ctx->error_message) {
         term_set_cursor_pos(error_x, error_y);
@@ -111,7 +104,7 @@ bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, cha
     switch (event->kind) {
         case KEY_CHAR: {
             if (!data->digit_only || (unsigned char)(c - '0') <= 9) {
-                if (data->id_fill == data->max_char) {
+                if (data->buffer_fill == data->buffer_size) {
                     if (data->digit_only) {
                         ctx->error_message = "Nombre trop grand !";
                         ctx->last_error = get_time_millis();
@@ -120,8 +113,8 @@ bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, cha
                         ctx->last_error = get_time_millis();
                     }
                 } else {
-                    data->id[data->id_fill++] = c;
-                    data->id[data->id_fill] = '\0';
+                    data->buffer[data->buffer_fill++] = c;
+                    data->buffer[data->buffer_fill] = '\0';
                 }
             }
 
@@ -132,7 +125,7 @@ bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, cha
             if (ctx->allow_exit && ctx->selected_button == BUTTON_EXIT) {
                 *loop = false;
             } else {            
-                if (data->id_fill > 0) {
+                if (data->buffer_fill > 0) {
                     *loop = false;
                 } else {
                     ctx->error_message = "Vous n'avez rien écrit.";
@@ -144,8 +137,8 @@ bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, cha
         }
 
         case KEY_BACKSPACE: {
-            if (data->id_fill > 0) data->id_fill--;
-            data->id[data->id_fill] = '\0';
+            if (data->buffer_fill > 0) data->buffer_fill--;
+            data->buffer[data->buffer_fill] = '\0';
             return true; // override
         }
 

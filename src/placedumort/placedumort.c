@@ -6,6 +6,7 @@
 #include "display/modals/ask_choice.h"
 #include "display/modals/ask_uint32.h"
 #include "main.h"
+#include <assert.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -16,7 +17,7 @@
 #define MODE_GLOBAL 0
 #define MODE_YEAR 1
 
-DisplayResult ask_user_mode_and_year(int8_t *mode_out, uint32_t *year_out);
+ModalActionResult ask_user_mode_and_year(int8_t *mode_out, uint32_t *year_out);
 
 void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, uint32_t year, size_t *deaths_out, size_t *deaths_deadsplace_out);
 void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_deadsplace_out);
@@ -38,22 +39,11 @@ int main_placedumort(FILE *file) {
     uint32_t year;
 
     while (1) {
-        DisplayResult result;
-        
-        result = ask_user_mode_and_year(
+        if (ask_user_mode_and_year(
             &mode, 
             &year
-        );
-
-        if (result != DISPLAY_OK) {
-            if (result == DISPLAY_FAILURE) {
-                fprintf(stderr, "Display failure trying to ask user choice for place_du_mort.\n");
-                return EXIT_FAILURE;
-            }
-
-            if (result == DISPLAY_EXIT) {
-                break;
-            }
+        ) == ACTION_EXIT) {
+            break;
         }
 
         if (avl == NULL) {
@@ -111,21 +101,15 @@ int main_placedumort(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        result = show_message(
+        ModalResult result = show_message(
             &MODAL("PLACE_DU_MORT", "Retour", "Quitter"), 
             buf
         );
 
         free(buf);
 
-        if (result == DISPLAY_EXIT) {
+        if (result.action == ACTION_EXIT) {
             break;
-        }
-
-        if (result == DISPLAY_FAILURE) {
-            fprintf(stderr, "Display failure trying to show user the output of place_du_mort.\n");
-            display_close(&display);
-            return EXIT_FAILURE;
         }
     }
 
@@ -221,15 +205,14 @@ void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_pla
 }
 
 
-DisplayResult ask_user_mode_and_year(
+ModalActionResult ask_user_mode_and_year(
     int8_t *mode_out, 
     uint32_t *year_out
 ) {
-    if (mode_out == NULL || year_out == NULL) return DISPLAY_FAILURE;
+    assert(mode_out != NULL);
+    assert(year_out != NULL);
 
-    DisplayResult result;
-
-    size_t choix;
+    ModalResult result;
     result = ask_choice(
         &MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
         "Type de pourcentage ?",
@@ -239,31 +222,31 @@ DisplayResult ask_user_mode_and_year(
         },
         2,
         NULL,
-        (size_t)*mode_out,
-        &choix
+        (size_t)*mode_out
     );
 
-    if (result != DISPLAY_OK) {
-        return result;
+    if (result.action != ACTION_OK) {
+        return result.action;
     }
 
-    *mode_out = (int8_t) choix;
+    *mode_out = (int8_t) result.payload.ask_choice;
 
-    if (choix == 0) { // global
-        return DISPLAY_OK;
+    if (*mode_out == 0) { // global
+        return ACTION_OK;
     }
 
     result = ask_uint32(
         &MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
         "Année à étudier ?",
-        "Année invalide",
-        year_out
+        "Année invalide"
     );
 
     // can be merged with a single return
-    if (result != DISPLAY_OK) {
-        return result;
+    if (result.action != ACTION_OK) {
+        return result.action;
     }
 
-    return DISPLAY_OK;
+    *year_out = result.payload.ask_uint32;
+
+    return ACTION_OK;
 }

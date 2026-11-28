@@ -27,14 +27,13 @@ Boundaries render_ask_choice(ModalContext *ctx, struct winsize w);
 bool handle_ask_choice(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
 
 
-DisplayResult ask_choice(
+ModalResult ask_choice(
     ModalProperties *modal_props,
     const char *question,
     const char * const*choices,
     size_t choices_len,
     const char *error_message,
-    size_t start_choice,
-    size_t *out_idx
+    size_t start_choice
 ) {
     AskChoiceModal data = {
         .choice = (start_choice < choices_len ? start_choice : 0),
@@ -44,7 +43,7 @@ DisplayResult ask_choice(
         .question_len = (question ? strlen(question) : 0),
     };
     
-    DisplayResult result = execute_modal(
+    ModalResult result = execute_modal(
         modal_props, 
         &data, 
         error_message, 
@@ -52,8 +51,8 @@ DisplayResult ask_choice(
         &handle_ask_choice
     );
 
-    if (result == DISPLAY_OK) {
-        *out_idx = data.choice;
+    if (result.action == ACTION_OK) {
+        result.payload.ask_choice = data.choice;
     }
 
     return result;

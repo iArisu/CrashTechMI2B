@@ -3,11 +3,11 @@
 
 #include <stddef.h>
 
-DisplayResult ask_string(
+ModalResult ask_string(
     ModalProperties *modal_props,
     const char *question,
     const char *error_message,
     bool digit_only,
-    size_t max_char,
-    char **out
+    char *buffer, // caller's responsability to allocate and free
+    size_t buffer_size // includes null terminator
 );

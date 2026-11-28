@@ -16,7 +16,7 @@ typedef struct ShowMessageModal_s {
 Boundaries render_show_message(ModalContext *ctx, struct winsize w);
 
 
-DisplayResult show_message(
+ModalResult show_message(
     ModalProperties *modal_props,
     char *message
 ) {

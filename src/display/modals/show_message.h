@@ -2,7 +2,7 @@
 #include "display/modals/modal.h"
 
 
-DisplayResult show_message(
+ModalResult show_message(
     ModalProperties *modal_props,
     char *message
 );
