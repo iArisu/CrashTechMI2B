@@ -41,6 +41,9 @@ typedef struct ModalContext_s {
     struct winsize win_size;
     bool loop;
 
+    int mouse_x;
+    int mouse_y;
+    
     void *data;
     bool allow_exit;
     int selected_button;

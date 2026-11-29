@@ -9,12 +9,12 @@
 #include "display/modals/ask_int.h"
 #include "display/modals/show_message.h"
 
-#include "stYEAR.h"
+#include "statistics_year.h"
 #include "year_data_crash.h"
 
 
 
-void displaySev(FILE *out, SeverityReport severity, int crash_count, int16_t year);
+void display_severity(FILE *fmt, SeverityReport severity, int crash_count, int16_t year);
 
 int main_yeardata(FILE *file) {
     YearDataBucket *bucket = load_crashes_by_year(file);
@@ -56,7 +56,7 @@ int main_yeardata(FILE *file) {
         char *buf = NULL;
         FILE *fmtstream = open_memstream(&buf, &bufsize);
         
-        displaySev(fmtstream, severity, crash_count, year);
+        display_severity(fmtstream, severity, crash_count, year);
         if (fclose(fmtstream) != 0) {
             free(buf);
             display_close(&display);
@@ -81,10 +81,10 @@ int main_yeardata(FILE *file) {
     return EXIT_SUCCESS;
 }
 
-void displaySev(FILE *out, SeverityReport severity, int crash_count, int16_t year) {
-    fprintf(out, " En %d, il y a eu %d accidents et %d victimes.   \n", year, crash_count, severity.total_count);
-    fprintf(out, "   ↣ %6d sont indemnes.                                \n", severity.unharmed);
-    fprintf(out, "   ↣ %6d sont tués par l'accident.                   \n", severity.killed);
-    fprintf(out, "   ↣ %6d sont des bléssés grave.                    \n", severity.seriously_injured);
-    fprintf(out, "   ↣ %6d sont légèrement bléssés.                 \n", severity.slightly_injured);
+void display_severity(FILE *fmt, SeverityReport severity, int crash_count, int16_t year) {
+    fprintf(fmt, " En %d, il y a eu %d accidents et %d victimes.   \n", year, crash_count, severity.total_count);
+    fprintf(fmt, "   ↣ %6d sont indemnes.                                \n", severity.unharmed);
+    fprintf(fmt, "   ↣ %6d sont tués par l'accident.                   \n", severity.killed);
+    fprintf(fmt, "   ↣ %6d sont des bléssés grave.                    \n", severity.seriously_injured);
+    fprintf(fmt, "   ↣ %6d sont légèrement bléssés.                 \n", severity.slightly_injured);
 }

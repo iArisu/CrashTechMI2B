@@ -1,9 +1,9 @@
-#include "stYEAR.h"
+#include "statistics_year.h"
 
 #include <stdlib.h>
 
 #include "year_data.h"
-#include "year_data/year_data_crash.h"
+#include "year_data_crash.h"
 
 
 int count_crashes(YearDataBucket *bucket, int16_t year) {

@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 #include "load.h"
-#include "constants.h"
+#include "year_data.h"
 #include "year_data_crash.h"
 
 
@@ -153,26 +153,6 @@ YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row) {
 
     new->next = list;
     return new;
-
-    /*
-
-    if (list == NULL || list->collision_id < row.collision_id) {
-        new->next = list;
-        return new;
-    }
-
-    YDCrashNode *iter = list;
-    while (iter->next != NULL && (iter->next->collision_id >= row.collision_id)) {
-        iter = iter->next;
-    }
-
-    // we have: iter->next < row < iter
-    // let's insert row between iter->next and iter:
-    
-    new->next = iter->next;
-    iter->next = new;
-
-    return list;*/
 }
 
 

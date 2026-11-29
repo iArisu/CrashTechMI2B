@@ -78,11 +78,18 @@ Boundaries render_ask_choice(ModalContext *ctx) {
     int question_y = end_y+3;
 
     for (size_t i = 0; i < data->choices_len; i++) {
-        term_set_cursor_pos(
-            ((w.ws_col - ((int)strlen(data->choices[i]) + 4)) / 2) + 1, 
-            field_y + (int)i
+        int width = (int)strlen(data->choices[i]) + 4;
+        int x = ((w.ws_col - width) / 2) + 1;
+        int y = field_y + (int)i;
+
+        term_set_cursor_pos(x, y);
+        printf("%s> %s%s%s <%s",
+            i == data->choice ? HIGHLIGHT : RESET,
+            (ctx->mouse_y == y && ctx->mouse_x >= x && ctx->mouse_x < x + width) ? UNDERLINE : "",
+            data->choices[i],
+            NO_UNDERLINE,
+            RESET
         );
-        printf("%s> %s <%s", i == data->choice ? HIGHLIGHT : RESET, data->choices[i], RESET);
     }
 
     if (ctx->error_message) {
@@ -122,6 +129,31 @@ bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c) {
                 ctx->last_error = get_time_millis();
             }
             return true; // override
+        }
+
+        case KEY_MOUSE: {
+            MousePayload m = event->payload.mouse;
+            int mx = m.mouse_x;
+            int my = m.mouse_y;
+            struct winsize w = ctx->win_size;
+            // ansi starts coords at 1
+            // we center the field
+            //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
+            int field_y = ((w.ws_row - (int)data->choices_len) / 2) + 1;
+
+            for (size_t i = 0; i < data->choices_len; i++) {
+                int width = (int)strlen(data->choices[i]) + 4;
+                int x = ((w.ws_col - width) / 2) + 1;
+                int y = field_y + (int)i;
+
+                if (m.pressed && m.button == 0 && my == y) {
+                    if (mx >= x && mx < x + width) {
+                        ((AskChoiceModal *)ctx->data)->choice = i;
+                        return true; // overriden
+                    }
+                }
+            }
+            break;
         }
 
         default:

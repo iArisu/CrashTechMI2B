@@ -113,7 +113,7 @@ void age_data_display(AgeDataNode *list) {
 
         } else { // by gender
             int max_count = INT32_MIN;
-            int bar_size = 70;
+            float bar_size = 70;
 
             // find max
             AgeDataNode *iter = list;

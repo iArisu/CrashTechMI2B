@@ -19,7 +19,6 @@ typedef enum KeyKind_e {
 
     // payload.mouse
     KEY_MOUSE,
-    KEY_MOUSE_MOVE,
 } KeyKind;
 
 typedef struct MousePayload_s {

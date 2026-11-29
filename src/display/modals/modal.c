@@ -140,6 +140,12 @@ ModalResult execute_modal(
         fflush(stdout);
 
         KeyEvent key = read_key(&c);
+        if (key.kind == KEY_MOUSE) {
+            MousePayload m = key.payload.mouse;
+            ctx.mouse_x = m.mouse_x;
+            ctx.mouse_y = m.mouse_y;
+        }
+
         if (handle_modal_fn == NULL || !handle_modal_fn(&ctx, &key, c)) {
             switch (key.kind) {
                 case KEY_LEFT:
