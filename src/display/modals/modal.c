@@ -10,26 +10,38 @@
 #include <unistd.h>
 
 
+typedef struct Chrome_s {
+    Rect title;
+    Rect button_ok;
+    Rect button_exit;
+} Chrome;
+
+bool mouse_in_rect(int mx, int my, Rect rect) {
+    return my >= rect.y 
+        && my < rect.y + rect.height
+        && mx >= rect.x
+        && mx < rect.x + rect.width;
+}
+
+void handle_input(ModalContext *ctx, Chrome chrome);
+
 ModalResult execute_modal(
     ModalProperties modal_props,
-    void *data,
-    const char *initial_error,
-    render_modal_fn_t render_modal_fn,
-    handle_modal_fn_t handle_modal_fn
+    ModalOps ops
 ) {
     ModalContext ctx = {
         .modal_props = modal_props,
         .win_size = { 0 },
         .loop = true,
 
-        .data = data,
+        .ops = ops,
         .allow_exit = modal_props.exit_btn != NULL,
 
         .selected_button = BUTTON_OK,
         .hovering_button = BUTTON_NONE,
 
-        .error_message = initial_error,
-        .last_error = initial_error ? get_time_millis() : 0
+        .error_message = NULL,
+        .last_error = 0
     };
 
     const char *ok_btn_str  = modal_props.ok_btn ? modal_props.ok_btn : "OK";
@@ -45,7 +57,6 @@ ModalResult execute_modal(
 
 
     // Sizes
-    int ok_width = (int)ok_len + 2 /* padding */;
     int exit_width = ctx.allow_exit ? (int)exit_len + 2 /* padding */ : 0;
     int buttons_width = ok_width + exit_width + (ctx.allow_exit ? 2 : 0); /* separator */
 
@@ -62,32 +73,49 @@ ModalResult execute_modal(
 
         term_clear_screen();
 
-        Boundaries content;
-        if (render_modal_fn != NULL) {
-            content = render_modal_fn(&ctx);
+        Boundaries bounds;
+        if (ops.render != NULL) {
+            bounds = ops.render(&ctx);
         } else {
             int center_y = (ctx.win_size.ws_row) / 2 + 1;
-            content.start_y = center_y - 1;
-            content.end_y = center_y + 1;
+            bounds.start_y = center_y - 1;
+            bounds.end_y = center_y + 1;
         }
+
+        Chrome chrome;
 
         // ansi starts coords at 1
         // we center the field
-        int title_x = ((ctx.win_size.ws_col - (int)(title_len + 2/*" %s "*/)) / 2) + 1;
-        int title_y = content.start_y-2;        
+        chrome.title = (Rect) {
+            .x = ((ctx.win_size.ws_col - (int)(title_len + 2/*" %s "*/)) / 2) + 1,
+            .y = bounds.start_y-2,
+            .width = title_len + 2/*" %s "*/,
+            .height = 1
+        };
 
         int buttons_x = ((ctx.win_size.ws_col - (int)(buttons_width)) / 2) + 1;
-        int buttons_y = content.end_y+2;
+        int buttons_y = bounds.end_y+2;
 
-        int ok_x = buttons_x;
-        int exit_x = buttons_x + ok_width + 2 /* separator */;
+        chrome.button_ok = (Rect) {
+            .x = buttons_x,
+            .y = buttons_y,
+            .width = (int)ok_len + 2, /* padding */
+            .height = 1
+        };
 
+        chrome.button_exit = (Rect) {
+            .x = chrome.button_ok.x + chrome.button_ok.width + 2 /* separator */,
+            .y = buttons_y,
+            .width = (int)ok_len + 2, /* padding */
+            .height = 1
+        };
         
-
-        if (mouse_y == buttons_y) {
-            if (mouse_x >= ok_x && mouse_x < ok_x + ok_width) {
+        // @HERE
+        if (mouse_in_rect(mouse_x, mouse_y, chrome.button_ok))
+        if (mouse_y == chrome.buttons_y) {
+            if (mouse_x >= chrome.ok_x && mouse_x < chrome.ok_x + ok_width) {
                 ctx.hovering_button = BUTTON_OK;
-            } else if (ctx.allow_exit && mouse_x >= exit_x && mouse_x < exit_x + exit_width) {
+            } else if (ctx.allow_exit && mouse_x >= chrome.exit_x && mouse_x < chrome.exit_x + exit_width) {
                 ctx.hovering_button = BUTTON_EXIT;
             } else {
                 ctx.hovering_button = BUTTON_NONE;
@@ -98,11 +126,11 @@ ModalResult execute_modal(
 
 
         if (modal_props.title) {
-            term_set_cursor_pos(title_x, title_y);
+            term_set_cursor_pos(chrome.title_x, chrome.title_y);
             printf(HIGHLIGHT " %s " RESET, modal_props.title);
         }
 
-        term_set_cursor_pos(buttons_x, buttons_y);
+        term_set_cursor_pos(chrome.buttons_x, chrome.buttons_y);
         printf("%s %s%s%s %s  %s %s%s%s %s",
             (ctx.selected_button == BUTTON_OK || !ctx.allow_exit) ? HIGHLIGHT : RESET,
             (ctx.hovering_button == BUTTON_OK) ? UNDERLINE : "",
@@ -129,7 +157,7 @@ ModalResult execute_modal(
                 center_x = 1;
             }
 
-            term_set_cursor_pos(center_x, buttons_y + 1 + (int)i);
+            term_set_cursor_pos(center_x, chrome.buttons_y + 1 + (int)i);
             printf("%.*s", (int)len, &modal_props.sticky[off]);
             off += len + 1;
         }
@@ -137,74 +165,7 @@ ModalResult execute_modal(
 
         fflush(stdout);
 
-        KeyEvent key = read_key(&c);
-        if (key.kind == KEY_MOUSE) {
-            MousePayload m = key.payload.mouse;
-            ctx.mouse_x = m.mouse_x;
-            ctx.mouse_y = m.mouse_y;
-        }
-
-        if (handle_modal_fn == NULL || !handle_modal_fn(&ctx, &key, c)) {
-            switch (key.kind) {
-                case KEY_LEFT:
-                case KEY_RIGHT:
-                case KEY_TAB:
-                    ctx.selected_button = (ctx.selected_button + 1) % 2;
-                    break;
-
-                case KEY_MOUSE: {
-                    bool dispatch_click = false;
-                    MousePayload m = key.payload.mouse;
-                    mouse_x = m.mouse_x;
-                    mouse_y = m.mouse_y;
-                    if (m.pressed && m.button == 0 && mouse_y == buttons_y) {
-                        if (mouse_x >= ok_x && mouse_x < ok_x + ok_width) {
-                            ctx.selected_button = BUTTON_OK;
-                            dispatch_click = true;
-                        } else if (ctx.allow_exit && (mouse_x >= exit_x && mouse_x < exit_x + exit_width)) {
-                            ctx.selected_button = BUTTON_EXIT;
-                            dispatch_click = true;
-                        }
-                    }
-
-                    if (dispatch_click) {
-                        if (handle_modal_fn == NULL || !handle_modal_fn(&ctx, &(KeyEvent) { .kind = KEY_ENTER }, 0)) {
-                            /* KEY_ENTER handle */
-                            if ((ctx.allow_exit && ctx.selected_button == BUTTON_EXIT) || ctx.selected_button == BUTTON_OK) {
-                                ctx.loop = false;
-                            }
-                        }
-                        
-                    }
-
-                    if (m.wheel && handle_modal_fn != NULL) {
-                        if (m.button == 64) {
-                            handle_modal_fn(&ctx, &(KeyEvent) { .kind = KEY_UP }, 0);
-                        } else if (m.button == 65) {
-                            handle_modal_fn(&ctx, &(KeyEvent) { .kind = KEY_DOWN }, 0);
-                        }
-                    }
-                    break;
-                }
-
-                case KEY_ENTER: {
-                    if ((ctx.allow_exit && ctx.selected_button == BUTTON_EXIT) || ctx.selected_button == BUTTON_OK) {
-                        ctx.loop = false;
-                    }
-                    
-                    break;
-                }
-
-                case KEY_CTRL_C: {
-                    if (ctx.allow_exit)
-                        return (ModalResult) { .action = ACTION_EXIT };
-                    break;
-                }
-
-                default:
-                    break;
-            }
-        }
+        handle_input(&ctx);
     }
 
     if (ctx.allow_exit && ctx.selected_button == BUTTON_EXIT) {
@@ -215,6 +176,77 @@ ModalResult execute_modal(
 }
 
 
+void handle_input(ModalContext *ctx) {
+    char c;
 
+    KeyEvent key = read_key(&c);
+    if (key.kind == KEY_MOUSE) {
+        MousePayload m = key.payload.mouse;
+        ctx->mouse_x = m.mouse_x;
+        ctx->mouse_y = m.mouse_y;
+    }
 
+    if (ctx->ops.handle == NULL || !ctx->ops.handle(ctx, &key, c)) {
+        switch (key.kind) {
+            case KEY_LEFT:
+            case KEY_RIGHT:
+            case KEY_TAB:
+                ctx->selected_button = (ctx->selected_button + 1) % 2;
+                break;
 
+            case KEY_MOUSE: {
+                bool dispatch_click = false;
+                MousePayload m = key.payload.mouse;
+                int mouse_x = m.mouse_x;
+                int mouse_y = m.mouse_y;
+                if (m.pressed && m.button == 0 && mouse_y == buttons_y) {
+                    if (mouse_x >= ok_x && mouse_x < ok_x + ok_width) {
+                        ctx->selected_button = BUTTON_OK;
+                        dispatch_click = true;
+                    } else if (ctx->allow_exit && (mouse_x >= exit_x && mouse_x < exit_x + exit_width)) {
+                        ctx->selected_button = BUTTON_EXIT;
+                        dispatch_click = true;
+                    }
+                }
+
+                if (dispatch_click) {
+                    if (ops.handle == NULL || !ops.handle(&ctx, &(KeyEvent) { .kind = KEY_ENTER }, 0)) {
+                        /* KEY_ENTER handle */
+                        if ((ctx->allow_exit && ctx->selected_button == BUTTON_EXIT) || ctx->selected_button == BUTTON_OK) {
+                            ctx->loop = false;
+                        }
+                    }
+                    
+                }
+
+                if (m.wheel && ctx->ops.handle != NULL) {
+                    if (m.button == 64) {
+                        ctx->ops.handle(ctx, &(KeyEvent) { .kind = KEY_UP }, 0);
+                    } else if (m.button == 65) {
+                        ctx->ops.handle(ctx, &(KeyEvent) { .kind = KEY_DOWN }, 0);
+                    }
+                }
+                break;
+            }
+
+            case KEY_ENTER: {
+                if ((ctx->allow_exit && ctx->selected_button == BUTTON_EXIT) || ctx->selected_button == BUTTON_OK) {
+                    ctx->loop = false;
+                }
+                
+                break;
+            }
+
+            case KEY_CTRL_C: {
+                if (ctx->allow_exit) {
+                    ctx->selected_button = BUTTON_EXIT;
+                    ctx->loop = false;
+                }
+                break;
+            }
+
+            default:
+                break;
+        }
+    }
+}

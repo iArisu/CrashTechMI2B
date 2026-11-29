@@ -28,12 +28,43 @@
     })
 
 
+
 typedef struct ModalProperties_s {
     const char *title;
     const char *ok_btn;
     const char *exit_btn;
     const char *sticky;
 } ModalProperties;
+
+typedef struct ModalContext_s ModalContext;
+
+
+typedef struct Rect_s {
+    int x;
+    int y;
+    int width;
+    int height;
+} Rect;
+
+typedef struct Boundaries_s {
+    int start_y;
+    int end_y;
+} Boundaries;
+
+typedef Boundaries (*modal_render_fn_t)(ModalContext *ctx);
+
+/** Return true to override default behaviour. */
+typedef bool (*modal_handle_fn_t)(ModalContext *ctx, KeyEvent *event, char c);
+
+/** Return a string to prevent confirm and show an error. NULL to accept. */
+typedef char *(*modal_confirm_fn_t)(ModalContext *ctx);
+
+typedef struct ModalOps_s {
+    void *data;
+    modal_render_fn_t render;
+    modal_handle_fn_t handle;
+    modal_confirm_fn_t conirm;
+} ModalOps;
 
 
 typedef struct ModalContext_s {
@@ -44,7 +75,7 @@ typedef struct ModalContext_s {
     int mouse_x;
     int mouse_y;
     
-    void *data;
+    ModalOps ops;
     bool allow_exit;
     int selected_button;
     int hovering_button;
@@ -52,24 +83,10 @@ typedef struct ModalContext_s {
     double last_error;
 } ModalContext;
 
-typedef struct Boundaries_s {
-    int start_y;
-    int end_y;
-} Boundaries;
-
-typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx);
-
-/**
- * Return true to override default behaviour.
- */
-typedef bool (*handle_modal_fn_t)(ModalContext *ctx, KeyEvent *event, char c);
 
 ModalResult execute_modal(
     ModalProperties modal_props,
-    void *data,
-    const char *initial_error,
-    render_modal_fn_t render_modal_fn,
-    handle_modal_fn_t handle_modal_fn
+    ModalOps ops
 );
 
 
