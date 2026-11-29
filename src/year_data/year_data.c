@@ -59,7 +59,7 @@ int main_yeardata(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        result = show_message(
+        result = show_message_static(
             &MODAL("YEAR_DATA", "Retour", "Quitter"), 
             buf
         );

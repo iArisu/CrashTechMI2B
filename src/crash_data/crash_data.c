@@ -74,7 +74,13 @@ int main_crashdata(FILE *file) {
                     
                     InjuredLinkedNode *iter_injured = iter->victims;
                     while (iter_injured != NULL) {
-                        fprintf(fmtstream, "    ↪ Blessé %d ans (%s), sévérité: %s, role: %s ↩\n", iter_injured->age, 
+                        if (iter_injured->age >= 0) {
+                            fprintf(fmtstream, "    ↪ Blessé %d ", iter_injured->age);
+                        } else {
+                            fprintf(fmtstream, "    ↪ Blessé ?? ");
+                        }
+
+                        fprintf(fmtstream, "ans (%s), sévérité: %s, role: %s ↩\n", 
                             gender_to_string(iter_injured->gender),
                             severity_to_string(iter_injured->severity),
                             user_type_to_string(iter_injured->type)
@@ -95,7 +101,7 @@ int main_crashdata(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        ModalResult result = show_message(
+        ModalResult result = show_message_static(
             &MODAL("CRASH_DATA", "Retour", "Quitter"), 
             buf
         );

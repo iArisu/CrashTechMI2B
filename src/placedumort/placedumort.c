@@ -86,7 +86,7 @@ int main_placedumort(FILE *file) {
             return EXIT_FAILURE;
         }
 
-        ModalResult result = show_message(
+        ModalResult result = show_message_static(
             &MODAL("PLACE_DU_MORT", "Retour", "Quitter"), 
             buf
         );

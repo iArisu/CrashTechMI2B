@@ -198,17 +198,18 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
         ));
     }
 
-    int64_t age = row->birth_year > 0 ? (int64_t)row->year - (int64_t)row->birth_year : 0;
+    int64_t age = (row->year > 0 && row->birth_year > 0) ? 
+        (int64_t)row->year - (int64_t)row->birth_year : -1;
+
     if (age < 0 || age > UINT8_MAX) {
-        fprintf(stderr, "avl_insert: dépassement de l'age.\n");
-        exit(EXIT_FAILURE);
+        age = -1; // define overflow
     }
 
     vehicle->victims = add_injured(
         vehicle->victims,
         row->user_type,
         row->gender, 
-        (uint8_t)age, 
+        (int16_t)age, 
         row->location,
         row->severity
     );

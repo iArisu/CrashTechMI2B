@@ -1,5 +1,6 @@
 #include "age_data.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,7 +12,7 @@
 
 // private definitions
 
-int8_t user_age(CarCrashCSVRow row);
+int16_t user_age(CarCrashCSVRow row);
 void append_row_to_counts(AgeDataNode* chain, CarCrashCSVRow row);
 
 
@@ -22,12 +23,12 @@ int main_agedata(FILE *file) {
     AgeDataNode *list = age_data_load(file);
 
     if (list == NULL) {
-        fprintf(stderr, "main_agedata: erreur de chargement de l'AVL depuis le CSV.\n");
+        fprintf(stderr, "main_agedata: erreur de chargement de la liste depuis le CSV.\n");
         return EXIT_FAILURE;
     }
     
     if (ferror(file) || !feof(file)) {
-        fprintf(stderr, "main_agedata erreur de chargement de l'AVL depuis le CSV (FILE * cassé).\n");
+        fprintf(stderr, "main_agedata erreur de chargement de la liste depuis le CSV (FILE * cassé).\n");
         return EXIT_FAILURE;
     }
 
@@ -40,7 +41,7 @@ int main_agedata(FILE *file) {
 }
 
 
-AgeDataNode *age_data_create_node(int8_t age) {
+AgeDataNode *age_data_create_node(int16_t age) {
     AgeDataNode *node = calloc(1, sizeof(AgeDataNode));
     if (node == NULL) {
         fprintf(stderr, "age_data_create_node: erreur d'allocation.\n");
@@ -57,7 +58,7 @@ AgeDataNode *age_data_load(FILE *file) {
 
     CarCrashCSVRow row;
     while (read_crash_row(file, &row)) {
-        int8_t age = user_age(row);
+        int16_t age = user_age(row);
         AgeDataNode *found = age_data_find_age(list, age);
 
         if (found == NULL) {
@@ -135,8 +136,14 @@ void append_row_to_counts(AgeDataNode* node, CarCrashCSVRow row) {
     }
 }
 
-int8_t user_age(CarCrashCSVRow ligne) {
-    if (ligne.birth_year == 0) return -1;
-    if (ligne.year == 0) return -2;
-    return (int8_t)(ligne.year - ligne.birth_year);
+int16_t user_age(CarCrashCSVRow row) {
+    if (row.year == 0 || row.birth_year == 0) return -1;
+    
+    int64_t age = (int64_t)row.year - (int64_t)row.birth_year;
+    
+    if (age < INT16_MIN || age > INT16_MAX) {
+        return -1;
+    }
+
+    return (int16_t)age;
 }

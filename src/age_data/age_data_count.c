@@ -36,7 +36,7 @@ int age_data_pedestrian_count(AgeDataNode *node, GenderQuery gender) {
 }
 
 
-AgeDataNode *age_data_find_age(AgeDataNode *list, int age) {
+AgeDataNode *age_data_find_age(AgeDataNode *list, int16_t age) {
     AgeDataNode *iter = list;
 
     while (iter != NULL && iter->age <= age) {

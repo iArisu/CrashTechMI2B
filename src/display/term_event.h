@@ -6,6 +6,9 @@ typedef enum KeyKind_e {
     KEY_NONE = 0,
     KEY_CHAR, // payload.key
 
+    KEY_PAGE_UP,
+    KEY_PAGE_DOWN,
+    
     KEY_UP,
     KEY_DOWN, 
     KEY_LEFT, 

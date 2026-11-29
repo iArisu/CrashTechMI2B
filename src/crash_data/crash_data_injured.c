@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-InjuredLinkedNode *add_injured(InjuredLinkedNode *list, int8_t user_type, int8_t gender, uint8_t age, int8_t location, int8_t severity) {
+InjuredLinkedNode *add_injured(InjuredLinkedNode *list, int8_t user_type, int8_t gender, int16_t age, int8_t location, int8_t severity) {
     InjuredLinkedNode *injured_node = malloc(sizeof(InjuredLinkedNode));
     // panic : alloc failure
     if (injured_node == NULL) {

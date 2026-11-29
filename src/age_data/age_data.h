@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdint.h>
 #include <stdio.h>
 
 
@@ -19,7 +20,7 @@ typedef struct GenderStatistics_s {
 } GenderStatistics;
 
 typedef struct AgeDataNode_s{
-    int8_t age;
+    int16_t age;
     GenderStatistics males, females, others;
 
     struct AgeDataNode_s *next;
@@ -29,8 +30,8 @@ typedef struct AgeDataNode_s{
 AgeDataNode *age_data_load(FILE *file);
 void age_data_free(AgeDataNode *list);
 
-AgeDataNode *age_data_create_node(int8_t age);
-AgeDataNode *age_data_find_age(AgeDataNode *list, int age);
+AgeDataNode *age_data_create_node(int16_t age);
+AgeDataNode *age_data_find_age(AgeDataNode *list, int16_t age);
 
 
 

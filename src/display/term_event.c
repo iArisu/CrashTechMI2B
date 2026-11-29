@@ -66,6 +66,28 @@ KeyEvent read_key(char *out_char) {
                                 }
                                 break;
                             }
+
+                            case '5':
+                            case '6': {
+                                char end;
+                                while (read(STDIN_FILENO, &end, 1) == 1) {
+                                    if (end == '~') {
+                                        switch (seq[1]) {
+                                            case '5':
+                                                event.kind = KEY_PAGE_UP;
+                                                break;
+
+                                            case '6':
+                                                event.kind = KEY_PAGE_DOWN;
+                                                break;
+
+                                            default:
+                                                break;
+                                        }
+                                    }
+                                }
+                                break;
+                            }
                         }
                     }
                 }

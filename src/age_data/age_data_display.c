@@ -4,6 +4,7 @@
 
 #include "display/display.h"
 #include "display/modals/ask_choice.h"
+#include "display/modals/modal.h"
 #include "display/modals/show_message.h"
 #include "display/term.h"
 
@@ -13,6 +14,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+
+typedef struct GraphSettings_s {
+    AgeDataNode *list;
+    size_t statistics_choice;
+    GenderQuery gender;
+    int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender);
+} GraphSettings;
+
+void age_graph_render(ModalContext *ctx, void *graph_settings, FILE *stream);
 
 void age_data_display(AgeDataNode *list) {
     if (list == NULL) {
@@ -130,96 +140,18 @@ void age_data_display(AgeDataNode *list) {
                 break;
         }
 
-
-        size_t bufsize;
-        char *buf = NULL;
-        FILE *fmtstream = open_memstream(&buf, &bufsize);
-        if (statistics_choice == 0) { // by kind of passenger
-
-        } else { // by gender
-            int max_count = INT32_MIN;
-            float bar_size = 70;
-
-            // find max
-            AgeDataNode *iter = list;
-            while (iter != NULL) {
-                int count_male = age_data_count_fn(iter, GENDER_MALE);
-                int count_female = age_data_count_fn(iter, GENDER_FEMALE);
-                int count_other = age_data_count_fn(iter, GENDER_OTHER);
-                
-                int count = gender == GENDER_MALE   ? count_male   : 
-                            gender == GENDER_FEMALE ? count_female :
-                            gender == GENDER_OTHER  ? count_other  :
-                            count_male + count_female + count_other;
-                            
-                if (count > max_count) {
-                    max_count = count;
-                }
-
-                iter = iter->next;
-            }
-
-            // print
-            iter = list;
-            while (iter != NULL) {
-                int count_male = age_data_count_fn(iter, GENDER_MALE);
-                int count_female = age_data_count_fn(iter, GENDER_FEMALE);
-                int count_other = age_data_count_fn(iter, GENDER_OTHER);
-
-                fprintf(fmtstream, "%d  ", iter->age);
-
-                if (gender == GENDER_ALL || gender == GENDER_MALE) {
-                    float ratio = (max_count > 0) ? ((float)count_male / (float)max_count) : 0.0f;
-
-                    fprintf(fmtstream, COLOR_MALE);
-                    for (int i = 0; i < (int)(bar_size * ratio); i++) {
-                        fprintf(fmtstream, " ");
-                    }
-                }
-
-                if (gender == GENDER_ALL || gender == GENDER_FEMALE) {
-                    float ratio = (max_count > 0) ? ((float)count_female / (float)max_count) : 0.0f;
-                    
-                    fprintf(fmtstream, COLOR_FEMALE);
-                    for (int i = 0; i < (int)(bar_size * ratio); i++) {
-                        fprintf(fmtstream, " ");
-                    }
-                }
-
-                if (gender == GENDER_ALL || gender == GENDER_OTHER) {
-                    float ratio = (max_count > 0) ? ((float)count_other / (float)max_count) : 0.0f;
-                    
-                    fprintf(fmtstream, COLOR_OTHER);
-                    for (int i = 0; i < (int)(bar_size * ratio); i++) {
-                        fprintf(fmtstream, " ");
-                    }
-                }
-
-                fprintf(fmtstream, RESET);
-                fputc('\n', fmtstream);
-
-                iter = iter->next;
-            }
-        }
-
-        if (fclose(fmtstream) != 0) {
-            free(buf);
-            display_close(&display);
-            return /*EXIT_FAILURE*/;
-        }
-
-
         result = show_message(
             &MODAL_STICKY(
-                "YEAR_DATA", 
+                "AGE_DATA", 
                 "Retour", 
                 "Quitter", 
                 COLOR_MALE " Hommes " RESET "   " COLOR_FEMALE " Femmes " RESET "   "  COLOR_OTHER " Autre " RESET "\n\n"
             ),
-            buf
+            &(GraphSettings) {
+                list, statistics_choice, gender, age_data_count_fn
+            },
+            &age_graph_render
         );
-
-        free(buf);
 
         if (result.action == ACTION_EXIT) {
             break;
@@ -227,4 +159,93 @@ void age_data_display(AgeDataNode *list) {
     }
 
     display_close(&display);
+}
+
+void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
+    GraphSettings *graph = (GraphSettings *)settings;
+    
+    size_t statistics_choice = graph->statistics_choice;
+    AgeDataNode *list = graph->list;
+    int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender) = graph->age_data_count_fn;
+    GenderQuery gender = graph->gender;
+
+    if (statistics_choice == 0) { // by kind of passenger
+
+    } else { // by gender
+        int max_count = INT32_MIN;
+        float bar_size = ctx->win_size.ws_col - 50;
+
+        // find max
+        AgeDataNode *iter = list;
+        while (iter != NULL) {
+            int count_male = age_data_count_fn(iter, GENDER_MALE);
+            int count_female = age_data_count_fn(iter, GENDER_FEMALE);
+            int count_other = age_data_count_fn(iter, GENDER_OTHER);
+            
+            int count = gender == GENDER_MALE   ? count_male   : 
+                        gender == GENDER_FEMALE ? count_female :
+                        gender == GENDER_OTHER  ? count_other  :
+                        count_male + count_female + count_other;
+                        
+            if (count > max_count) {
+                max_count = count;
+            }
+
+            iter = iter->next;
+        }
+
+        // print
+        iter = list;
+        while (iter != NULL) {
+            int count_male   = age_data_count_fn(iter, GENDER_MALE);
+            int count_female = age_data_count_fn(iter, GENDER_FEMALE);
+            int count_other  = age_data_count_fn(iter, GENDER_OTHER);
+
+            float ratio_m = (max_count > 0) ? ((float)count_male   / (float)max_count) : 0.0f;
+            float ratio_f = (max_count > 0) ? ((float)count_female / (float)max_count) : 0.0f;
+            float ratio_o = (max_count > 0) ? ((float)count_other  / (float)max_count) : 0.0f;
+            float sum_ratio = 0.0f;
+
+            // 1. Fixed-width percentages (e.g., " 45.20% " = always 8 chars)
+            if (gender == GENDER_ALL || gender == GENDER_MALE) {
+                sum_ratio += ratio_m;
+                fprintf(fmtstream, COLOR_MALE "%6.2f%% " RESET, ratio_m * 100.0f);
+            }
+            if (gender == GENDER_ALL || gender == GENDER_FEMALE) {
+                sum_ratio += ratio_f;
+                fprintf(fmtstream, COLOR_FEMALE "%6.2f%% " RESET, ratio_f * 100.0f);
+            }
+            if (gender == GENDER_ALL || gender == GENDER_OTHER) {
+                sum_ratio += ratio_o;
+                fprintf(fmtstream, COLOR_OTHER "%6.2f%% " RESET, ratio_o * 100.0f);
+            }
+
+            // 2. Fixed-width age & total percentage (e.g., " 24 ans ( 62.50%)  ")
+            fprintf(fmtstream, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
+
+            // 3. Compute exact segment widths so padding + segments == (int)bar_size
+            int len_m = (gender == GENDER_ALL || gender == GENDER_MALE)   ? (int)(bar_size * ratio_m) : 0;
+            int len_f = (gender == GENDER_ALL || gender == GENDER_FEMALE) ? (int)(bar_size * ratio_f) : 0;
+            int len_o = (gender == GENDER_ALL || gender == GENDER_OTHER)  ? (int)(bar_size * ratio_o) : 0;
+
+            int total_bar_len = len_m + len_f + len_o;
+            int pad_len = (int)bar_size - total_bar_len;
+            if (pad_len < 0) pad_len = 0;
+
+            int left_pad  = pad_len / 2;
+            int right_pad = pad_len - left_pad;
+
+            // 4. Right-align the bar against a fixed column
+            fprintf(fmtstream, "%*s", left_pad, "");
+
+            if (len_m > 0) fprintf(fmtstream, COLOR_MALE   "%*s" RESET, len_m, "");
+            if (len_f > 0) fprintf(fmtstream, COLOR_FEMALE "%*s" RESET, len_f, "");
+            if (len_o > 0) fprintf(fmtstream, COLOR_OTHER  "%*s" RESET, len_o, "");
+
+            fprintf(fmtstream, "%*s", right_pad, "");
+            fprintf(fmtstream, RESET "\n");
+
+            iter = iter->next;
+        }
+    }
 }
