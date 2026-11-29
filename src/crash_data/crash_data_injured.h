@@ -7,22 +7,23 @@
  * Linked list of injured persons.
  */
 typedef struct InjuredLinkedNode_s {
-    uint8_t type;
-    uint8_t gender;
-    uint8_t age;
-    uint8_t severity;
-    uint8_t location;
     struct InjuredLinkedNode_s *next;
+    
+    int8_t type;
+    int8_t gender;
+    uint8_t age;
+    int8_t severity;
+    int8_t location;
 } InjuredLinkedNode;
 
 
 InjuredLinkedNode *add_injured(
     InjuredLinkedNode *list, 
-    uint8_t user_type, 
-    uint8_t gender, 
+    int8_t user_type, 
+    int8_t gender, 
     uint8_t age,
-    uint8_t location,
-    uint8_t severity
+    int8_t location,
+    int8_t severity
 );
 
 

@@ -2,10 +2,13 @@
 #include "display/modals/modal.h"
 
 #include <stdint.h>
+#include <stdint.h>
 
 
-ModalResult ask_uint32(
+ModalResult ask_int(
     ModalProperties *modal_props,
     const char *question, 
-    const char *error_message
+    const char *error_message,
+    int64_t min,
+    int64_t max
 );

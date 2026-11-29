@@ -3,16 +3,17 @@
 #include <stdlib.h>
 
 #include "year_data.h"
+#include "year_data/year_data_crash.h"
 
 
-int count_crashes(YDCrashNode *year_bucket[NUM_YEARS], int year) {
+int count_crashes(YearDataBucket *bucket, int16_t year) {
     int index = year - START_YEAR;
-    if (index < 0 || index >= NUM_YEARS || year_bucket[index] == NULL) {
+    if (index < 0 || index >= NUM_YEARS || bucket->years[index] == NULL) {
         //printf("Il n'y a pas eu d'accidents routiers en %d.\n", year);
         return -1;
     }
 
-    YDCrashNode *cur = year_bucket[index];
+    YearDataCrashNode *cur = bucket->years[index];
 
     int crash_count = 1; // initial, since we iter by cur->next
     
@@ -29,16 +30,16 @@ int count_crashes(YDCrashNode *year_bucket[NUM_YEARS], int year) {
     return crash_count;
 }
 
-SeverityReport get_severity_report(YDCrashNode *year_bucket[NUM_YEARS], int year) {
+SeverityReport get_severity_report(YearDataBucket *bucket, int16_t year) {
     int index = year - START_YEAR;
 
-    if (index < 0 || index >= NUM_YEARS || year_bucket[index] == NULL) {
+    if (index < 0 || index >= NUM_YEARS || bucket->years[index] == NULL) {
         exit(2);
     }
 
     SeverityReport report = {0}; // set all fields to 0
 
-    YDCrashNode* cur = year_bucket[index];
+    YearDataCrashNode *cur = bucket->years[index];
     while (cur != NULL) {
         if (cur->severity == 1) /*      unharmed     */ report.unharmed++;
         if (cur->severity == 2) /*       killed      */ report.killed++;

@@ -1,3 +1,5 @@
+#include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -9,40 +11,35 @@
 
 // private definitions
 
-YDCrashNode *create_crash_node(CarCrashCSVRow row);
-YDCrashNode *insert_crash(YDCrashNode *list, CarCrashCSVRow row);
-void free_crash_list(YDCrashNode *list);
+YearDataCrashNode *create_crash_node(CarCrashCSVRow row);
+YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row);
+void free_crash_list(YearDataCrashNode *list);
 
-YDCrashNode *merge_sort(YDCrashNode *head);
+YearDataCrashNode *merge_sort(YearDataCrashNode *head);
 
 
 
 // public implementation
 
-YDCrashNode **load_crashes_by_year(FILE *file) {
+YearDataBucket *load_crashes_by_year(FILE *file) {
     if (file == NULL) {
         exit(44);
     }
 
-    // Array of N=NUM_YEARS linked-lists (by pointer : YearDataCrash *)
-    // index is 'year - START_YEAR', bound checked
-    YDCrashNode **year_buckets = malloc(NUM_YEARS * sizeof(YDCrashNode *));
-    if (year_buckets == NULL) {
+    YearDataBucket *bucket = calloc(1, sizeof(YearDataBucket));
+    if (bucket == NULL) {
         exit(47);
-    }
-
-    for (int i = 0; i < NUM_YEARS; i++) {
-        year_buckets[i] = NULL;
     }
     
     CarCrashCSVRow row;
     while (read_crash_row(file, &row)) {
-        int index = row.year - START_YEAR;
+        int index = (int)row.year - START_YEAR;
         if (index < 0 || index >= NUM_YEARS) {
-            exit(8654);
+            // throw error?
+            continue;
         }
 
-        year_buckets[index] = insert_crash(year_buckets[index], row);
+        bucket->years[index] = insert_crash(bucket->years[index], row);
     }
 
     if (ferror(file) || !feof(file)) {
@@ -50,27 +47,31 @@ YDCrashNode **load_crashes_by_year(FILE *file) {
     }
 
     for (int i = 0; i < NUM_YEARS; i++) {
-        year_buckets[i] = merge_sort(year_buckets[i]);
+        bucket->years[i] = merge_sort(bucket->years[i]);
     }
 
     fclose(file);
-    return year_buckets;
+    return bucket;
 }
 
-void free_crashes_by_year(YDCrashNode **bucket) {
-    if (bucket == NULL) return;
+void free_crashes_by_year(YearDataBucket *bucket) {
+    if (bucket == NULL) {
+        return;
+    }
+
     for (int i = 0; i < NUM_YEARS; i++) {
-        free_crash_list(bucket[i]);
+        free_crash_list(bucket->years[i]);
     }
 
     free(bucket);
 }
 
 
+
 // private implementation
 
-YDCrashNode *create_crash_node(CarCrashCSVRow row) {
-    YDCrashNode *new = malloc(sizeof(YDCrashNode));
+YearDataCrashNode *create_crash_node(CarCrashCSVRow row) {
+    YearDataCrashNode *new = malloc(sizeof(YearDataCrashNode));
     if (new != NULL) {
         new->collision_id = row.collision_id;
         new->severity = row.severity;
@@ -81,9 +82,10 @@ YDCrashNode *create_crash_node(CarCrashCSVRow row) {
 }
 
 
-YDCrashNode *merge_sort_split(YDCrashNode *head) {
-    YDCrashNode *fast = head;
-    YDCrashNode *slow = head;
+YearDataCrashNode *merge_sort_split(YearDataCrashNode *head) {
+    if (head == NULL) return NULL;
+    YearDataCrashNode *fast = head;
+    YearDataCrashNode *slow = head;
 
     // move the fast pointer two steps and slow 
     // pointer only one until fast reaches the end
@@ -95,14 +97,14 @@ YDCrashNode *merge_sort_split(YDCrashNode *head) {
     }
 
     // split the list into two halves
-    YDCrashNode *tmp = slow->next;
+    YearDataCrashNode *tmp = slow->next;
     slow->next = NULL;
     return tmp;
 }
 
-YDCrashNode *merge_sort_merge(YDCrashNode *first, YDCrashNode *second) {
-    YDCrashNode dummy = { .next = NULL };
-    YDCrashNode *tail = &dummy;
+YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode *second) {
+    YearDataCrashNode dummy = { .next = NULL };
+    YearDataCrashNode *tail = &dummy;
 
     // if a list is empty, return the other
     if (first == NULL) return second;
@@ -125,12 +127,12 @@ YDCrashNode *merge_sort_merge(YDCrashNode *first, YDCrashNode *second) {
     return dummy.next;
 }
 
-YDCrashNode *merge_sort(YDCrashNode *head) {
+YearDataCrashNode *merge_sort(YearDataCrashNode *head) {
     if (head == NULL || head->next == NULL)
         return head;
 
     // split the list into two halves
-    YDCrashNode *second = merge_sort_split(head);
+    YearDataCrashNode *second = merge_sort_split(head);
 
     // recursively sort each half
     head = merge_sort(head);
@@ -140,8 +142,8 @@ YDCrashNode *merge_sort(YDCrashNode *head) {
     return merge_sort_merge(head, second);
 }
 
-YDCrashNode *insert_crash(YDCrashNode *list, CarCrashCSVRow row) {
-    YDCrashNode *new = create_crash_node(row);
+YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row) {
+    YearDataCrashNode *new = create_crash_node(row);
 
     if (new == NULL) {
         exit(490);
@@ -172,12 +174,12 @@ YDCrashNode *insert_crash(YDCrashNode *list, CarCrashCSVRow row) {
 }
 
 
-void free_crash_list(YDCrashNode *list) {
+void free_crash_list(YearDataCrashNode *list) {
     if (list == NULL) return;
-    YDCrashNode *iter = list;
+    YearDataCrashNode *iter = list;
 
     while (iter != NULL) {
-        YDCrashNode *tmp = iter;
+        YearDataCrashNode *tmp = iter;
         iter = iter->next;
         free(tmp);
     }

@@ -2,26 +2,28 @@
 
 #include <stdint.h>
 #include "crash_data_injured.h"
+#include "load.h"
 
 
 /**
  * Linked list of vehicles.
  */
 typedef struct VehiclesLinkedNode_s {
-    uint8_t vehicle_id;
-    int16_t purpose;
     struct VehiclesLinkedNode_s *next;
+    
     InjuredLinkedNode *victims;
+    VehicleId vehicle_id;
+    int8_t purpose;
 } VehiclesLinkedNode;
 
 /**
  * Adds a vehicle and returns it.
  * The returned value is both the new list's head and the added vehicle.
  */
-VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, uint8_t vehicle_id, int16_t purpose);
+VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, int8_t purpose);
 
 /**
  * Finds (or adds) a vehicle and returns it.
  */
-VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, uint8_t vehicle_id, int16_t purpose);
+VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, int8_t purpose);
 void free_crash_vehicle_list(VehiclesLinkedNode *list);

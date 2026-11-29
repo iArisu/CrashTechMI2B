@@ -4,7 +4,7 @@
 #include "display/display.h"
 #include "display/modals/show_message.h"
 #include "display/modals/ask_choice.h"
-#include "display/modals/ask_uint32.h"
+#include "display/modals/ask_int.h"
 #include "main.h"
 #include <assert.h>
 #include <pthread.h>
@@ -17,9 +17,9 @@
 #define MODE_GLOBAL 0
 #define MODE_YEAR 1
 
-ModalActionResult ask_user_mode_and_year(int8_t *mode_out, uint32_t *year_out);
+ModalActionResult ask_user_mode_and_year(int8_t *mode_out, int16_t *year_out);
 
-void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, uint32_t year, size_t *deaths_out, size_t *deaths_deadsplace_out);
+void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, int16_t year, size_t *deaths_out, size_t *deaths_deadsplace_out);
 void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_deadsplace_out);
 
 int main_placedumort(FILE *file) {
@@ -36,7 +36,7 @@ int main_placedumort(FILE *file) {
 
     // 0: global, 1: per year
     int8_t mode = MODE_GLOBAL; // default
-    uint32_t year;
+    int16_t year;
 
     while (1) {
         if (ask_user_mode_and_year(
@@ -121,7 +121,7 @@ int main_placedumort(FILE *file) {
     return EXIT_SUCCESS;
 }
 
-void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, uint32_t year, size_t *deaths_out, size_t *deaths_deadsplace_out) {
+void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, int16_t year, size_t *deaths_out, size_t *deaths_deadsplace_out) {
     if (node == NULL) return;
     
     size_t sum_deaths = 0;
@@ -130,7 +130,7 @@ void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, uint32_t ye
     if (node != NULL) {
         size_t deaths, deaths_deadsplace;
 
-        uint32_t node_year = (uint32_t)(node->key >> 32);
+        int16_t node_year = (int16_t)(node->key >> 32);
 
         if (!match_year || node_year == year) {
             count_deadsplace(node, &deaths, &deaths_deadsplace);
@@ -207,7 +207,7 @@ void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_pla
 
 ModalActionResult ask_user_mode_and_year(
     int8_t *mode_out, 
-    uint32_t *year_out
+    int16_t *year_out
 ) {
     assert(mode_out != NULL);
     assert(year_out != NULL);
@@ -235,10 +235,12 @@ ModalActionResult ask_user_mode_and_year(
         return ACTION_OK;
     }
 
-    result = ask_uint32(
+    result = ask_int(
         &MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
         "Année à étudier ?",
-        "Année invalide"
+        "Année invalide, elle doit être comprise entre 2005 et 2024",
+        2005,
+        2024
     );
 
     // can be merged with a single return
@@ -246,7 +248,7 @@ ModalActionResult ask_user_mode_and_year(
         return result.action;
     }
 
-    *year_out = result.payload.ask_uint32;
+    *year_out = (int16_t)result.payload.ask_int;
 
     return ACTION_OK;
 }

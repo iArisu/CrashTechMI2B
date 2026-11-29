@@ -28,6 +28,9 @@ typedef struct ModalProperties_s {
 
 typedef struct ModalContext_s {
     ModalProperties *modal_props;
+    struct winsize win_size;
+    bool loop;
+
     void *data;
     bool allow_exit;
     int selected_button;
@@ -41,12 +44,12 @@ typedef struct Boundaries_s {
     int end_y;
 } Boundaries;
 
-typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx, struct winsize w);
+typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx);
 
 /**
  * Return true to override default behaviour.
  */
-typedef bool (*handle_modal_fn_t)(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
+typedef bool (*handle_modal_fn_t)(ModalContext *ctx, KeyEvent *event, char c);
 
 ModalResult execute_modal(
     ModalProperties *modal_props,

@@ -22,12 +22,12 @@ typedef struct AskChoiceModal_s {
 } AskStringModal;
 
 
-Boundaries render_ask_string(ModalContext *ctx, struct winsize w);
+Boundaries render_ask_string(ModalContext *ctx);
 
 /**
  * Return true to override default behaviour.
  */
-bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
+bool handle_ask_string(ModalContext *ctx, KeyEvent *event, char c);
 
 
 ModalResult ask_string(
@@ -66,7 +66,9 @@ ModalResult ask_string(
 
 
 
-Boundaries render_ask_string(ModalContext *ctx, struct winsize w) {
+Boundaries render_ask_string(ModalContext *ctx) {
+    struct winsize w = ctx->win_size;
+    
     AskStringModal *data = ctx->data;
     size_t fmt_len = data->buffer_fill + 4; /*"> %s <"*/
     size_t error_len = ctx->error_message ? strlen(ctx->error_message) : 0;
@@ -99,7 +101,7 @@ Boundaries render_ask_string(ModalContext *ctx, struct winsize w) {
 }
 
 
-bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop) {
+bool handle_ask_string(ModalContext *ctx, KeyEvent *event, char c) {    
     AskStringModal *data = ctx->data;
     switch (event->kind) {
         case KEY_CHAR: {
@@ -123,10 +125,10 @@ bool handle_ask_string(ModalContext *ctx, struct winsize w, KeyEvent *event, cha
 
         case KEY_ENTER: {
             if (ctx->allow_exit && ctx->selected_button == BUTTON_EXIT) {
-                *loop = false;
+                ctx->loop = false;
             } else {            
                 if (data->buffer_fill > 0) {
-                    *loop = false;
+                    ctx->loop = false;
                 } else {
                     ctx->error_message = "Vous n'avez rien écrit.";
                     ctx->last_error = get_time_millis();

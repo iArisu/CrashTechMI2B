@@ -21,7 +21,7 @@ typedef struct ModalResult_s {
     ModalActionResult action;
 
     union {
-        uint32_t ask_uint32;
+        int64_t ask_int;
         size_t ask_choice;
     } payload;
 } ModalResult;

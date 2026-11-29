@@ -13,15 +13,15 @@
 
 #include "display/display.h"
 #include "display/modals/show_message.h"
-#include "display/modals/ask_uint32.h"
+#include "display/modals/ask_int.h"
 #include "main.h"
 
 
-const char *gender_to_string(uint8_t gender);
-const char *severity_to_string(uint8_t severity);
-const char *purpose_to_string(int16_t purpose);
+const char *gender_to_string(int8_t gender);
+const char *severity_to_string(int8_t severity);
+const char *purpose_to_string(int8_t purpose);
 
-ModalResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out);
+ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
 
 
 int main_crashdata(FILE *file) {    
@@ -42,7 +42,8 @@ int main_crashdata(FILE *file) {
     CrashDataAVL* avl = NULL;
 
     while (1) {
-        uint32_t year, collision_id;
+        int16_t year;
+        uint32_t collision_id;
 
         if (ask_user_year_and_id(
             &year,
@@ -89,7 +90,7 @@ int main_crashdata(FILE *file) {
 
                 VehiclesLinkedNode *iter = node->vehicles;
                 while (iter != NULL) {
-                    fprintf(fmtstream, "\n → Véhicule %d, but : %s ←\n", 
+                    fprintf(fmtstream, "\n → Véhicule %s, but : %s ←\n", 
                         iter->vehicle_id, purpose_to_string(iter->purpose));
                     
                     InjuredLinkedNode *iter_injured = iter->victims;
@@ -135,7 +136,7 @@ int main_crashdata(FILE *file) {
 }
 
 
-const char *gender_to_string(uint8_t gender) {
+const char *gender_to_string(int8_t gender) {
     switch (gender) {
         case 1: return "Homme";
         case 2: return "Femme";
@@ -143,7 +144,7 @@ const char *gender_to_string(uint8_t gender) {
     }
 }
 
-const char *severity_to_string(uint8_t severity) {
+const char *severity_to_string(int8_t severity) {
     switch (severity) {
         case 1: return "indemne";
         case 2: return "tué";
@@ -152,7 +153,7 @@ const char *severity_to_string(uint8_t severity) {
     }
 }
 
-const char *purpose_to_string(int16_t purpose) {
+const char *purpose_to_string(int8_t purpose) {
     switch (purpose) {
         case -1:
         case 0: return "Non renseigné";
@@ -167,35 +168,40 @@ const char *purpose_to_string(int16_t purpose) {
     }
 }
 
-ModalResult ask_user_year_and_id(uint32_t *year_out, uint32_t *collision_out) {
+ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     assert(year_out != NULL);
     assert(collision_out != NULL);
 
     ModalResult result;
 
-    result = ask_uint32(
+    result = ask_int(
         &MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Année de l'accident ?",
-        "Année invalide"
+        "Année invalide, elle doit être comprise entre 2005 et 2024",
+        2005,
+        2024
     );
 
     if (result.action == ACTION_EXIT) {
         return result;
     }
     
-    *year_out = result.payload.ask_uint32;
+    // TODO: bound check
+    *year_out = (int16_t)result.payload.ask_int;
 
-    result = ask_uint32(
+    result = ask_int(
         &MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Identifiant de la collision ?",
-        "Identifiant invalide"
+        "Identifiant invalide, il doit être compris entre 0 et 4294967295",
+        0,
+        UINT32_MAX
     );
 
     if (result.action == ACTION_EXIT) {
         return result;
     }
     
-    *collision_out = result.payload.ask_uint32;
+    *collision_out = (uint32_t)result.payload.ask_int;
 
     return result;
 }

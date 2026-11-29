@@ -19,12 +19,12 @@ typedef struct AskChoiceModal_s {
 } AskChoiceModal;
 
 
-Boundaries render_ask_choice(ModalContext *ctx, struct winsize w);
+Boundaries render_ask_choice(ModalContext *ctx);
 
 /**
  * Return true to override default behaviour.
  */
-bool handle_ask_choice(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop);
+bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c);
 
 
 ModalResult ask_choice(
@@ -59,7 +59,8 @@ ModalResult ask_choice(
 }
 
 
-Boundaries render_ask_choice(ModalContext *ctx, struct winsize w) {
+Boundaries render_ask_choice(ModalContext *ctx) {
+    struct winsize w = ctx->win_size;
     AskChoiceModal *data = ctx->data;
     size_t error_len = ctx->error_message ? strlen(ctx->error_message) : 0;
 
@@ -98,7 +99,9 @@ Boundaries render_ask_choice(ModalContext *ctx, struct winsize w) {
 }
 
 
-bool handle_ask_choice(ModalContext *ctx, struct winsize w, KeyEvent *event, char c, bool *loop) {
+bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c) {    
+    (void)c;
+
     AskChoiceModal *data = ctx->data;
     switch (event->kind) {
         case KEY_UP: { // arrow up

@@ -15,5 +15,5 @@ typedef struct SeverityReport_s {
     int total_count;
 } SeverityReport;
 
-SeverityReport get_severity_report(YDCrashNode* year_bucket[NUM_YEARS], int year);
-int count_crashes(YDCrashNode* year_bucket[NUM_YEARS], int year);
+SeverityReport get_severity_report(YearDataBucket *bucket, int16_t year);
+int count_crashes(YearDataBucket *bucket, int16_t year);

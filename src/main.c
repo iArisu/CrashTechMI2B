@@ -2,13 +2,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "load.h"
 #include "main.h"
 
 
 int main(int argc, char *argv[]) {
     if (argc <= 2 || argv[1] == NULL || argv[2] == NULL) {
-        fprintf(stderr, "Missing arguments!\nUse like: %s <STAT MODE> <./file.csv>\n", 
+        fprintf(stderr, "Arguments manquant !\nUsage: %s <STAT_MODE> <./file.csv>\n", 
             argc == 1 ? argv[0] : "(null)");
         return EXIT_FAILURE;
     }
@@ -17,8 +16,9 @@ int main(int argc, char *argv[]) {
     const char *const file_stat_path = argv[2];
 
     FILE *const file = fopen(file_stat_path, "rb");
-    if (file <= 0) {
-        fprintf(stderr, "File not found: %s\n", file_stat_path);
+    if (file == NULL) {
+        perror("fopen: ouverture du fichier CSV");
+        fprintf(stderr, "Fichier introuvable : %s\n", file_stat_path);
         return EXIT_FAILURE;
     }
 

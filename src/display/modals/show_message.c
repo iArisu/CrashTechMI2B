@@ -13,7 +13,7 @@ typedef struct ShowMessageModal_s {
 } ShowMessageModal;
 
 
-Boundaries render_show_message(ModalContext *ctx, struct winsize w);
+Boundaries render_show_message(ModalContext *ctx);
 
 
 ModalResult show_message(
@@ -32,7 +32,8 @@ ModalResult show_message(
         &render_show_message, NULL);
 }
 
-Boundaries render_show_message(ModalContext *ctx, struct winsize w) {
+Boundaries render_show_message(ModalContext *ctx) {
+    struct winsize w = ctx->win_size;
     ShowMessageModal *data = ctx->data;
 
     // ansi starts coords at 1

@@ -1,6 +1,6 @@
 
 
-#include "ask_uint32.h"
+#include "ask_int.h"
 #include "display/display.h"
 #include "display/modals/ask_string.h"
 #include "display/format.h"
@@ -9,12 +9,14 @@
 #include <stdlib.h>
 
 
-ModalResult ask_uint32(
+ModalResult ask_int(
     ModalProperties *modal_props,
     const char *question, 
-    const char *error_message
+    const char *error_message,
+    int64_t min,
+    int64_t max
 ) {
-    uint32_t value = 0;
+    int64_t value = 0;
     char buffer[11]; // 10 + null terminator
     const char *error = NULL;
 
@@ -26,7 +28,7 @@ ModalResult ask_uint32(
             return result;
         }
 
-        if (!parse_uint32(buffer, &value)) {
+        if (!parse_int64(buffer, &value) || value < min || value > max) {
             error = error_message;
         } else {
             break;
@@ -35,6 +37,6 @@ ModalResult ask_uint32(
 
     return (ModalResult) {
         .action = ACTION_OK,
-        .payload.ask_uint32 = value
+        .payload.ask_int = value
     };
 }

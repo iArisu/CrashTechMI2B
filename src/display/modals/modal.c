@@ -20,6 +20,9 @@ ModalResult execute_modal(
 
     ModalContext ctx = {
         .modal_props = modal_props,
+        .win_size = { 0 },
+        .loop = true,
+
         .data = data,
         .allow_exit = modal_props->exit_btn != NULL,
 
@@ -45,11 +48,9 @@ ModalResult execute_modal(
     int exit_width = ctx.allow_exit ? (int)exit_len + 2 /* padding */ : 0;
     int buttons_width = ok_width + exit_width + (ctx.allow_exit ? 2 : 0); /* separator */
 
-    bool loop = true;
     char c;
-    while (loop) {
-        struct winsize w;
-        ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+    while (ctx.loop) {
+        ioctl(STDOUT_FILENO, TIOCGWINSZ, &ctx.win_size);
 
         if (ctx.error_message) {
             // show errors during 1.5s
@@ -62,19 +63,19 @@ ModalResult execute_modal(
 
         Boundaries content;
         if (render_modal_fn != NULL) {
-            content = render_modal_fn(&ctx, w);
+            content = render_modal_fn(&ctx);
         } else {
-            int center_y = (w.ws_row) / 2 + 1;
+            int center_y = (ctx.win_size.ws_row) / 2 + 1;
             content.start_y = center_y - 1;
             content.end_y = center_y + 1;
         }
 
         // ansi starts coords at 1
         // we center the field
-        int title_x = ((w.ws_col - (int)(title_len + 2/*" %s "*/)) / 2) + 1;
+        int title_x = ((ctx.win_size.ws_col - (int)(title_len + 2/*" %s "*/)) / 2) + 1;
         int title_y = content.start_y-2;        
 
-        int buttons_x = ((w.ws_col - (int)(buttons_width)) / 2) + 1;
+        int buttons_x = ((ctx.win_size.ws_col - (int)(buttons_width)) / 2) + 1;
         int buttons_y = content.end_y+2;
 
         int ok_x = buttons_x;
@@ -117,7 +118,7 @@ ModalResult execute_modal(
         fflush(stdout);
 
         KeyEvent key = read_key(&c);
-        if (handle_modal_fn == NULL || !handle_modal_fn(&ctx, w, &key, c, &loop)) {
+        if (handle_modal_fn == NULL || !handle_modal_fn(&ctx, &key, c)) {
             switch (key.kind) {
                 case KEY_LEFT:
                 case KEY_RIGHT:
@@ -141,10 +142,10 @@ ModalResult execute_modal(
                     }
 
                     if (dispatch_click) {
-                        if (handle_modal_fn == NULL || !handle_modal_fn(&ctx, w, &(KeyEvent) { .kind = KEY_ENTER }, 0, &loop)) {
+                        if (handle_modal_fn == NULL || !handle_modal_fn(&ctx, &(KeyEvent) { .kind = KEY_ENTER }, 0)) {
                             /* KEY_ENTER handle */
                             if ((ctx.allow_exit && ctx.selected_button == BUTTON_EXIT) || ctx.selected_button == BUTTON_OK) {
-                                loop = false;
+                                ctx.loop = false;
                             }
                         }
                         
@@ -154,7 +155,7 @@ ModalResult execute_modal(
 
                 case KEY_ENTER: {
                     if ((ctx.allow_exit && ctx.selected_button == BUTTON_EXIT) || ctx.selected_button == BUTTON_OK) {
-                        loop = false;
+                        ctx.loop = false;
                     }
                     
                     break;

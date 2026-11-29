@@ -15,7 +15,7 @@ int8_t min(int8_t a, int8_t b);
 
 
 
-uint64_t derive_node_key(uint32_t year, uint32_t collision_id) {
+uint64_t derive_node_key(int16_t year, uint32_t collision_id) {
     return (((uint64_t)year) << 32) | ((uint64_t)collision_id);
 }
 
@@ -92,7 +92,7 @@ CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint64_t key
 
         if (*h != 0) {
             avl = avl_equilibrate(avl);
-            *h = 1;//(int8_t)abs(avl->eq);
+            *h = (avl->eq == 0) ? 0 : 1;
         }
     }
 
@@ -210,10 +210,10 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
     return avl;
 }
 
-bool avl_year_exists(CrashDataAVL *avl, uint32_t year) {
+bool avl_year_exists(CrashDataAVL *avl, int16_t year) {
     if (avl == NULL) return false;
 
-    uint32_t node_year = (uint32_t)(avl->key >> 32);
+    int16_t node_year = (int16_t)(avl->key >> 32);
     if (year == node_year) return true;
 
     if (year > node_year) return avl_year_exists(avl->right, year);

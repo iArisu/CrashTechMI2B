@@ -5,14 +5,19 @@
 
 #include "constants.h"
 
-typedef struct YDCrashNode_s {
+typedef struct YearDataCrashNode_s {
     uint32_t collision_id;
-    uint8_t severity;
+    int8_t severity;
 
-    struct YDCrashNode_s* next;
-} YDCrashNode;
+    struct YearDataCrashNode_s* next;
+} YearDataCrashNode;
 
-// (YearDataCrash *)[NUM_YEARS]
-YDCrashNode **load_crashes_by_year(FILE *file);
+typedef struct YearDataBucket_s {
+    // Array of N=NUM_YEARS linked-lists (by pointer : YearDataCrash *)
+    // index is 'year - START_YEAR', bound checked
+    YearDataCrashNode *years[NUM_YEARS];
+} YearDataBucket;
 
-void free_crashes_by_year(YDCrashNode *array[NUM_YEARS]);
+YearDataBucket *load_crashes_by_year(FILE *file);
+
+void free_crashes_by_year(YearDataBucket *bucket);

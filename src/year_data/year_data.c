@@ -6,26 +6,20 @@
 
 #include "display/display.h"
 #include "display/modals/modal.h"
-#include "display/modals/ask_uint32.h"
+#include "display/modals/ask_int.h"
 #include "display/modals/show_message.h"
 
 #include "stYEAR.h"
-#include "year_data.h"
 #include "year_data_crash.h"
 
 
 
-void displaySev(FILE *out, SeverityReport severity, int crash_count, int year) {
-    fprintf(out, " En %d, il y a eu %d accidents et %d victimes.   \n", year, crash_count, severity.total_count);
-    fprintf(out, "   ↣ %6d sont indemnes.                                \n", severity.unharmed);
-    fprintf(out, "   ↣ %6d sont tués par l'accident.                   \n", severity.killed);
-    fprintf(out, "   ↣ %6d sont des bléssés grave.                    \n", severity.slightly_injured);
-    fprintf(out, "   ↣ %6d sont légèrement bléssés.                 \n", severity.seriously_injured);
-}
+void displaySev(FILE *out, SeverityReport severity, int crash_count, int16_t year);
 
 int main_yeardata(FILE *file) {
-    YDCrashNode **bucket = load_crashes_by_year(file);
+    YearDataBucket *bucket = load_crashes_by_year(file);
     if (bucket == NULL) {
+        perror("load_crashes_by_year");
         fprintf(stderr, "Erreur lors du chargement des données\n");
         return EXIT_FAILURE;
     }
@@ -34,27 +28,27 @@ int main_yeardata(FILE *file) {
 
     int loop = 1;
     while (loop) {
-        int back = 0;
-
-        ModalResult result = ask_uint32(
+        ModalResult result = ask_int(
             &MODAL("Année","ok", "quitter"),
             "Pour quelle année souhaitez-vous regarder les statistiques ?", 
-            "Année invalide"
+            "Année invalide, elle doit être comprise entre 2005 et 2024",
+            2005,
+            2024
         );
 
         if (result.action == ACTION_EXIT) {
             break;
         }
 
-        uint32_t year = result.payload.ask_uint32;
+        int16_t year = (int16_t)result.payload.ask_int;
 
         if (year < 2005 || year > 2024) {
             // todo: error message
             continue;
         }
 
-        int crash_count = count_crashes(bucket, (int)year);
-        SeverityReport severity = get_severity_report(bucket, (int)year);
+        int crash_count = count_crashes(bucket, year);
+        SeverityReport severity = get_severity_report(bucket, year);
 
 
         // Display
@@ -81,7 +75,16 @@ int main_yeardata(FILE *file) {
         }
     }
 
+    free_crashes_by_year(bucket);
     display_close(&display);
 
     return EXIT_SUCCESS;
+}
+
+void displaySev(FILE *out, SeverityReport severity, int crash_count, int16_t year) {
+    fprintf(out, " En %d, il y a eu %d accidents et %d victimes.   \n", year, crash_count, severity.total_count);
+    fprintf(out, "   ↣ %6d sont indemnes.                                \n", severity.unharmed);
+    fprintf(out, "   ↣ %6d sont tués par l'accident.                   \n", severity.killed);
+    fprintf(out, "   ↣ %6d sont des bléssés grave.                    \n", severity.seriously_injured);
+    fprintf(out, "   ↣ %6d sont légèrement bléssés.                 \n", severity.slightly_injured);
 }
