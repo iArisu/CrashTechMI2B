@@ -1,6 +1,7 @@
 #include "modal.h"
 #include "display/display.h"
 #include "display/term.h"
+#include "display/term_event.h"
 #include "util.h"
 
 #include <assert.h>
@@ -37,6 +38,8 @@ ModalResult execute_modal(
     const char *exit_btn_str = modal_props->exit_btn ? modal_props->exit_btn : "";
 
     size_t title_len = modal_props->title ? strlen(modal_props->title) : 0;
+    size_t sticky_lines = modal_props->sticky ? count_lines(modal_props->sticky) : 0;
+
     size_t ok_len = strlen(ok_btn_str);
     size_t exit_len = strlen(exit_btn_str);
 
@@ -81,6 +84,7 @@ ModalResult execute_modal(
         int ok_x = buttons_x;
         int exit_x = buttons_x + ok_width + 2 /* separator */;
 
+        
 
         if (mouse_y == buttons_y) {
             if (mouse_x >= ok_x && mouse_x < ok_x + ok_width) {
@@ -113,6 +117,24 @@ ModalResult execute_modal(
             NO_UNDERLINE,
             RESET
         );
+
+        
+        size_t off = 0;
+        for (size_t i = 0; i < sticky_lines; i++) {
+            size_t len = line_len(&modal_props->sticky[off]);
+            size_t visible_len = visible_line_len(&modal_props->sticky[off]);
+
+            
+            int center_x = ((ctx.win_size.ws_col - (int)visible_len) / 2) + 1;
+            
+            if (center_x < 1) {
+                center_x = 1;
+            }
+
+            term_set_cursor_pos(center_x, buttons_y + 1 + (int)i);
+            printf("%.*s", (int)len, &modal_props->sticky[off]);
+            off += len + 1;
+        }
 
 
         fflush(stdout);
@@ -149,6 +171,14 @@ ModalResult execute_modal(
                             }
                         }
                         
+                    }
+
+                    if (m.wheel && handle_modal_fn != NULL) {
+                        if (m.button == 64) {
+                            handle_modal_fn(&ctx, &(KeyEvent) { .kind = KEY_UP }, 0);
+                        } else if (m.button == 65) {
+                            handle_modal_fn(&ctx, &(KeyEvent) { .kind = KEY_DOWN }, 0);
+                        }
                     }
                     break;
                 }

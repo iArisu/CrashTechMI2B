@@ -11,11 +11,20 @@
 #define BUTTON_EXIT 1
 
 
+#define MODAL_STICKY(TITLE, OK_BTN, EXIT_BTN, STICKY) \
+    ((ModalProperties) { \
+        .title = TITLE, \
+        .ok_btn = OK_BTN, \
+        .exit_btn = EXIT_BTN, \
+        .sticky = STICKY \
+    })
+
 #define MODAL(TITLE, OK_BTN, EXIT_BTN) \
     ((ModalProperties) { \
         .title = TITLE, \
         .ok_btn = OK_BTN, \
-        .exit_btn = EXIT_BTN \
+        .exit_btn = EXIT_BTN, \
+        .sticky = NULL \
     })
 
 
@@ -23,6 +32,7 @@ typedef struct ModalProperties_s {
     const char *title;
     const char *ok_btn;
     const char *exit_btn;
+    const char *sticky;
 } ModalProperties;
 
 

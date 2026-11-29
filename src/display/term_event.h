@@ -27,6 +27,8 @@ typedef struct MousePayload_s {
     int mouse_y;
     int button;
     bool pressed;
+    bool wheel;
+    bool move;
 } MousePayload;
 
 typedef struct KeyEvent_s {

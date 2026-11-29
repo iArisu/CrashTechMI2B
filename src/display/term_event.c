@@ -6,6 +6,11 @@
 #include <unistd.h>
 
 
+#define MOUSE_MOTION_BIT (1 << 5) // 32 (0x20)
+#define MOUSE_WHEEL_BIT  (1 << 6) // 64 (0x40)
+
+
+
 KeyEvent read_key(char *out_char) {
     KeyEvent event = { .kind = KEY_NONE };
 
@@ -95,9 +100,15 @@ bool parse_sgr_mouse(KeyEvent *out) {
             int cb = 0, cx = 0, cy = 0;
             if (out && sscanf(buf, "%d;%d;%d", &cb, &cx, &cy) == 3) {
                 out->payload.mouse.button = cb;
+                out->payload.mouse.wheel = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT;
+                out->payload.mouse.move = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT;
                 out->payload.mouse.mouse_x = cx;
                 out->payload.mouse.mouse_y = cy;
-                out->payload.mouse.pressed = (c == 'M');
+                out->payload.mouse.pressed = (
+                    !out->payload.mouse.move 
+                    && !out->payload.mouse.wheel 
+                    && c == 'M'
+                );
                 return true;
             }
             return false;

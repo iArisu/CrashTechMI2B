@@ -1,6 +1,7 @@
 #include "util.h"
 
 #include <string.h>
+#include <stdbool.h>
 #include <unistd.h>
 #include <sys/time.h>
 
@@ -41,4 +42,31 @@ size_t line_len(const char *str) {
     }
 
     return len;
+}
+
+
+size_t visible_line_len(const char *str) {
+    if (str == NULL) return 0;
+
+    size_t visible_len = 0;
+    bool in_escape = false;
+
+    for (size_t i = 0; str[i] != '\0' && str[i] != '\n'; i++) {
+        if (str[i] == '\x1b') {
+            in_escape = true;
+            continue;
+        }
+
+        if (in_escape) {
+            // Standard ANSI CSI sequences end with a letter in '@'..'~' (0x40..0x7E)
+            if (str[i] >= '@' && str[i] <= '~' && str[i] != '[') {
+                in_escape = false;
+            }
+            continue;
+        }
+
+        visible_len++;
+    }
+
+    return visible_len;
 }

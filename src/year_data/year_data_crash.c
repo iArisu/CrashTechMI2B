@@ -16,6 +16,8 @@ YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row);
 void free_crash_list(YearDataCrashNode *list);
 
 YearDataCrashNode *merge_sort(YearDataCrashNode *head);
+YearDataCrashNode *merge_sort_split(YearDataCrashNode *head);
+YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode *second);
 
 
 
