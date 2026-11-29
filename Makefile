@@ -15,7 +15,7 @@ endif
 
 
 # ===== Project Configuration =====
-TARGET := crashtech-bin
+TARGET := crashTech
 SRC_DIRS := src
 BUILD_DIR := build
 BUILD_VARIANT_DIR := $(BUILD_DIR)/$(MODE)
@@ -59,7 +59,7 @@ COMMON_CFLAGS += -Warray-bounds -Wnull-dereference
 
 # Data warnings
 COMMON_CFLAGS += -Wshadow -Wconversion -Wsign-conversion -Wuninitialized -Wcast-align -Wcast-qual 
-COMMON_CFLAGS += -Wdouble-promotion -Wvla -Wmissing-field-initializers -Wsign-compare
+COMMON_CFLAGS += -Wvla -Wmissing-field-initializers -Wsign-compare
 GCC_FLAGS     += -Wmaybe-uninitialized -Wstrict-aliasing=3 -Wvla-larger-than=0
 CLANG_FLAGS   += -Wconditional-uninitialized
 
@@ -113,7 +113,7 @@ all: program
 # ===== Packaging =====
 program: bin
 
-bin: $(BUILD_VARIANT_DIR)/$(TARGET)
+bin: ./$(TARGET)
 
 
 # ===== Cleaning =====
@@ -124,7 +124,7 @@ clean:
 
 
 # ===== Linking =====
-$(BUILD_VARIANT_DIR)/$(TARGET): $(OBJS)
+$(TARGET): $(OBJS)
 	@printf "$(GREEN)[LINK]$(RESET) $(BOLD)CC$(RESET) %s\n" $@;
 	@$(CC) $(OBJS) -o $@ $(LDFLAGS)
 

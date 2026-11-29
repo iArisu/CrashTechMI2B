@@ -1,5 +1,6 @@
 # Build
 /build/
+/crashTech
 
 # Test
 /stat.csv

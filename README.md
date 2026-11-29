@@ -1,1 +1,1 @@
-`MODE=release make clean program && ./build/release/crashtech-bin <STAT MODE> <./file.csv>`
+`make clean program && ./crashTech <STAT MODE> <./file.csv>`
