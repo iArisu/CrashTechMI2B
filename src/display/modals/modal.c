@@ -11,21 +11,19 @@
 
 
 ModalResult execute_modal(
-    ModalProperties *modal_props,
+    ModalProperties modal_props,
     void *data,
     const char *initial_error,
     render_modal_fn_t render_modal_fn,
     handle_modal_fn_t handle_modal_fn
 ) {
-    assert(modal_props != NULL);
-
     ModalContext ctx = {
         .modal_props = modal_props,
         .win_size = { 0 },
         .loop = true,
 
         .data = data,
-        .allow_exit = modal_props->exit_btn != NULL,
+        .allow_exit = modal_props.exit_btn != NULL,
 
         .selected_button = BUTTON_OK,
         .hovering_button = BUTTON_NONE,
@@ -34,11 +32,11 @@ ModalResult execute_modal(
         .last_error = initial_error ? get_time_millis() : 0
     };
 
-    const char *ok_btn_str  = modal_props->ok_btn ? modal_props->ok_btn : "OK";
-    const char *exit_btn_str = modal_props->exit_btn ? modal_props->exit_btn : "";
+    const char *ok_btn_str  = modal_props.ok_btn ? modal_props.ok_btn : "OK";
+    const char *exit_btn_str = modal_props.exit_btn ? modal_props.exit_btn : "";
 
-    size_t title_len = modal_props->title ? strlen(modal_props->title) : 0;
-    size_t sticky_lines = modal_props->sticky ? count_lines(modal_props->sticky) : 0;
+    size_t title_len = modal_props.title ? strlen(modal_props.title) : 0;
+    size_t sticky_lines = modal_props.sticky ? count_lines(modal_props.sticky) : 0;
 
     size_t ok_len = strlen(ok_btn_str);
     size_t exit_len = strlen(exit_btn_str);
@@ -99,9 +97,9 @@ ModalResult execute_modal(
         }
 
 
-        if (modal_props->title) {
+        if (modal_props.title) {
             term_set_cursor_pos(title_x, title_y);
-            printf(HIGHLIGHT " %s " RESET, modal_props->title);
+            printf(HIGHLIGHT " %s " RESET, modal_props.title);
         }
 
         term_set_cursor_pos(buttons_x, buttons_y);
@@ -121,8 +119,8 @@ ModalResult execute_modal(
         
         size_t off = 0;
         for (size_t i = 0; i < sticky_lines; i++) {
-            size_t len = line_len(&modal_props->sticky[off]);
-            size_t visible_len = visible_line_len(&modal_props->sticky[off]);
+            size_t len = line_len(&modal_props.sticky[off]);
+            size_t visible_len = visible_line_len(&modal_props.sticky[off]);
 
             
             int center_x = ((ctx.win_size.ws_col - (int)visible_len) / 2) + 1;
@@ -132,7 +130,7 @@ ModalResult execute_modal(
             }
 
             term_set_cursor_pos(center_x, buttons_y + 1 + (int)i);
-            printf("%.*s", (int)len, &modal_props->sticky[off]);
+            printf("%.*s", (int)len, &modal_props.sticky[off]);
             off += len + 1;
         }
 

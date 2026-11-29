@@ -22,12 +22,29 @@ uint64_t derive_node_key(int16_t year, uint32_t collision_id) {
 
 
 CrashDataAVL *avl_load_data(FILE *file) {
+    if (file == NULL) {
+        fprintf(stderr, "<erreur> avl_load_data: file est NULL.\n");
+        exit(EXIT_FAILURE);
+    }
+
     CrashDataAVL *avl = NULL;
 
     CarCrashCSVRow row;
     while (read_crash_row(file, &row)) {
         avl = avl_insert(avl, &row);
     }
+
+    if (avl == NULL) {
+        fprintf(stderr, "<erreur> avl_load_data: erreur de chargement de l'AVL.\n");
+        exit(EXIT_FAILURE);
+    }
+    
+    if (ferror(file) || !feof(file)) {
+        fprintf(stderr, "<erreur> avl_load_data: erreur de chargement de l'AVL (FILE* cassé).\n");
+        exit(EXIT_FAILURE);
+    }
+
+    fclose(file);
 
     return avl;
 }

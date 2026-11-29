@@ -4,7 +4,7 @@
 #include <stddef.h>
 
 ModalResult ask_string(
-    ModalProperties *modal_props,
+    ModalProperties modal_props,
     const char *question,
     const char *error_message,
     bool digit_only,

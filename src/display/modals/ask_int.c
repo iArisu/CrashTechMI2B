@@ -10,7 +10,7 @@
 
 
 ModalResult ask_int(
-    ModalProperties *modal_props,
+    ModalProperties modal_props,
     const char *question, 
     const char *error_message,
     int64_t min,

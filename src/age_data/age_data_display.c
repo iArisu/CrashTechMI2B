@@ -30,14 +30,12 @@ void age_data_display(AgeDataNode *list) {
         exit(EXIT_FAILURE);
     }
 
-    Display display = display_open();
-
     ModalResult result;
     while (1) {
         result = ask_choice(
-            &MODAL("AGE_DATA", "Suivant", "Quitter"), 
+            MODAL("AGE_DATA", "Suivant", "Quitter"), 
             "Comment souhaitez-vous consulter les statistiques selon l'âge ?", 
-            (const char *const *) (char*[]) {
+            (char*[]) {
                 "Par types de personnes",
                 "      Par genres      ",
             },
@@ -55,9 +53,9 @@ void age_data_display(AgeDataNode *list) {
 
 
         result = ask_choice(
-            &MODAL("AGE_DATA", "Suivant", "Quitter"), 
+            MODAL("AGE_DATA", "Suivant", "Quitter"), 
             "Souhaitez-vous appliquer des filtres ?", 
-            (const char *const *) (char*[]) {
+            (char*[]) {
                 "Oui",
                 "Non",
             },
@@ -76,9 +74,9 @@ void age_data_display(AgeDataNode *list) {
 
         if (filter) {
             result = ask_choice(
-                &MODAL("AGE_DATA", "Suivant", "Quitter"), 
+                MODAL("AGE_DATA", "Suivant", "Quitter"), 
                 "Filtre par genre", 
-                (const char *const *) (char*[]) {
+                (char*[]) {
                     "Homme",
                     "Femme",
                     "Autre",
@@ -100,9 +98,9 @@ void age_data_display(AgeDataNode *list) {
 
 
             result = ask_choice(
-                &MODAL("AGE_DATA", "Suivant", "Quitter"), 
+                MODAL("AGE_DATA", "Suivant", "Quitter"), 
                 "Filtre par position", 
-                (const char *const *) (char*[]) {
+                (char*[]) {
                     "Conducteur",
                     "Passager",
                     "Piéton",
@@ -141,7 +139,7 @@ void age_data_display(AgeDataNode *list) {
         }
 
         result = show_message(
-            &MODAL_STICKY(
+            MODAL_STICKY(
                 "AGE_DATA", 
                 "Retour", 
                 "Quitter", 
@@ -157,8 +155,6 @@ void age_data_display(AgeDataNode *list) {
             break;
         }
     }
-
-    display_close(&display);
 }
 
 void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
@@ -173,7 +169,7 @@ void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
 
     } else { // by gender
         int max_count = INT32_MIN;
-        float bar_size = ctx->win_size.ws_col - 50;
+        int bar_size = ctx->win_size.ws_col > 60 ? ctx->win_size.ws_col - 50 : 10;
 
         // find max
         AgeDataNode *iter = list;
@@ -206,7 +202,7 @@ void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
             float ratio_o = (max_count > 0) ? ((float)count_other  / (float)max_count) : 0.0f;
             float sum_ratio = 0.0f;
 
-            // 1. Fixed-width percentages (e.g., " 45.20% " = always 8 chars)
+            // fixed-width percentages
             if (gender == GENDER_ALL || gender == GENDER_MALE) {
                 sum_ratio += ratio_m;
                 fprintf(fmtstream, COLOR_MALE "%6.2f%% " RESET, ratio_m * 100.0f);
@@ -220,13 +216,17 @@ void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
                 fprintf(fmtstream, COLOR_OTHER "%6.2f%% " RESET, ratio_o * 100.0f);
             }
 
-            // 2. Fixed-width age & total percentage (e.g., " 24 ans ( 62.50%)  ")
-            fprintf(fmtstream, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
+            // fixed-width age & total percentage
+            if (iter->age == -1) {
+                fprintf(fmtstream, "Inconnu (%6.2f%%)  ", sum_ratio * 100.0f);
+            } else {
+                fprintf(fmtstream, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
+            }
 
-            // 3. Compute exact segment widths so padding + segments == (int)bar_size
-            int len_m = (gender == GENDER_ALL || gender == GENDER_MALE)   ? (int)(bar_size * ratio_m) : 0;
-            int len_f = (gender == GENDER_ALL || gender == GENDER_FEMALE) ? (int)(bar_size * ratio_f) : 0;
-            int len_o = (gender == GENDER_ALL || gender == GENDER_OTHER)  ? (int)(bar_size * ratio_o) : 0;
+            // compute exact segment widths so padding + segments == (int)bar_size
+            int len_m = (gender == GENDER_ALL || gender == GENDER_MALE)   ? (int)((float)bar_size * ratio_m) : 0;
+            int len_f = (gender == GENDER_ALL || gender == GENDER_FEMALE) ? (int)((float)bar_size * ratio_f) : 0;
+            int len_o = (gender == GENDER_ALL || gender == GENDER_OTHER)  ? (int)((float)bar_size * ratio_o) : 0;
 
             int total_bar_len = len_m + len_f + len_o;
             int pad_len = (int)bar_size - total_bar_len;
@@ -235,7 +235,7 @@ void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
             int left_pad  = pad_len / 2;
             int right_pad = pad_len - left_pad;
 
-            // 4. Right-align the bar against a fixed column
+            // right-align the bar against a fixed column
             fprintf(fmtstream, "%*s", left_pad, "");
 
             if (len_m > 0) fprintf(fmtstream, COLOR_MALE   "%*s" RESET, len_m, "");

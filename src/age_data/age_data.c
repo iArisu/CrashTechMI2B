@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "display/display.h"
 #include "main.h"
 #include "load.h"
 #include "age_data_display.h"
@@ -21,20 +22,11 @@ void append_row_to_counts(AgeDataNode* chain, CarCrashCSVRow row);
 
 int main_agedata(FILE *file) {
     AgeDataNode *list = age_data_load(file);
-
-    if (list == NULL) {
-        fprintf(stderr, "main_agedata: erreur de chargement de la liste depuis le CSV.\n");
-        return EXIT_FAILURE;
-    }
     
-    if (ferror(file) || !feof(file)) {
-        fprintf(stderr, "main_agedata erreur de chargement de la liste depuis le CSV (FILE * cassé).\n");
-        return EXIT_FAILURE;
-    }
-
-    fclose(file);
-    
+    Display display = display_open();
     age_data_display(list);
+    display_close(&display);
+
     age_data_free(list);
 
     return EXIT_SUCCESS; 
@@ -54,6 +46,12 @@ AgeDataNode *age_data_create_node(int16_t age) {
 
 
 AgeDataNode *age_data_load(FILE *file) {
+    if (file == NULL) {
+        fprintf(stderr, "<erreur> age_data_load: file est NULL.\n");
+        exit(EXIT_FAILURE);
+    }
+
+
     AgeDataNode *list = NULL;
 
     CarCrashCSVRow row;
@@ -83,6 +81,19 @@ AgeDataNode *age_data_load(FILE *file) {
 
         append_row_to_counts(found, row);
     }
+
+
+    if (list == NULL) {
+        fprintf(stderr, "<erreur> age_data_load: erreur de chargement de la liste depuis le CSV.\n");
+        exit(EXIT_FAILURE);
+    }
+    
+    if (ferror(file) || !feof(file)) {
+        fprintf(stderr, "<erreur> age_data_load: erreur de chargement de la liste depuis le CSV (FILE * cassé).\n");
+        exit(EXIT_FAILURE);
+    }
+
+    fclose(file);
 
     return list;
 }

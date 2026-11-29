@@ -52,6 +52,8 @@ size_t visible_line_len(const char *str) {
     bool in_escape = false;
 
     for (size_t i = 0; str[i] != '\0' && str[i] != '\n'; i++) {
+        if ((str[i] & 0xC0) == 0x80) continue;
+        
         if (str[i] == '\x1b') {
             in_escape = true;
             continue;

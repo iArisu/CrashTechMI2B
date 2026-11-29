@@ -27,18 +27,6 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
 int main_crashdata(FILE *file) {  
     CrashDataAVL *avl = avl_load_data(file);
 
-    if (avl == NULL) {
-        fprintf(stderr, "Failed to load AVL from CSV\n");
-        return EXIT_FAILURE;
-    }
-    
-    if (ferror(file) || !feof(file)) {
-        fprintf(stderr, "Failed to load AVL from CSV (FILE *broken)\n");
-        return EXIT_FAILURE;
-    }
-
-    fclose(file);
-
     Display display = display_open();
 
     while (1) {
@@ -102,7 +90,7 @@ int main_crashdata(FILE *file) {
         }
 
         ModalResult result = show_message_static(
-            &MODAL("CRASH_DATA", "Retour", "Quitter"), 
+            MODAL("CRASH_DATA", "Retour", "Quitter"), 
             buf
         );
 
@@ -167,7 +155,7 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     ModalResult result;
 
     result = ask_int(
-        &MODAL("CRASH_DATA", "Suivant", "Quitter"),
+        MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Année de l'accident ?",
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
@@ -181,7 +169,7 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     *year_out = (int16_t)result.payload.ask_int;
 
     result = ask_int(
-        &MODAL("CRASH_DATA", "Suivant", "Quitter"),
+        MODAL("CRASH_DATA", "Suivant", "Quitter"),
         "Identifiant de la collision ?",
         "Identifiant invalide, il doit être compris entre 0 et 4294967295",
         0,

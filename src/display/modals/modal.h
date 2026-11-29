@@ -37,7 +37,7 @@ typedef struct ModalProperties_s {
 
 
 typedef struct ModalContext_s {
-    ModalProperties *modal_props;
+    ModalProperties modal_props;
     struct winsize win_size;
     bool loop;
 
@@ -65,7 +65,7 @@ typedef Boundaries (*render_modal_fn_t)(ModalContext *ctx);
 typedef bool (*handle_modal_fn_t)(ModalContext *ctx, KeyEvent *event, char c);
 
 ModalResult execute_modal(
-    ModalProperties *modal_props,
+    ModalProperties modal_props,
     void *data,
     const char *initial_error,
     render_modal_fn_t render_modal_fn,

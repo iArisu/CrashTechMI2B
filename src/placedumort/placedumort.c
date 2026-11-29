@@ -23,19 +23,6 @@ void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_dea
 
 int main_placedumort(FILE *file) {
     CrashDataAVL *avl = avl_load_data(file);
-
-    if (avl == NULL) {
-        fprintf(stderr, "Failed to load AVL from CSV\n");
-        return EXIT_FAILURE;
-    }
-    
-    if (ferror(file) || !feof(file)) {
-        fprintf(stderr, "Failed to load AVL from CSV (FILE *broken)\n");
-        return EXIT_FAILURE;
-    }
-
-    fclose(file);
-
     Display display = display_open();
 
 
@@ -87,7 +74,7 @@ int main_placedumort(FILE *file) {
         }
 
         ModalResult result = show_message_static(
-            &MODAL("PLACE_DU_MORT", "Retour", "Quitter"), 
+            MODAL("PLACE_DU_MORT", "Retour", "Quitter"), 
             buf
         );
 
@@ -196,9 +183,9 @@ ModalActionResult ask_user_mode_and_year(
 
     ModalResult result;
     result = ask_choice(
-        &MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
+        MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
         "Type de pourcentage ?",
-        (const char *const *)(char *[]) {
+        (char *[]) {
             "      Global     ",
             " Choisir l'année "
         },
@@ -218,7 +205,7 @@ ModalActionResult ask_user_mode_and_year(
     }
 
     result = ask_int(
-        &MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
+        MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
         "Année à étudier ?",
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,

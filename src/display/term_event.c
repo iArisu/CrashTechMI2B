@@ -70,7 +70,7 @@ KeyEvent read_key(char *out_char) {
                             case '5':
                             case '6': {
                                 char end;
-                                while (read(STDIN_FILENO, &end, 1) == 1) {
+                                if (read(STDIN_FILENO, &end, 1) == 1) {
                                     if (end == '~') {
                                         switch (seq[1]) {
                                             case '5':
@@ -123,7 +123,7 @@ bool parse_sgr_mouse(KeyEvent *out) {
             if (out && sscanf(buf, "%d;%d;%d", &cb, &cx, &cy) == 3) {
                 out->payload.mouse.button = cb;
                 out->payload.mouse.wheel = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT;
-                out->payload.mouse.move = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT;
+                out->payload.mouse.move = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_MOTION_BIT;
                 out->payload.mouse.mouse_x = cx;
                 out->payload.mouse.mouse_y = cy;
                 out->payload.mouse.pressed = (

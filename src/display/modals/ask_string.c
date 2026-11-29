@@ -31,14 +31,13 @@ bool handle_ask_string(ModalContext *ctx, KeyEvent *event, char c);
 
 
 ModalResult ask_string(
-    ModalProperties *modal_props,
+    ModalProperties modal_props,
     const char *question,
     const char *error_message,
     bool digit_only,
     char *buffer,
     size_t buffer_size // includes null terminator
 ) {
-    assert(modal_props != NULL);
     assert(buffer != NULL);
     assert(buffer_size > 0);
 

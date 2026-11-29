@@ -26,7 +26,7 @@ bool handle_show_message(ModalContext *ctx, KeyEvent *event, char c);
 
 
 ModalResult show_message(
-    ModalProperties *modal_props,
+    ModalProperties modal_props,
     void *instance,
     render_message_fn_t render_message
 ) {
@@ -46,7 +46,7 @@ ModalResult show_message(
 }
 
 ModalResult show_message_static(
-    ModalProperties *modal_props,
+    ModalProperties modal_props,
     char *message
 ) {
     ShowMessageModal data = {
@@ -154,7 +154,7 @@ Boundaries render_show_message(ModalContext *ctx) {
     }
 
     if (malloced) {
-        free((char *)message);
+        free((char *)((void *)message));
     }
 
     return (Boundaries) {
