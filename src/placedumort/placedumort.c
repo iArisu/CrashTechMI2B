@@ -7,7 +7,6 @@
 #include "display/modals/ask_int.h"
 #include "main.h"
 #include <assert.h>
-#include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -23,16 +22,22 @@ void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, int16_t yea
 void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_deadsplace_out);
 
 int main_placedumort(FILE *file) {
-    // Instagram trick: load Ahead of Time
-    pthread_t background_load_tid;
-    if (pthread_create(&background_load_tid, NULL, (void *(*)(void *))&avl_load_data, file) != 0) {
-        perror("Failed to create thread");
+    CrashDataAVL *avl = avl_load_data(file);
+
+    if (avl == NULL) {
+        fprintf(stderr, "Failed to load AVL from CSV\n");
+        return EXIT_FAILURE;
+    }
+    
+    if (ferror(file) || !feof(file)) {
+        fprintf(stderr, "Failed to load AVL from CSV (FILE *broken)\n");
         return EXIT_FAILURE;
     }
 
+    fclose(file);
+
     Display display = display_open();
 
-    CrashDataAVL *avl = NULL;
 
     // 0: global, 1: per year
     int8_t mode = MODE_GLOBAL; // default
@@ -44,26 +49,6 @@ int main_placedumort(FILE *file) {
             &year
         ) == ACTION_EXIT) {
             break;
-        }
-
-        if (avl == NULL) {
-            // block main thread to load AVL
-            if (pthread_join(background_load_tid, (void **)&avl) != 0) {
-                perror("Failed to join thread");
-                return EXIT_FAILURE;
-            }
-
-            if (avl == NULL) {
-                fprintf(stderr, "Failed to load AVL from CSV\n");
-                return EXIT_FAILURE;
-            }
-            
-            if (ferror(file) || !feof(file)) {
-                fprintf(stderr, "Failed to load AVL from CSV (FILE *broken)\n");
-                return EXIT_FAILURE;
-            }
-
-            fclose(file);
         }
 
         size_t deaths, deaths_deadsplace;
@@ -113,10 +98,7 @@ int main_placedumort(FILE *file) {
         }
     }
 
-    if (avl == NULL) {
-        avl_free(avl);
-    }
-
+    avl_free(avl);
     display_close(&display);
     return EXIT_SUCCESS;
 }

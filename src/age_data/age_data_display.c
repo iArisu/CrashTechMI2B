@@ -1,13 +1,18 @@
-#include "AGE.h"
+#include "age_data_display.h"
+#include "age_data_count.h"
+#include "age_data.h"
+
 #include "display/display.h"
 #include "display/modals/ask_choice.h"
 #include "display/modals/show_message.h"
 #include "display/term.h"
+
 #include <stddef.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+
 
 void age_data_display(AgeDataNode *list) {
     if (list == NULL) {
@@ -105,6 +110,26 @@ void age_data_display(AgeDataNode *list) {
             position = (int)result.payload.ask_choice;
         }
 
+        int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender) = NULL;
+        switch (position) {
+            case 0:
+                age_data_count_fn = &age_data_driver_count;
+                break;
+
+            case 1:
+                age_data_count_fn = &age_data_passenger_count;
+                break;
+
+            case 2:
+                age_data_count_fn = &age_data_pedestrian_count;
+                break;   
+
+            case 3:
+            default:
+                age_data_count_fn = &age_data_total_count;
+                break;
+        }
+
 
         size_t bufsize;
         char *buf = NULL;
@@ -118,7 +143,15 @@ void age_data_display(AgeDataNode *list) {
             // find max
             AgeDataNode *iter = list;
             while (iter != NULL) {
-                int count = age_data_total_count(iter, gender);
+                int count_male = age_data_count_fn(iter, GENDER_MALE);
+                int count_female = age_data_count_fn(iter, GENDER_FEMALE);
+                int count_other = age_data_count_fn(iter, GENDER_OTHER);
+                
+                int count = gender == GENDER_MALE   ? count_male   : 
+                            gender == GENDER_FEMALE ? count_female :
+                            gender == GENDER_OTHER  ? count_other  :
+                            count_male + count_female + count_other;
+                            
                 if (count > max_count) {
                     max_count = count;
                 }
@@ -129,9 +162,9 @@ void age_data_display(AgeDataNode *list) {
             // print
             iter = list;
             while (iter != NULL) {
-                int count_male = age_data_total_count(iter, GENDER_MALE);
-                int count_female = age_data_total_count(iter, GENDER_FEMALE);
-                int count_other = age_data_total_count(iter, GENDER_OTHER);
+                int count_male = age_data_count_fn(iter, GENDER_MALE);
+                int count_female = age_data_count_fn(iter, GENDER_FEMALE);
+                int count_other = age_data_count_fn(iter, GENDER_OTHER);
 
                 fprintf(fmtstream, "%d  ", iter->age);
 

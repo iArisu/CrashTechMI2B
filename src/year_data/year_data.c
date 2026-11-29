@@ -42,10 +42,6 @@ int main_yeardata(FILE *file) {
 
         int16_t year = (int16_t)result.payload.ask_int;
 
-        if (year < 2005 || year > 2024) {
-            // todo: error message
-            continue;
-        }
 
         int crash_count = count_crashes(bucket, year);
         SeverityReport severity = get_severity_report(bucket, year);

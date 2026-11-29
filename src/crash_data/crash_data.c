@@ -5,7 +5,6 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
-#include <pthread.h>
 
 #include "crash_data_avl.h"
 #include "crash_data_injured.h"
@@ -24,22 +23,22 @@ const char *purpose_to_string(int8_t purpose);
 ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
 
 
-int main_crashdata(FILE *file) {    
-    // Instagram trick: load Ahead of Time
-    pthread_t background_load_tid;
-    if (pthread_create(
-        &background_load_tid,
-        NULL,
-        (void *(*)(void *))&avl_load_data,
-        file
-    ) != 0) {
-        perror("Failed to create thread");
+int main_crashdata(FILE *file) {  
+    CrashDataAVL *avl = avl_load_data(file);
+
+    if (avl == NULL) {
+        fprintf(stderr, "Failed to load AVL from CSV\n");
+        return EXIT_FAILURE;
+    }
+    
+    if (ferror(file) || !feof(file)) {
+        fprintf(stderr, "Failed to load AVL from CSV (FILE *broken)\n");
         return EXIT_FAILURE;
     }
 
-    Display display = display_open();
+    fclose(file);
 
-    CrashDataAVL* avl = NULL;
+    Display display = display_open();
 
     while (1) {
         int16_t year;
@@ -50,27 +49,6 @@ int main_crashdata(FILE *file) {
             &collision_id
         ).action == ACTION_EXIT) {
             break;
-        }
-
-        if (avl == NULL) {
-            // block main thread to load AVL
-            if (pthread_join(background_load_tid, (void **)&avl) != 0) {
-                perror("Failed to join thread");
-                fprintf(stderr, "Failed to load AVL from CSV: Failed to join thread\n");
-                return EXIT_FAILURE;
-            }
-
-            if (avl == NULL) {
-                fprintf(stderr, "Failed to load AVL from CSV\n");
-                return EXIT_FAILURE;
-            }
-            
-            if (ferror(file) || !feof(file)) {
-                fprintf(stderr, "Failed to load AVL from CSV (FILE *broken)\n");
-                return EXIT_FAILURE;
-            }
-
-            fclose(file);
         }
 
         uint64_t key = derive_node_key(year, collision_id);
@@ -127,10 +105,7 @@ int main_crashdata(FILE *file) {
         }
     }
 
-    if (avl != NULL) {
-        avl_free(avl);
-    }
-
+    avl_free(avl);
     display_close(&display);
     return EXIT_SUCCESS;
 }
@@ -186,7 +161,6 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
         return result;
     }
     
-    // TODO: bound check
     *year_out = (int16_t)result.payload.ask_int;
 
     result = ask_int(
