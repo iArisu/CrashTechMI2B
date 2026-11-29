@@ -20,6 +20,18 @@ void append_row_to_counts(AgeDataNode* chain, CarCrashCSVRow row);
 
 int main_agedata(FILE *file) {
     AgeDataNode *list = age_data_load(file);
+
+    if (list == NULL) {
+        fprintf(stderr, "main_agedata: erreur de chargement de l'AVL depuis le CSV.\n");
+        return EXIT_FAILURE;
+    }
+    
+    if (ferror(file) || !feof(file)) {
+        fprintf(stderr, "main_agedata erreur de chargement de l'AVL depuis le CSV (FILE * cassé).\n");
+        return EXIT_FAILURE;
+    }
+
+    fclose(file);
     
     age_data_display(list);
     age_data_free(list);
@@ -31,7 +43,8 @@ int main_agedata(FILE *file) {
 AgeDataNode *age_data_create_node(int8_t age) {
     AgeDataNode *node = calloc(1, sizeof(AgeDataNode));
     if (node == NULL) {
-        exit(100);
+        fprintf(stderr, "age_data_create_node: erreur d'allocation.\n");
+        exit(EXIT_FAILURE);
     }
 
     node->age = age;

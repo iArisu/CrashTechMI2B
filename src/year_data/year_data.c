@@ -78,9 +78,13 @@ int main_yeardata(FILE *file) {
 }
 
 void display_severity(FILE *fmt, SeverityReport severity, int crash_count, int16_t year) {
-    fprintf(fmt, " En %d, il y a eu %d accidents et %d victimes.   \n", year, crash_count, severity.total_count);
-    fprintf(fmt, "   ↣ %6d sont indemnes.                                \n", severity.unharmed);
-    fprintf(fmt, "   ↣ %6d sont tués par l'accident.                   \n", severity.killed);
-    fprintf(fmt, "   ↣ %6d sont des bléssés grave.                    \n", severity.seriously_injured);
-    fprintf(fmt, "   ↣ %6d sont légèrement bléssés.                 \n", severity.slightly_injured);
+    if (crash_count == 0) {
+        fprintf(fmt, "Il n'y a pas eu d'accidents routiers en %d.\n", year);
+    } else {
+        fprintf(fmt, " En %d, il y a eu %d accidents et %d victimes.   \n", year, crash_count, severity.total_count);
+        fprintf(fmt, "   ↣ %6d sont indemnes.                                \n", severity.unharmed);
+        fprintf(fmt, "   ↣ %6d sont tués par l'accident.                   \n", severity.killed);
+        fprintf(fmt, "   ↣ %6d sont des bléssés grave.                    \n", severity.seriously_injured);
+        fprintf(fmt, "   ↣ %6d sont légèrement bléssés.                 \n", severity.slightly_injured);
+    }
 }

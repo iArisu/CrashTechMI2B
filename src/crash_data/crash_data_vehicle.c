@@ -7,14 +7,14 @@
 
 VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, int8_t purpose) {
     if (vehicle_id == NULL) {
-        fprintf(stderr, "Vehicle id is null\n");
+        fprintf(stderr, "add_vehicle: vehicle_id est NULL.\n");
         exit(EXIT_FAILURE);
     }
 
     VehiclesLinkedNode *vehicle_node = malloc(sizeof(VehiclesLinkedNode));
     // panic : alloc failure
     if (vehicle_node == NULL) {
-        fprintf(stderr, "ALLOCATION FAIL at : %s:%d\n", __FILE__, __LINE__);
+        fprintf(stderr, "add_vehicle: erreur d'allocation.\n");
         exit(EXIT_FAILURE);
     }
 

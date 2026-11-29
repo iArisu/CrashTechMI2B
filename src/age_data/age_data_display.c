@@ -16,8 +16,8 @@
 
 void age_data_display(AgeDataNode *list) {
     if (list == NULL) {
-        fprintf(stderr, "AGE_DATA: données non chargées.\n"); 
-        exit(110);
+        fprintf(stderr, "age_data_display: données non chargées.\n"); 
+        exit(EXIT_FAILURE);
     }
 
     Display display = display_open();
@@ -67,7 +67,7 @@ void age_data_display(AgeDataNode *list) {
         if (filter) {
             result = ask_choice(
                 &MODAL("AGE_DATA", "Suivant", "Quitter"), 
-                "Filtre par gendre", 
+                "Filtre par genre", 
                 (const char *const *) (char*[]) {
                     "Homme",
                     "Femme",
@@ -224,12 +224,6 @@ void age_data_display(AgeDataNode *list) {
         if (result.action == ACTION_EXIT) {
             break;
         }
-
-        /*AgeDataNode* age_node = age_data_find_age(list, age);
-        if (age_node == NULL) {
-            printf("aucune data pour %d\n", age);
-            exit(1000);
-        }*/
     }
 
     display_close(&display);

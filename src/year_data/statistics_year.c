@@ -1,5 +1,6 @@
 #include "statistics_year.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "year_data.h"
@@ -9,8 +10,7 @@
 int count_crashes(YearDataBucket *bucket, int16_t year) {
     int index = year - START_YEAR;
     if (index < 0 || index >= NUM_YEARS || bucket->years[index] == NULL) {
-        //printf("Il n'y a pas eu d'accidents routiers en %d.\n", year);
-        return -1;
+        return 0;
     }
 
     YearDataCrashNode *cur = bucket->years[index];
@@ -26,7 +26,6 @@ int count_crashes(YearDataBucket *bucket, int16_t year) {
         cur = cur->next;
     }
 
-    //printf("En %d, il y a eu %d accidents.\n", year, crash);
     return crash_count;
 }
 
@@ -34,7 +33,8 @@ SeverityReport get_severity_report(YearDataBucket *bucket, int16_t year) {
     int index = year - START_YEAR;
 
     if (index < 0 || index >= NUM_YEARS || bucket->years[index] == NULL) {
-        exit(2);
+        fprintf(stderr, "get_severity_report: année en dehors de la tranch [%d;%d]\n", START_YEAR, START_YEAR + NUM_YEARS - 1);
+        exit(EXIT_FAILURE);
     }
 
     SeverityReport report = {0}; // set all fields to 0

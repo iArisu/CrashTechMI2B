@@ -8,7 +8,7 @@ InjuredLinkedNode *add_injured(InjuredLinkedNode *list, int8_t user_type, int8_t
     InjuredLinkedNode *injured_node = malloc(sizeof(InjuredLinkedNode));
     // panic : alloc failure
     if (injured_node == NULL) {
-        fprintf(stderr, "ALLOCATION FAIL at : %s:%d\n", __FILE__, __LINE__);
+        fprintf(stderr, "add_injured: erreur d'allocation.\n");
         exit(EXIT_FAILURE);
     }
 

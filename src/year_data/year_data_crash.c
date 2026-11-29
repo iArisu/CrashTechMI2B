@@ -25,12 +25,14 @@ YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode 
 
 YearDataBucket *load_crashes_by_year(FILE *file) {
     if (file == NULL) {
-        exit(44);
+        fprintf(stderr, "load_crashes_by_year: file est NULL.\n");
+        exit(EXIT_FAILURE);
     }
 
     YearDataBucket *bucket = calloc(1, sizeof(YearDataBucket));
     if (bucket == NULL) {
-        exit(47);
+        fprintf(stderr, "load_crashes_by_year: erreur d'allocation.\n");
+        exit(EXIT_FAILURE);
     }
     
     CarCrashCSVRow row;
@@ -45,7 +47,8 @@ YearDataBucket *load_crashes_by_year(FILE *file) {
     }
 
     if (ferror(file) || !feof(file)) {
-        exit(48);
+        fprintf(stderr, "load_crashes_by_year: erreur lors du chargement des crashs (FILE *cassé).\n");
+        exit(EXIT_FAILURE);
     }
 
     for (int i = 0; i < NUM_YEARS; i++) {
@@ -74,11 +77,14 @@ void free_crashes_by_year(YearDataBucket *bucket) {
 
 YearDataCrashNode *create_crash_node(CarCrashCSVRow row) {
     YearDataCrashNode *new = malloc(sizeof(YearDataCrashNode));
-    if (new != NULL) {
-        new->collision_id = row.collision_id;
-        new->severity = row.severity;
-        new->next = NULL;    
+    if (new == NULL) {
+        fprintf(stderr, "create_crash_node: erreur d'allocation.\n");
+        exit(EXIT_FAILURE);
     }
+
+    new->collision_id = row.collision_id;
+    new->severity = row.severity;
+    new->next = NULL;    
 
     return new;
 }
@@ -146,11 +152,6 @@ YearDataCrashNode *merge_sort(YearDataCrashNode *head) {
 
 YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row) {
     YearDataCrashNode *new = create_crash_node(row);
-
-    if (new == NULL) {
-        exit(490);
-    }
-
     new->next = list;
     return new;
 }

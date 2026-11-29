@@ -2,7 +2,6 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 
@@ -59,7 +58,6 @@ int age_data_compute_stat(AgeDataNode *node, GenderQuery gender, uintptr_t stat_
     if (node == NULL) {
         return -1;
     }
-
 
     switch (gender) {
         case GENDER_MALE:

@@ -36,7 +36,7 @@ int main(int argc, char *argv[]) {
 
     fprintf(
         stderr, 
-        "Invalid stat mode: %s\nOnly YEAR_DATA, AGE_DATA and CRASH_DATA are valid\n", 
+        "Invalid stat mode: %s\nOnly YEAR_DATA, AGE_DATA, CRASH_DATA and PLACE_DU_MORT are valid\n", 
         stat_mode
     );
     return EXIT_FAILURE;

@@ -58,7 +58,7 @@ CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint64_t key
     if (avl == NULL) {
         CrashDataAVL *new = malloc(sizeof(CrashDataAVL));
         if (!new) {
-            fprintf(stderr, "avl_find_or_create_node: malloc failed\n");
+            fprintf(stderr, "avl_find_or_create_node: erreur d'allocation.\n");
             exit(EXIT_FAILURE);
         }
 
@@ -180,7 +180,7 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
     );
 
     if (collision == NULL) {
-        fprintf(stderr, "avl_find_or_create_node: returned NULL\n");
+        fprintf(stderr, "avl_insert: avl_find_or_create_node à retourné NULL.\n");
         exit(EXIT_FAILURE);
     }
 
@@ -198,11 +198,17 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
         ));
     }
 
+    int64_t age = row->birth_year > 0 ? (int64_t)row->year - (int64_t)row->birth_year : 0;
+    if (age < 0 || age > UINT8_MAX) {
+        fprintf(stderr, "avl_insert: dépassement de l'age.\n");
+        exit(EXIT_FAILURE);
+    }
+
     vehicle->victims = add_injured(
         vehicle->victims,
         row->user_type,
         row->gender, 
-        (uint8_t)(row->year - row->birth_year), 
+        (uint8_t)age, 
         row->location,
         row->severity
     );

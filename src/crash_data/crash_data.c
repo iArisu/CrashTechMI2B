@@ -17,6 +17,7 @@
 
 
 const char *gender_to_string(int8_t gender);
+const char *user_type_to_string(int8_t gender);
 const char *severity_to_string(int8_t severity);
 const char *purpose_to_string(int8_t purpose);
 
@@ -73,9 +74,10 @@ int main_crashdata(FILE *file) {
                     
                     InjuredLinkedNode *iter_injured = iter->victims;
                     while (iter_injured != NULL) {
-                        fprintf(fmtstream, "    ↪ Blessé %d ans (%s), sévérité: %s ↩\n", iter_injured->age, 
+                        fprintf(fmtstream, "    ↪ Blessé %d ans (%s), sévérité: %s, role: %s ↩\n", iter_injured->age, 
                             gender_to_string(iter_injured->gender),
-                            severity_to_string(iter_injured->severity)
+                            severity_to_string(iter_injured->severity),
+                            user_type_to_string(iter_injured->type)
                         );
                         iter_injured = iter_injured->next;
                     }
@@ -116,6 +118,15 @@ const char *gender_to_string(int8_t gender) {
         case 1: return "Homme";
         case 2: return "Femme";
         default: return "Autre";
+    }
+}
+
+const char *user_type_to_string(int8_t gender) {
+    switch (gender) {
+        case 1: return "Conducteur";
+        case 2: return "Passager";
+        case 3: return "Piéton";
+        default: return "Inconnu";
     }
 }
 
