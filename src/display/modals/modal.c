@@ -233,15 +233,15 @@ void handle_input(ModalContext *ctx, Chrome *chrome) {
                 bool dispatch_click = false;
                 MousePayload m = key.payload.mouse;
 
-                if (coords_in_rect(ctx->mouse, chrome->button_ok.rect)) {
+                if (m.pressed && coords_in_rect(ctx->mouse, chrome->button_ok.rect)) {
                     ctx->selected_button = BUTTON_OK;
                     dispatch_click = true;
-                } else if (ctx->allow_exit && coords_in_rect(ctx->mouse, chrome->button_exit.rect)) {
+                } else if (m.pressed && ctx->allow_exit && coords_in_rect(ctx->mouse, chrome->button_exit.rect)) {
                     ctx->selected_button = BUTTON_EXIT;
                     dispatch_click = true;
-                } else {
+                } /*else {
                     ctx->selected_button = BUTTON_NONE;
-                }
+                }*/
 
                 if (dispatch_click) {
                     if (ctx->ops.handle == NULL || !ctx->ops.handle(ctx, &(KeyEvent) { .kind = KEY_ENTER }, 0)) {
