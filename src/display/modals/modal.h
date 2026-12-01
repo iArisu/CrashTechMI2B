@@ -2,6 +2,7 @@
 
 #include "display/display.h"
 #include "display/term_event.h"
+#include "display/objects.h"
 #include <stdbool.h>
 #include <sys/ioctl.h>
 
@@ -39,12 +40,6 @@ typedef struct ModalProperties_s {
 typedef struct ModalContext_s ModalContext;
 
 
-typedef struct Rect_s {
-    int x;
-    int y;
-    int width;
-    int height;
-} Rect;
 
 typedef struct Boundaries_s {
     int start_y;
@@ -63,17 +58,15 @@ typedef struct ModalOps_s {
     void *data;
     modal_render_fn_t render;
     modal_handle_fn_t handle;
-    modal_confirm_fn_t conirm;
+    modal_confirm_fn_t confirm;
 } ModalOps;
 
 
 typedef struct ModalContext_s {
-    ModalProperties modal_props;
     struct winsize win_size;
     bool loop;
 
-    int mouse_x;
-    int mouse_y;
+    Coords mouse;
     
     ModalOps ops;
     bool allow_exit;
@@ -81,6 +74,19 @@ typedef struct ModalContext_s {
     int hovering_button;
     const char *error_message;
     double last_error;
+
+
+    const char *ok_btn_str;
+    const char *exit_btn_str;
+
+    const char *title;
+    size_t title_len;
+
+    const char *sticky_lines;
+    size_t sticky_lines_count;
+
+    size_t ok_len;
+    size_t exit_len;
 } ModalContext;
 
 

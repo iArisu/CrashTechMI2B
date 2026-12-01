@@ -26,5 +26,5 @@ typedef struct ModalResult_s {
     } payload;
 } ModalResult;
 
-Display display_open();
+Display display_open(void);
 void display_close(Display *display);

@@ -5,7 +5,7 @@
 #include <stdio.h>
 
 
-Display display_open() {
+Display display_open(void) {
     Display display;
     term_set_rawmode(&display.original);
 

@@ -33,7 +33,6 @@ bool handle_ask_string(ModalContext *ctx, KeyEvent *event, char c);
 ModalResult ask_string(
     ModalProperties modal_props,
     const char *question,
-    const char *error_message,
     bool digit_only,
     char *buffer,
     size_t buffer_size // includes null terminator
@@ -54,13 +53,14 @@ ModalResult ask_string(
         .question_len = question_len,
     };
 
-    return execute_modal(
-        modal_props, 
-        &data, 
-        error_message, 
-        &render_ask_string,
-        &handle_ask_string
-    );
+    ModalOps ops = {
+        .data = &data,
+        .render = &render_ask_string,
+        .handle = &handle_ask_string,
+        .confirm = NULL
+    };
+
+    return execute_modal(modal_props, ops);
 }
 
 
@@ -68,7 +68,7 @@ ModalResult ask_string(
 Boundaries render_ask_string(ModalContext *ctx) {
     struct winsize w = ctx->win_size;
     
-    AskStringModal *data = ctx->data;
+    AskStringModal *data = ctx->ops.data;
     size_t fmt_len = data->buffer_fill + 4; /*"> %s <"*/
     size_t error_len = ctx->error_message ? strlen(ctx->error_message) : 0;
 
@@ -101,7 +101,7 @@ Boundaries render_ask_string(ModalContext *ctx) {
 
 
 bool handle_ask_string(ModalContext *ctx, KeyEvent *event, char c) {    
-    AskStringModal *data = ctx->data;
+    AskStringModal *data = ctx->ops.data;
     switch (event->kind) {
         case KEY_CHAR: {
             if (!data->digit_only || (unsigned char)(c - '0') <= 9) {

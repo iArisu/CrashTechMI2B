@@ -42,14 +42,15 @@ ModalResult ask_choice(
         .question = question,
         .question_len = (question ? strlen(question) : 0),
     };
+
+    ModalOps ops = {
+        .data = &data,
+        .render = &render_ask_choice,
+        .handle = &handle_ask_choice,
+        .confirm = NULL
+    };
     
-    ModalResult result = execute_modal(
-        modal_props, 
-        &data, 
-        error_message, 
-        &render_ask_choice,
-        &handle_ask_choice
-    );
+    ModalResult result = execute_modal(modal_props, ops);
 
     if (result.action == ACTION_OK) {
         result.payload.ask_choice = data.choice;
@@ -61,7 +62,7 @@ ModalResult ask_choice(
 
 Boundaries render_ask_choice(ModalContext *ctx) {
     struct winsize w = ctx->win_size;
-    AskChoiceModal *data = ctx->data;
+    AskChoiceModal *data = ctx->ops.data;
     size_t error_len = ctx->error_message ? strlen(ctx->error_message) : 0;
 
     // ansi starts coords at 1
@@ -85,7 +86,7 @@ Boundaries render_ask_choice(ModalContext *ctx) {
         term_set_cursor_pos(x, y);
         printf("%s> %s%s%s <%s",
             i == data->choice ? HIGHLIGHT : RESET,
-            (ctx->mouse_y == y && ctx->mouse_x >= x && ctx->mouse_x < x + width) ? UNDERLINE : "",
+            (ctx->mouse.y == y && ctx->mouse.x >= x && ctx->mouse.x < x + width) ? UNDERLINE : "",
             data->choices[i],
             NO_UNDERLINE,
             RESET
@@ -109,7 +110,7 @@ Boundaries render_ask_choice(ModalContext *ctx) {
 bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c) {    
     (void)c;
 
-    AskChoiceModal *data = ctx->data;
+    AskChoiceModal *data = ctx->ops.data;
     switch (event->kind) {
         case KEY_UP: { // arrow up
             if (data->choice > 0) {
@@ -148,7 +149,7 @@ bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c) {
 
                 if (m.pressed && m.button == 0 && my == y) {
                     if (mx >= x && mx < x + width) {
-                        ((AskChoiceModal *)ctx->data)->choice = i;
+                        data->choice = i;
                         return true; // overriden
                     }
                 }

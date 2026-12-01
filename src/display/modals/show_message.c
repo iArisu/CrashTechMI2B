@@ -38,11 +38,14 @@ ModalResult show_message(
         .scroll_offset = 0
     };
 
-    return execute_modal(
-        modal_props, 
-        &data,
-        NULL, 
-        &render_show_message, &handle_show_message);
+    ModalOps ops = {
+        .data = &data,
+        .render = &render_show_message, 
+        .handle = &handle_show_message,
+        .confirm = NULL
+    };
+
+    return execute_modal(modal_props, ops);
 }
 
 ModalResult show_message_static(
@@ -57,16 +60,19 @@ ModalResult show_message_static(
         .scroll_offset = 0
     };
 
-    return execute_modal(
-        modal_props, 
-        &data,
-        NULL, 
-        &render_show_message, &handle_show_message);
+    ModalOps ops = {
+        .data = &data,
+        .render = &render_show_message,
+        .handle = &handle_show_message,
+        .confirm = NULL
+    };
+
+    return execute_modal(modal_props, ops);
 }
 
 Boundaries render_show_message(ModalContext *ctx) {
     struct winsize w = ctx->win_size;
-    ShowMessageModal *data = ctx->data;
+    ShowMessageModal *data = ctx->ops.data;
 
 
     bool malloced = false;
@@ -166,7 +172,7 @@ Boundaries render_show_message(ModalContext *ctx) {
 
 bool handle_show_message(ModalContext *ctx, KeyEvent *event, char c) {
     (void)c;
-    ShowMessageModal *data = ctx->data;
+    ShowMessageModal *data = ctx->ops.data;
 
     if (data->line_count <= data->max_visible_lines) {
         return false;

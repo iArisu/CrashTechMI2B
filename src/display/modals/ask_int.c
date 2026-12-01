@@ -22,7 +22,7 @@ ModalResult ask_int(
 
     while (1) {
         ModalResult result = 
-            ask_string(modal_props, question, error, true, buffer, 10);
+            ask_string(modal_props, question, true, buffer, 10);
         
         if (result.action != ACTION_OK) {
             return result;
