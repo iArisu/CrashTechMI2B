@@ -216,25 +216,19 @@ ModalResult execute_modal(
 
     Chrome chrome;
     bool first_rendered = false;
+    size_t last_frame = 0;
     while (ctx.loop) {
-        struct winsize prev = ctx.win_size;
         ioctl(STDOUT_FILENO, TIOCGWINSZ, &ctx.win_size);
-
-        bool has_changed = false;
     
+        size_t now = get_time_millis();
         if (ctx.error_message != NULL) {
             // show errors during 1.5s
-            if (get_time_millis() - ctx.last_error > 1500) {
+            if (now - ctx.last_error > 1500) {
                 ctx.error_message = NULL;
-                has_changed = true;
             }
         }
 
-        if (!has_changed) {
-            has_changed = win_size_equal(prev, ctx.win_size);
-        }
-
-        if (!first_rendered || has_changed) {
+        if (!first_rendered || (last_frame - now) > 50) { // 20fps
             term_clear_screen();
 
             Boundaries bounds;
@@ -264,6 +258,7 @@ ModalResult execute_modal(
 
             fflush(stdout);
             first_rendered = true;
+            last_frame = now;
         }
 
         handle_input(&ctx, &chrome);
