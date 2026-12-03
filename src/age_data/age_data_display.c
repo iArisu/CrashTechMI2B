@@ -122,7 +122,8 @@ void age_data_display(AgeDataNode *list) {
             &(GraphSettings) {
                 list, gender, age_data_count_fn
             },
-            &age_graph_render
+            &age_graph_render,
+            true
         );
 
         if (result.action == ACTION_EXIT) {

@@ -162,12 +162,6 @@ void chrome_draw_sticky_lines(ModalContext *ctx, Chrome *chrome) {
     }
 }
 
-bool win_size_equal(struct winsize a, struct winsize b) {
-    return (a.ws_col == b.ws_col) &&
-            (a.ws_row == b.ws_row) && 
-            (a.ws_xpixel && b.ws_xpixel) && 
-            (a.ws_ypixel && b.ws_ypixel);
-}
 
 ModalResult execute_modal(
     ModalProperties modal_props,
@@ -187,6 +181,7 @@ ModalResult execute_modal(
 
     ModalContext ctx = {
         .win_size = { 0 },
+        .prev_size = { 0 },
         .loop = true,
 
         .ops = ops,
@@ -229,7 +224,11 @@ ModalResult execute_modal(
         }
 
         if (!first_rendered || (last_frame - now) > 50) { // 20fps
-            term_clear_screen();
+            if (!win_size_equal(ctx.win_size, ctx.prev_size)) {
+                term_clear_screen();
+            }
+
+            ctx.prev_size = ctx.win_size;
 
             Boundaries bounds;
             if (ops.render != NULL) {

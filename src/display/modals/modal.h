@@ -67,6 +67,7 @@ typedef struct ModalOps_s {
 
 typedef struct ModalContext_s {
     struct winsize win_size;
+    struct winsize prev_size;
     bool loop;
 
     Coords mouse;

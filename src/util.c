@@ -72,3 +72,10 @@ size_t visible_line_len(const char *str) {
 
     return visible_len;
 }
+
+bool win_size_equal(struct winsize a, struct winsize b) {
+    return (a.ws_col == b.ws_col) &&
+            (a.ws_row == b.ws_row) && 
+            (a.ws_xpixel == b.ws_xpixel) && 
+            (a.ws_ypixel == b.ws_ypixel);
+}

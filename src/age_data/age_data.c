@@ -11,6 +11,12 @@
 #include "age_data_display.h"
 
 
+// TO THINK ABOUT
+// 1. PAR GENRE / TYPE
+// Filtre : [GENRE]: CONDUCTEUR PASSAGER ....
+//          [TYPE] : H/F/A
+
+
 // private definitions
 
 int16_t user_age(CarCrashCSVRow row);
