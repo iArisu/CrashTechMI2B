@@ -7,8 +7,7 @@
 
 ModalResult ask_int(
     ModalProperties modal_props,
-    const char *question, 
-    const char *error_message,
+    const char *pretty_error,
     int64_t min,
     int64_t max
 );

@@ -33,14 +33,12 @@ void age_data_display(AgeDataNode *list) {
     ModalResult result;
     while (1) {
         result = ask_choice(
-            MODAL("AGE_DATA", "Suivant", "Quitter"), 
-            "Comment souhaitez-vous consulter les statistiques selon l'âge ?", 
+            MODAL("AGE_DATA", "Comment souhaitez-vous consulter les statistiques selon l'âge ?", "Suivant", "Quitter"), 
             (char*[]) {
                 "Par types de personnes",
                 "      Par genres      ",
             },
             2,
-            NULL,
             0
         );
 
@@ -53,14 +51,12 @@ void age_data_display(AgeDataNode *list) {
 
 
         result = ask_choice(
-            MODAL("AGE_DATA", "Suivant", "Quitter"), 
-            "Souhaitez-vous appliquer des filtres ?", 
+            MODAL("AGE_DATA", "Souhaitez-vous appliquer des filtres ?", "Suivant", "Quitter"),  
             (char*[]) {
                 "Oui",
                 "Non",
             },
             2,
-            NULL,
             0
         );
 
@@ -74,8 +70,7 @@ void age_data_display(AgeDataNode *list) {
 
         if (filter) {
             result = ask_choice(
-                MODAL("AGE_DATA", "Suivant", "Quitter"), 
-                "Filtre par genre", 
+                MODAL("AGE_DATA", "Filtre par genre", "Suivant", "Quitter"), 
                 (char*[]) {
                     "Homme",
                     "Femme",
@@ -83,7 +78,6 @@ void age_data_display(AgeDataNode *list) {
                     "Tous"
                 },
                 4,
-                NULL,
                 3
             );
 
@@ -98,8 +92,7 @@ void age_data_display(AgeDataNode *list) {
 
 
             result = ask_choice(
-                MODAL("AGE_DATA", "Suivant", "Quitter"), 
-                "Filtre par position", 
+                MODAL("AGE_DATA", "Filtre par position", "Suivant", "Quitter"), 
                 (char*[]) {
                     "Conducteur",
                     "Passager",
@@ -107,7 +100,6 @@ void age_data_display(AgeDataNode *list) {
                     "Tous"
                 },
                 4,
-                NULL,
                 3
             );
 
@@ -140,7 +132,8 @@ void age_data_display(AgeDataNode *list) {
 
         result = show_message(
             MODAL_STICKY(
-                "AGE_DATA", 
+                "AGE_DATA",
+                NULL,
                 "Retour", 
                 "Quitter", 
                 COLOR_MALE " Hommes " RESET "   " COLOR_FEMALE " Femmes " RESET "   "  COLOR_OTHER " Autre " RESET "\n\n"

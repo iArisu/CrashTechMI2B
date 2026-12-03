@@ -29,8 +29,7 @@ int main_yeardata(FILE *file) {
     int loop = 1;
     while (loop) {
         ModalResult result = ask_int(
-            MODAL("Année","ok", "quitter"),
-            "Pour quelle année souhaitez-vous regarder les statistiques ?", 
+            MODAL("Année", "Pour quelle année souhaitez-vous regarder les statistiques ?", "ok", "quitter"),
             "Année invalide, elle doit être comprise entre 2005 et 2024",
             2005,
             2024
@@ -60,7 +59,7 @@ int main_yeardata(FILE *file) {
         }
 
         result = show_message_static(
-            MODAL("YEAR_DATA", "Retour", "Quitter"), 
+            MODAL("YEAR_DATA", NULL, "Retour", "Quitter"), 
             buf
         );
 

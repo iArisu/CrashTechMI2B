@@ -29,18 +29,14 @@ bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c);
 
 ModalResult ask_choice(
     ModalProperties modal_props,
-    const char *question,
     char *choices[],
     size_t choices_len,
-    const char *error_message,
     size_t start_choice
 ) {
     AskChoiceModal data = {
         .choice = (start_choice < choices_len ? start_choice : 0),
         .choices_len = choices_len,
         .choices = choices,
-        .question = question,
-        .question_len = (question ? strlen(question) : 0),
     };
 
     ModalOps ops = {
@@ -63,7 +59,6 @@ ModalResult ask_choice(
 Boundaries render_ask_choice(ModalContext *ctx) {
     struct winsize w = ctx->win_size;
     AskChoiceModal *data = ctx->ops.data;
-    size_t error_len = ctx->error_message ? strlen(ctx->error_message) : 0;
 
     // ansi starts coords at 1
     // we center the field
@@ -71,12 +66,6 @@ Boundaries render_ask_choice(ModalContext *ctx) {
     int field_y = ((w.ws_row - (int)data->choices_len) / 2) + 1;
 
     int end_y = field_y + (int)data->choices_len;
-
-    int error_x = ((w.ws_col - (int)(error_len + 2/*" %s "*/)) / 2) + 1;
-    int error_y = end_y+1;
-
-    int question_x = ((w.ws_col - (int)(data->question_len + 2/*" %s "*/)) / 2) + 1;
-    int question_y = end_y+3;
 
     for (size_t i = 0; i < data->choices_len; i++) {
         int width = (int)strlen(data->choices[i]) + 4;
@@ -93,17 +82,7 @@ Boundaries render_ask_choice(ModalContext *ctx) {
         );
     }
 
-    if (ctx->error_message) {
-        term_set_cursor_pos(error_x, error_y);
-        printf(BOLD_RED " %s " RESET, ctx->error_message);
-    }
-
-    if (data->question) {
-        term_set_cursor_pos(question_x, question_y);
-        printf(HIGHLIGHT " %s " RESET, data->question);
-    }
-
-    return (Boundaries) { field_y, question_y };
+    return (Boundaries) { field_y, end_y };
 }
 
 

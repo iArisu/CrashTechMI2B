@@ -7,6 +7,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 
@@ -19,6 +20,9 @@ typedef struct ChromeButton_s {
 
 typedef struct Chrome_s {
     Rect title;
+
+    Rect error;
+    Rect question;
     ChromeButton button_ok, button_exit;
     int sticky_lines_y;
 } Chrome;
@@ -33,6 +37,13 @@ Chrome calculate_chrome(ModalContext *ctx, Boundaries bounds) {
     int button_ok_width = (int)ctx->ok_len + 2 /* padding */;
     int button_exit_width = ctx->allow_exit ? (int)ctx->exit_len + 2 /* padding */ : 0;
 
+    // TODO: cache?
+    size_t error_len = ctx->error_message ? visible_line_len(ctx->error_message) : 0;
+    int error_x = ((ctx->win_size.ws_col - (int)(error_len)) / 2) + 1;
+    int error_y = bounds.end_y + 1;
+
+    int question_x = ((ctx->win_size.ws_col - (int)(ctx->question_len)) / 2) + 1;
+    int question_y = ctx->question_str == NULL ? bounds.end_y : bounds.end_y + 2;
 
     // Sizes
     int buttons_width = button_ok_width + button_exit_width + (ctx->allow_exit ? 2 : 0); /* separator */
@@ -40,13 +51,26 @@ Chrome calculate_chrome(ModalContext *ctx, Boundaries bounds) {
     // ansi starts coords at 1
     // we center the field
     int buttons_x = ((ctx->win_size.ws_col - (int)(buttons_width)) / 2) + 1;
-    int buttons_y = bounds.end_y+2;
+    int buttons_y = question_y + 2;
 
     Chrome chrome = {
         .title = (Rect) {
             .x = ((ctx->win_size.ws_col - (int)(ctx->title_len + 2/*" %s "*/)) / 2) + 1,
             .y = bounds.start_y-2,
             .width = (int)ctx->title_len + 2/*" %s "*/,
+            .height = 1
+        },
+
+        .error = (Rect) {
+            .x = error_x,
+            .y = error_y,
+            .width = error_len,
+            .height = 1
+        },
+        .question = (Rect) {
+            .x = question_x,
+            .y = question_y,
+            .width = ctx->question_len,
             .height = 1
         },
 
@@ -96,6 +120,21 @@ void chrome_draw_title(ModalContext *ctx, Chrome *chrome) {
     }
 }
 
+void chrome_draw_question(ModalContext *ctx, Chrome *chrome) {
+    if (ctx->question_str != NULL) {
+        term_set_cursor_pos(chrome->question.x, chrome->question.y);
+        printf(HIGHLIGHT " %s " RESET, ctx->question_str);
+    }
+}
+
+void chrome_draw_error(ModalContext *ctx, Chrome *chrome) {
+    if (ctx->error_message != NULL) {
+        term_set_cursor_pos(chrome->error.x, chrome->error.y);
+        printf(BOLD_RED " %s " RESET, ctx->error_message);
+    }
+}
+
+
 void chrome_draw_buttons(ModalContext *ctx, Chrome *chrome) {
     chrome_draw_button(ctx, &chrome->button_ok);
 
@@ -123,16 +162,25 @@ void chrome_draw_sticky_lines(ModalContext *ctx, Chrome *chrome) {
     }
 }
 
+bool win_size_equal(struct winsize a, struct winsize b) {
+    return (a.ws_col == b.ws_col) &&
+            (a.ws_row == b.ws_row) && 
+            (a.ws_xpixel && b.ws_xpixel) && 
+            (a.ws_ypixel && b.ws_ypixel);
+}
+
 ModalResult execute_modal(
     ModalProperties modal_props,
     ModalOps ops
 ) {
+    const char *question = modal_props.question;
     const char *ok_btn_str  = modal_props.ok_btn ? modal_props.ok_btn : "OK";
     const char *exit_btn_str = modal_props.exit_btn ? modal_props.exit_btn : "";
 
     size_t title_len = modal_props.title ? strlen(modal_props.title) : 0;
     size_t sticky_lines = modal_props.sticky ? count_lines(modal_props.sticky) : 0;
 
+    size_t question_len = question == NULL ? 0 : strlen(question);
     size_t ok_len = strlen(ok_btn_str);
     size_t exit_len = strlen(exit_btn_str);
 
@@ -151,6 +199,7 @@ ModalResult execute_modal(
         .last_error = 0,
         
 
+        .question_str = question,
         .ok_btn_str  = ok_btn_str,
         .exit_btn_str = exit_btn_str,
 
@@ -160,46 +209,62 @@ ModalResult execute_modal(
         .sticky_lines = modal_props.sticky,
         .sticky_lines_count = sticky_lines,
 
+        .question_len = question_len,
         .ok_len = ok_len,
         .exit_len = exit_len,
     };
 
+    Chrome chrome;
+    bool first_rendered = false;
     while (ctx.loop) {
+        struct winsize prev = ctx.win_size;
         ioctl(STDOUT_FILENO, TIOCGWINSZ, &ctx.win_size);
 
+        bool has_changed = false;
+    
         if (ctx.error_message != NULL) {
             // show errors during 1.5s
             if (get_time_millis() - ctx.last_error > 1500) {
                 ctx.error_message = NULL;
+                has_changed = true;
             }
         }
 
-        term_clear_screen();
-
-        Boundaries bounds;
-        if (ops.render != NULL) {
-            bounds = ops.render(&ctx);
-        } else {
-            int center_y = (ctx.win_size.ws_row) / 2 + 1;
-            bounds.start_y = center_y - 1;
-            bounds.end_y = center_y + 1;
+        if (!has_changed) {
+            has_changed = win_size_equal(prev, ctx.win_size);
         }
 
-        Chrome chrome = calculate_chrome(&ctx, bounds);
+        if (!first_rendered || has_changed) {
+            term_clear_screen();
 
-        if (coords_in_rect(ctx.mouse, chrome.button_ok.rect)) {
-            ctx.hovering_button = BUTTON_OK;
-        } else if (coords_in_rect(ctx.mouse, chrome.button_exit.rect)) {
-            ctx.hovering_button = BUTTON_EXIT;
-        } else {
-            ctx.hovering_button = BUTTON_NONE;
+            Boundaries bounds;
+            if (ops.render != NULL) {
+                bounds = ops.render(&ctx);
+            } else {
+                int center_y = (ctx.win_size.ws_row) / 2 + 1;
+                bounds.start_y = center_y - 1;
+                bounds.end_y = center_y + 1;
+            }
+
+            chrome = calculate_chrome(&ctx, bounds);
+
+            if (coords_in_rect(ctx.mouse, chrome.button_ok.rect)) {
+                ctx.hovering_button = BUTTON_OK;
+            } else if (coords_in_rect(ctx.mouse, chrome.button_exit.rect)) {
+                ctx.hovering_button = BUTTON_EXIT;
+            } else {
+                ctx.hovering_button = BUTTON_NONE;
+            }
+
+            chrome_draw_title(&ctx, &chrome);
+            chrome_draw_error(&ctx, &chrome);
+            chrome_draw_question(&ctx, &chrome);
+            chrome_draw_buttons(&ctx, &chrome);
+            chrome_draw_sticky_lines(&ctx, &chrome);
+
+            fflush(stdout);
+            first_rendered = true;
         }
-
-        chrome_draw_title(&ctx, &chrome);
-        chrome_draw_buttons(&ctx, &chrome);
-        chrome_draw_sticky_lines(&ctx, &chrome);
-
-        fflush(stdout);
 
         handle_input(&ctx, &chrome);
     }
@@ -269,9 +334,18 @@ void handle_input(ModalContext *ctx, Chrome *chrome) {
                 }
 
                 if (ctx->selected_button == BUTTON_OK) {
-                    if (ctx->ops.confirm == NULL || !ctx->ops.confirm(ctx)) {
-                        // confirm returns true to cancel and show an error
-                        ctx->loop = true;
+                    if (ctx->ops.confirm == NULL) {
+                        ctx->loop = false;
+                    } else {
+                        const char *err = ctx->ops.confirm(ctx);
+                        if (err != NULL) {
+                            // confirm returns error char* to cancel and show an error,
+                            // NULL to let pass
+                            ctx->error_message = err;
+                            ctx->last_error = get_time_millis();
+                        } else {
+                            ctx->loop = false;
+                        }
                     }
                 }
                 

@@ -90,7 +90,7 @@ int main_crashdata(FILE *file) {
         }
 
         ModalResult result = show_message_static(
-            MODAL("CRASH_DATA", "Retour", "Quitter"), 
+            MODAL("CRASH_DATA", NULL, "Retour", "Quitter"), 
             buf
         );
 
@@ -155,8 +155,7 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     ModalResult result;
 
     result = ask_int(
-        MODAL("CRASH_DATA", "Suivant", "Quitter"),
-        "Année de l'accident ?",
+        MODAL("CRASH_DATA", "Année de l'accident ?", "Suivant", "Quitter"),
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
         2024
@@ -169,8 +168,7 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     *year_out = (int16_t)result.payload.ask_int;
 
     result = ask_int(
-        MODAL("CRASH_DATA", "Suivant", "Quitter"),
-        "Identifiant de la collision ?",
+        MODAL("CRASH_DATA", "Identifiant de la collision ?", "Suivant", "Quitter"),
         "Identifiant invalide, il doit être compris entre 0 et 4294967295",
         0,
         UINT32_MAX

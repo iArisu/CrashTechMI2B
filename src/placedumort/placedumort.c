@@ -74,7 +74,7 @@ int main_placedumort(FILE *file) {
         }
 
         ModalResult result = show_message_static(
-            MODAL("PLACE_DU_MORT", "Retour", "Quitter"), 
+            MODAL("PLACE_DU_MORT", NULL, "Retour", "Quitter"), 
             buf
         );
 
@@ -183,14 +183,12 @@ ModalActionResult ask_user_mode_and_year(
 
     ModalResult result;
     result = ask_choice(
-        MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
-        "Type de pourcentage ?",
+        MODAL("PLACE_DU_MORT", "Type de pourcentage ?", "Suivant", "Quitter"),
         (char *[]) {
             "      Global     ",
             " Choisir l'année "
         },
         2,
-        NULL,
         (size_t)*mode_out
     );
 
@@ -205,8 +203,7 @@ ModalActionResult ask_user_mode_and_year(
     }
 
     result = ask_int(
-        MODAL("PLACE_DU_MORT", "Suivant", "Quitter"),
-        "Année à étudier ?",
+        MODAL("PLACE_DU_MORT", "Année à étudier ?", "Suivant", "Quitter"),
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
         2024
