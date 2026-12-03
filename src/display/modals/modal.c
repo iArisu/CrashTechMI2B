@@ -16,6 +16,7 @@ typedef struct ChromeButton_s {
     const char *label;
 } ChromeButton;
 
+
 typedef struct Chrome_s {
     Rect title;
     ChromeButton button_ok, button_exit;
@@ -263,8 +264,15 @@ void handle_input(ModalContext *ctx, Chrome *chrome) {
             }
 
             case KEY_ENTER: {
-                if ((ctx->allow_exit && ctx->selected_button == BUTTON_EXIT) || ctx->selected_button == BUTTON_OK) {
+                if (ctx->allow_exit && ctx->selected_button == BUTTON_EXIT) {
                     ctx->loop = false;
+                }
+
+                if (ctx->selected_button == BUTTON_OK) {
+                    if (ctx->ops.confirm == NULL || !ctx->ops.confirm(ctx)) {
+                        // confirm returns true to cancel and show an error
+                        ctx->loop = true;
+                    }
                 }
                 
                 break;
