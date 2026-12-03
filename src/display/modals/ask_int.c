@@ -35,13 +35,13 @@ typedef struct AskChoiceModal_s {
 } AskStringModal;
 
 
-Boundaries render_ask_int(ModalContext *ctx);
+Boundaries render_ask_int(ModalContext *ctx, void *instance);
 
 /** Return true to override default behaviour. */
-bool handle_ask_int(ModalContext *ctx, KeyEvent *event, char c);
+bool handle_ask_int(ModalContext *ctx, void *instance, KeyEvent *event, char c);
 
 /** Return true to cancel and show an error. */
-const char *confirm_ask_int(ModalContext *ctx);
+bool confirm_ask_int(ModalContext *ctx, void *instance);
 
 
 ModalResult ask_int(
@@ -60,27 +60,28 @@ ModalResult ask_int(
     };
 
     ModalOps ops = {
-        .data = &data,
         .render = &render_ask_int,
         .handle = &handle_ask_int,
-        .confirm = &confirm_ask_int
+        .confirm = &confirm_ask_int,
+        .should_render = NULL
     };
 
-    ModalResult result = execute_modal(modal_props, ops);
+    ModalResult result = execute_modal(modal_props, ops, &data);
     result.payload.ask_int = data.value;
     return result;
 }
 
 
 
-Boundaries render_ask_int(ModalContext *ctx) {
-    struct winsize w = ctx->win_size;
+Boundaries render_ask_int(ModalContext *ctx, void *instance) {
+    AskStringModal *data = instance;
     
-    AskStringModal *data = ctx->ops.data;
     size_t fmt_len = data->buffer_fill + 4; /*"> %s <"*/
+
 
     // ansi starts coords at 1
     // we center the field
+    struct winsize w = ctx->win_size;
     int field_x = ((w.ws_col - (int)fmt_len) / 2) + 1;
     int field_y = (w.ws_row / 2) + 1;
 
@@ -91,14 +92,14 @@ Boundaries render_ask_int(ModalContext *ctx) {
 }
 
 
-bool handle_ask_int(ModalContext *ctx, KeyEvent *event, char c) {    
-    AskStringModal *data = ctx->ops.data;
+bool handle_ask_int(ModalContext *ctx, void *instance, KeyEvent *event, char c) {    
+    AskStringModal *data = instance;
+    
     switch (event->kind) {
         case KEY_CHAR: {
             if ((data->buffer_fill == 0 && c == '-') || (unsigned char)(c - '0') <= 9) {
                 if (data->buffer_fill == BUFFER_SIZE) {
-                    ctx->error_message = "Nombre trop grand !";
-                    ctx->last_error = get_time_millis();
+                    modal_set_error(ctx, "Nombre trop grand !");
                 } else {
                     data->buffer[data->buffer_fill++] = c;
                     data->buffer[data->buffer_fill] = '\0';
@@ -122,17 +123,23 @@ bool handle_ask_int(ModalContext *ctx, KeyEvent *event, char c) {
 }
 
 
-const char *confirm_ask_int(ModalContext *ctx) {
-    AskStringModal *data = (AskStringModal *)ctx->ops.data;
+bool confirm_ask_int(ModalContext *ctx, void *instance) {
+    AskStringModal *data = instance;
 
     if (data->buffer_fill == 0 || (data->buffer_fill == 1 && data->buffer[0] == '-')) {
-        return "Vous n'avez rien écrit.";
+        modal_set_error(ctx, "Vous n'avez rien écrit.");
+        return false;
     }
 
     if (!parse_int64(data->buffer, &data->value) || data->value < data->min || data->value > data->max) {
-        return ctx->error_message != NULL ? 
-            ctx->error_message : "Dépassement, entier trop grand / trop petit!";
+        modal_set_error(
+            ctx,
+            data->pretty_error != NULL 
+                ? data->pretty_error 
+                : "Dépassement, entier trop grand / trop petit!"
+        );
+        return false;
     }
 
-    return NULL;
+    return true;
 }

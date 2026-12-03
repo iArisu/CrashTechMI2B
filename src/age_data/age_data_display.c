@@ -206,14 +206,13 @@ void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
         int left_pad  = pad_len / 2;
         int right_pad = pad_len - left_pad;
 
-        // right-align the bar against a fixed column
         fprintf(fmtstream, "%*s", left_pad, "");
 
         if (len_m > 0) fprintf(fmtstream, COLOR_MALE   "%*s" RESET, len_m, "");
         if (len_o > 0) fprintf(fmtstream, COLOR_OTHER  "%*s" RESET, len_o, "");
         if (len_f > 0) fprintf(fmtstream, COLOR_FEMALE "%*s" RESET, len_f, "");
 
-        fprintf(fmtstream, "%*s", right_pad, "");
+        //fprintf(fmtstream, "%*s", right_pad, "");
         fprintf(fmtstream, RESET "\n");
 
         iter = iter->next;

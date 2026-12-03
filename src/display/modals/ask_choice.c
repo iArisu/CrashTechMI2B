@@ -19,12 +19,12 @@ typedef struct AskChoiceModal_s {
 } AskChoiceModal;
 
 
-Boundaries render_ask_choice(ModalContext *ctx);
+Boundaries render_ask_choice(ModalContext *ctx, void *instance);
 
 /**
  * Return true to override default behaviour.
  */
-bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c);
+bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char c);
 
 
 ModalResult ask_choice(
@@ -40,13 +40,13 @@ ModalResult ask_choice(
     };
 
     ModalOps ops = {
-        .data = &data,
+        .should_render = NULL,
         .render = &render_ask_choice,
         .handle = &handle_ask_choice,
-        .confirm = NULL
+        .confirm = NULL,
     };
     
-    ModalResult result = execute_modal(modal_props, ops);
+    ModalResult result = execute_modal(modal_props, ops, &data);
 
     if (result.action == ACTION_OK) {
         result.payload.ask_choice = data.choice;
@@ -56,9 +56,10 @@ ModalResult ask_choice(
 }
 
 
-Boundaries render_ask_choice(ModalContext *ctx) {
+Boundaries render_ask_choice(ModalContext *ctx, void *instance) {
+    AskChoiceModal *data = instance;
+
     struct winsize w = ctx->win_size;
-    AskChoiceModal *data = ctx->ops.data;
 
     // ansi starts coords at 1
     // we center the field
@@ -86,17 +87,16 @@ Boundaries render_ask_choice(ModalContext *ctx) {
 }
 
 
-bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c) {    
+bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char c) {    
     (void)c;
+    AskChoiceModal *data = instance;
 
-    AskChoiceModal *data = ctx->ops.data;
     switch (event->kind) {
         case KEY_UP: { // arrow up
             if (data->choice > 0) {
                 data->choice--;
             } else {
-                ctx->error_message = "Vous êtes au bout.";
-                ctx->last_error = get_time_millis();
+                modal_set_error(ctx, "Vous êtes au bout.");
             }
             return true; // override
         }
@@ -105,8 +105,7 @@ bool handle_ask_choice(ModalContext *ctx, KeyEvent *event, char c) {
             if (data->choice < data->choices_len - 1) {
                 data->choice++;
             } else {
-                ctx->error_message = "Vous êtes au bout.";
-                ctx->last_error = get_time_millis();
+                modal_set_error(ctx, "Vous êtes au bout.");
             }
             return true; // override
         }
