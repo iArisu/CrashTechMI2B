@@ -24,7 +24,6 @@
 #define COLOR_PASSENGER  "\033[48;5;75m"   // Deep Blue BG
 #define COLOR_PEDESTRIAN "\033[48;5;149m"   // Gree BG
 
-
 typedef enum StatisticsMode_e {
     BY_USER_TYPE,
     BY_USER_GENDER
@@ -151,6 +150,12 @@ void age_data_display(AgeDataNode *list) {
     }
 }
 
+typedef struct BarElement_s {
+    const char *color;
+    GenderQuery gender;
+    UserPositionQuery position;
+} BarElement;
+
 void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) {
     GraphSettings *graph = (GraphSettings *)settings;
     
@@ -162,48 +167,57 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) 
     int max_count = INT32_MIN;
     int bar_size = win_size.ws_col > 60 ? win_size.ws_col - 50 : 10;
 
-    if (mode == BY_USER_TYPE) {
-        // find max
-        AgeDataNode *iter = list;
-        while (iter != NULL) {
-            int count = age_data_compute_stat(iter, gender, POS_ALL);
-                        
-            if (count > max_count) {
-                max_count = count;
-            }
 
-            iter = iter->next;
+    // find max
+    AgeDataNode *iter = list;
+    while (iter != NULL) {
+        int count = mode == BY_USER_TYPE
+            ? age_data_compute_stat(iter, gender, POS_ALL)
+            : age_data_compute_stat(iter, GENDER_ALL, position);
+                    
+        if (count > max_count) {
+            max_count = count;
         }
 
-        // print
-        iter = list;
-        while (iter != NULL) {
-            int sum_count = age_data_compute_stat(iter, gender, POS_ALL);
+        iter = iter->next;
+    }
 
-            int count_driver   = age_data_compute_stat(iter, gender, POS_DRIVER);
-            int count_passenger = age_data_compute_stat(iter, gender, POS_PASSENGER);
-            int count_pedestrian  = age_data_compute_stat(iter, gender, POS_PEDESTRIAN);
+    int sum_count;
 
-            float bar_ratio_drv = (max_count > 0) ? ((float)count_driver     / (float)max_count) : 0.0f;
-            float bar_ratio_pas = (max_count > 0) ? ((float)count_passenger  / (float)max_count) : 0.0f;
-            float bar_ratio_ped = (max_count > 0) ? ((float)count_pedestrian / (float)max_count) : 0.0f;
+    // print
+    iter = list;
+    while (iter != NULL) {
+        if (mode == BY_USER_TYPE) {
+            BarElement elements[3] = {
+                { .color = COLOR_DRIVER,     .position = POS_DRIVER,     .gender = gender       },
+                { .color = COLOR_PASSENGER,  .position = POS_PASSENGER,  .gender = gender       },
+                { .color = COLOR_PEDESTRIAN, .position = POS_PEDESTRIAN, .gender = gender       },
+            };
 
-            float ratio_drv = (sum_count > 0) ? ((float)count_driver     / (float)sum_count) : 0.0f;
-            float ratio_pas = (sum_count > 0) ? ((float)count_passenger  / (float)sum_count) : 0.0f;
-            float ratio_ped = (sum_count > 0) ? ((float)count_pedestrian / (float)sum_count) : 0.0f;
+            float bar_ratios[3] = { 0.0f };
 
+            int sum_count = 0;
             float sum_ratio = 0.0f;
 
             // fixed-width percentages
             if (position == POS_ALL || position == POS_DRIVER) {
+                float count = (float)age_data_compute_stat(iter, gender, POS_DRIVER);
+                bar_ratios[0] = (max_count > 0) ? (count / (float)max_count) : 0.0f;
+                float ratio_drv = (sum_count > 0) ? (count / (float)sum_count) : 0.0f;
                 sum_ratio += ratio_drv;
                 fprintf(fmtstream, COLOR_DRIVER "%6.2f%% " RESET, ratio_drv * 100.0f);
             }
             if (position == POS_ALL || position == POS_PASSENGER) {
+                float count = (float)age_data_compute_stat(iter, gender, POS_PASSENGER);
+                bar_ratios[1] = (max_count > 0) ? (count  / (float)max_count) : 0.0f;
+                float ratio_pas = (sum_count > 0) ? (count  / (float)sum_count) : 0.0f;
                 sum_ratio += ratio_pas;
                 fprintf(fmtstream, COLOR_PASSENGER "%6.2f%% " RESET, ratio_pas * 100.0f);
             }
             if (position == POS_ALL || position == POS_PEDESTRIAN) {
+                int count  = age_data_compute_stat(iter, gender, POS_PEDESTRIAN);
+                bar_ratios[2] = (max_count > 0) ? ((float)count / (float)max_count) : 0.0f;
+                float ratio_ped = (sum_count > 0) ? ((float)count / (float)sum_count) : 0.0f;
                 sum_ratio += ratio_ped;
                 fprintf(fmtstream, COLOR_PEDESTRIAN "%6.2f%% " RESET, ratio_ped * 100.0f);
             }
@@ -215,10 +229,12 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) 
                 fprintf(fmtstream, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
             }
 
+            int lenghtes[3] = {0};
+
             // compute exact segment widths so padding + segments == (int)bar_size
-            int len_drv = (position == POS_ALL || position == POS_DRIVER)     ? (int)((float)bar_size * bar_ratio_drv) : 0;
-            int len_pas = (position == POS_ALL || position == POS_PASSENGER)  ? (int)((float)bar_size * bar_ratio_pas) : 0;
-            int len_ped = (position == POS_ALL || position == POS_PEDESTRIAN) ? (int)((float)bar_size * bar_ratio_ped) : 0;
+            int len_drv = (position == POS_ALL || position == POS_DRIVER)     ? (int)((float)bar_size * bar_ratios[0]) : 0;
+            int len_pas = (position == POS_ALL || position == POS_PASSENGER)  ? (int)((float)bar_size * bar_ratios[1]) : 0;
+            int len_ped = (position == POS_ALL || position == POS_PEDESTRIAN) ? (int)((float)bar_size * bar_ratios[2]) : 0;
 
             int total_bar_len = len_drv + len_pas + len_ped;
             int pad_len = (int)bar_size - total_bar_len;
@@ -234,27 +250,13 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) 
             if (len_pas > 0) fprintf(fmtstream, COLOR_PEDESTRIAN "%*s" RESET, len_pas, "");
 
             //fprintf(fmtstream, "%*s", right_pad, "");
-            fprintf(fmtstream, RESET "\n");
-
-            iter = iter->next;
-        }
-    } else if (mode == BY_USER_GENDER) {
-        // find max
-        AgeDataNode *iter = list;
-        while (iter != NULL) {
-            int count = age_data_compute_stat(iter, GENDER_ALL, position);
-                        
-            if (count > max_count) {
-                max_count = count;
-            }
-
-            iter = iter->next;
-        }
-
-
-        // print
-        iter = list;
-        while (iter != NULL) {
+        } else if (mode == BY_USER_GENDER) {
+            BarElement elements[3] = {
+                { .color = COLOR_MALE },
+                { .color = COLOR_OTHER },
+                { .color = COLOR_FEMALE },
+            };
+            
             int sum_count = age_data_compute_stat(iter, GENDER_ALL, position);
 
             int count_male   = age_data_compute_stat(iter, GENDER_MALE, position);
@@ -312,11 +314,11 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) 
             if (len_f > 0) fprintf(fmtstream, COLOR_FEMALE "%*s" RESET, len_f, "");
 
             //fprintf(fmtstream, "%*s", right_pad, "");
-            fprintf(fmtstream, RESET "\n");
-
-            iter = iter->next;
+        } else {
+            // TODO: wut?
         }
-    } else {
-        // TODO: wut?
+
+        fprintf(fmtstream, RESET "\n");
+        iter = iter->next;
     }
 }
