@@ -13,9 +13,6 @@ typedef struct AskChoiceModal_s {
     size_t choice;
     size_t choices_len;
     char **choices;
-    
-    const char *question;
-    size_t question_len;
 } AskChoiceModal;
 
 
@@ -28,10 +25,11 @@ bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char 
 
 
 ModalResult ask_choice(
-    ModalProperties modal_props,
+    ModalProperties *props,
     char *choices[],
     size_t choices_len,
-    size_t start_choice
+    size_t start_choice,
+    size_t *out_result
 ) {
     AskChoiceModal data = {
         .choice = (start_choice < choices_len ? start_choice : 0),
@@ -40,16 +38,15 @@ ModalResult ask_choice(
     };
 
     ModalOps ops = {
-        .should_render = NULL,
+        .instance = &data,
         .render = &render_ask_choice,
         .handle = &handle_ask_choice,
-        .confirm = NULL,
     };
     
-    ModalResult result = execute_modal(modal_props, ops, &data);
+    ModalResult result = execute_modal(props, &ops);
 
-    if (result.action == ACTION_OK) {
-        result.payload.ask_choice = data.choice;
+    if (result == ACTION_OK && out_result != NULL) {
+        *out_result = data.choice;
     }
 
     return result;

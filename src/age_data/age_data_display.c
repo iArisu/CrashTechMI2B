@@ -13,6 +13,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/ioctl.h>
 
 
 typedef struct GraphSettings_s {
@@ -21,7 +22,7 @@ typedef struct GraphSettings_s {
     int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender);
 } GraphSettings;
 
-void age_graph_render(ModalContext *ctx, void *graph_settings, FILE *stream);
+void age_graph_render(struct winsize win_size, void *graph_settings, FILE *stream);
 
 void age_data_display(AgeDataNode *list) {
     if (list == NULL) {
@@ -29,29 +30,28 @@ void age_data_display(AgeDataNode *list) {
         exit(EXIT_FAILURE);
     }
 
-    ModalResult result;
     while (1) {
-        result = ask_choice(
-            MODAL("AGE_DATA", "Souhaitez-vous appliquer des filtres ?", "Suivant", "Quitter"),  
+        size_t choosed;
+        if (ask_choice(
+            &MODAL("AGE_DATA", "Souhaitez-vous appliquer des filtres ?", "Suivant", "Quitter"),  
             (char*[]) {
                 "Oui",
                 "Non",
             },
             2,
-            0
-        );
-
-        if (result.action == ACTION_EXIT) {
+            0,
+            &choosed
+        ) != ACTION_OK) {
             break;
         }
 
-        bool filter = result.payload.ask_choice == 0 ? true : false;
+        bool filter = choosed == 0 ? true : false;
         GenderQuery gender = GENDER_ALL;
         int position = -1; // ALL
 
         if (filter) {
-            result = ask_choice(
-                MODAL("AGE_DATA", "Filtre par genre", "Suivant", "Quitter"), 
+            if (ask_choice(
+                &MODAL("AGE_DATA", "Filtre par genre", "Suivant", "Quitter"), 
                 (char*[]) {
                     "Homme",
                     "Femme",
@@ -59,21 +59,20 @@ void age_data_display(AgeDataNode *list) {
                     "Tous"
                 },
                 4,
-                3
-            );
-
-            if (result.action == ACTION_EXIT) {
+                3,
+                &choosed
+            ) != ACTION_OK) {
                 break;
             }
 
-            gender = result.payload.ask_choice == 0 ? GENDER_MALE :
-                    result.payload.ask_choice == 1 ? GENDER_FEMALE :
-                    result.payload.ask_choice == 2 ? GENDER_OTHER :
+            gender = choosed == 0 ? GENDER_MALE :
+                    choosed == 1 ? GENDER_FEMALE :
+                    choosed == 2 ? GENDER_OTHER :
                     GENDER_ALL;
 
 
-            result = ask_choice(
-                MODAL("AGE_DATA", "Filtre par position", "Suivant", "Quitter"), 
+            if (ask_choice(
+                &MODAL("AGE_DATA", "Filtre par position", "Suivant", "Quitter"), 
                 (char*[]) {
                     "Conducteur",
                     "Passager",
@@ -81,14 +80,13 @@ void age_data_display(AgeDataNode *list) {
                     "Tous"
                 },
                 4,
-                3
-            );
-
-            if (result.action == ACTION_EXIT) {
+                3,
+                &choosed
+            ) != ACTION_OK) {
                 break;
             }
 
-            position = (int)result.payload.ask_choice;
+            position = (int)choosed; // identity mapping from field order to real id
         }
 
         int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender) = NULL;
@@ -111,8 +109,8 @@ void age_data_display(AgeDataNode *list) {
                 break;
         }
 
-        result = show_message(
-            MODAL_STICKY(
+        if (show_message_dynamic(
+            &MODAL_STICKY(
                 "AGE_DATA",
                 NULL,
                 "Retour", 
@@ -122,17 +120,14 @@ void age_data_display(AgeDataNode *list) {
             &(GraphSettings) {
                 list, gender, age_data_count_fn
             },
-            &age_graph_render,
-            true
-        );
-
-        if (result.action == ACTION_EXIT) {
+            &age_graph_render
+        ) != ACTION_OK) {
             break;
         }
     }
 }
 
-void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
+void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) {
     GraphSettings *graph = (GraphSettings *)settings;
     
     AgeDataNode *list = graph->list;
@@ -140,7 +135,7 @@ void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
     GenderQuery gender = graph->gender;
 
     int max_count = INT32_MIN;
-    int bar_size = ctx->win_size.ws_col > 60 ? ctx->win_size.ws_col - 50 : 10;
+    int bar_size = win_size.ws_col > 60 ? win_size.ws_col - 50 : 10;
 
     // find max
     AgeDataNode *iter = list;
@@ -204,7 +199,7 @@ void age_graph_render(ModalContext *ctx, void *settings, FILE *fmtstream) {
         if (pad_len < 0) pad_len = 0;
 
         int left_pad  = pad_len / 2;
-        int right_pad = pad_len - left_pad;
+        //int right_pad = pad_len - left_pad;
 
         fprintf(fmtstream, "%*s", left_pad, "");
 

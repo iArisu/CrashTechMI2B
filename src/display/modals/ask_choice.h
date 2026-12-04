@@ -5,8 +5,9 @@
 
 
 ModalResult ask_choice(
-    ModalProperties modal_props,
+    ModalProperties *props,
     char *choices[],
     size_t choices_len,
-    size_t start_choice
+    size_t start_choice,
+    size_t *out_result
 );

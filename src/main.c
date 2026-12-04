@@ -32,7 +32,7 @@ int main(int argc, char *argv[]) {
         return main_crashdata(file);
 
     if (strcmp(stat_mode, "PLACE_DU_MORT") == 0)
-        return main_placedumort(file);
+        return main_deadsmanplace(file);
 
     fprintf(
         stderr, 

@@ -1,8 +1,33 @@
 #include "objects.h"
 
+#include <string.h>
+#include <stdio.h>
+#include "display/term.h"
+
+
 bool coords_in_rect(Coords coords, Rect rect) {
     return coords.y >= rect.y 
         && coords.y < rect.y + rect.height
         && coords.x >= rect.x
         && coords.x < rect.x + rect.width;
+}
+
+
+Rect rect(int x, int y, int width, int height) {
+    return (Rect) { .x = x, .y = y, .width = width, .height = height };
+}
+
+VisualText vtext(const char *text) {
+    return (VisualText){ .text = text, .len = text ? (int)strlen(text) : 0 };
+}
+
+void visual_text_draw(VisualText text, Rect at, char *ansi_fmt) {
+    visual_text_draw_to(text, at, ansi_fmt, stdout);
+}
+
+void visual_text_draw_to(VisualText text, Rect at, char *ansi_fmt, FILE *fmt) {
+    if (text.text != NULL) {
+        term_set_cursor_pos(at.x, at.y);
+        fprintf(fmt, "%s %s " RESET, ansi_fmt, text.text);
+    }
 }

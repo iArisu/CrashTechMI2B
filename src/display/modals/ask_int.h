@@ -6,8 +6,9 @@
 
 
 ModalResult ask_int(
-    ModalProperties modal_props,
+    ModalProperties *props,
     const char *pretty_error,
     int64_t min,
-    int64_t max
+    int64_t max,
+    int64_t *out_result
 );

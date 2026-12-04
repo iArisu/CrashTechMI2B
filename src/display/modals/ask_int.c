@@ -1,7 +1,6 @@
 
 
 #include "ask_int.h"
-#include "display/display.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -9,10 +8,9 @@
 #include <stdlib.h>
 
 
-#include "display/format.h"
+#include "util.h"
 #include "display/modals/modal.h"
 #include "display/term.h"
-#include "util.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -45,10 +43,11 @@ bool confirm_ask_int(ModalContext *ctx, void *instance);
 
 
 ModalResult ask_int(
-    ModalProperties modal_props,
+    ModalProperties *props,
     const char *pretty_error,
     int64_t min,
-    int64_t max
+    int64_t max,
+    int64_t *out_result
 ) {
     AskStringModal data = {
         .min = min,
@@ -60,14 +59,16 @@ ModalResult ask_int(
     };
 
     ModalOps ops = {
+        .instance = &data,
         .render = &render_ask_int,
         .handle = &handle_ask_int,
-        .confirm = &confirm_ask_int,
-        .should_render = NULL
+        .confirm = &confirm_ask_int
     };
 
-    ModalResult result = execute_modal(modal_props, ops, &data);
-    result.payload.ask_int = data.value;
+    ModalResult result = execute_modal(props, &ops);
+    if (result == ACTION_OK && out_result != NULL) {
+        *out_result = data.value;
+    }
     return result;
 }
 

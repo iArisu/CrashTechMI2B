@@ -1,5 +1,5 @@
 #include "show_message.h"
-#include "display/display.h"
+
 #include "display/modals/modal.h"
 #include "display/term.h"
 #include "display/term_event.h"
@@ -17,7 +17,8 @@ typedef struct LastRender_s {
 } LastRender;
 
 typedef struct ShowMessageModal_s {
-    const char *message_static;
+    bool is_dynamic;
+
     char *message_cached;
 
     size_t line_count;
@@ -25,69 +26,67 @@ typedef struct ShowMessageModal_s {
 
     LastRender last_render;
 
+    union { // depending on is_dynamic
+        render_message_sta_fn_t render_static;
+        render_message_dyn_fn_t render_dynamic;
+    };
     void *render_message_instance;
-    render_message_fn_t render_message_fn;
-    bool pure_render;
 } ShowMessageModal;
+
+size_t count_max_visible_lines(ModalContext *ctx);
 
 bool should_render_show_message(ModalContext *ctx, void *instance);
 Boundaries render_show_message(ModalContext *ctx, void *instance);
 bool handle_show_message(ModalContext *ctx, void *instance, KeyEvent *event, char c);
 
 
-ModalResult show_message(
-    ModalProperties modal_props,
+ModalResult show_message_dynamic(
+    ModalProperties *props,
     void *instance,
-    render_message_fn_t render_message,
-    bool pure_render
+    render_message_dyn_fn_t render_message
 ) {
-    if (render_message == NULL) {
-        return show_message_static(modal_props, NULL);
-    }
-
     ShowMessageModal data = {
-        .message_static = NULL,
-        .render_message_fn = render_message,
+        .is_dynamic = true,
+        .render_dynamic = render_message,
         .render_message_instance = instance,
         .message_cached = NULL,
-        .pure_render = pure_render,
         .line_count = 0,
         .scroll_offset = 0, 
         .last_render = { { 0 } }
     };
 
     ModalOps ops = {
+        .instance = &data,
         .render = &render_show_message, 
         .handle = &handle_show_message,
-        .should_render = &should_render_show_message,
-        .confirm = NULL
+        .should_render = &should_render_show_message
     };
 
-    return execute_modal(modal_props, ops, &data);
+    return execute_modal(props, &ops);
 }
 
 ModalResult show_message_static(
-    ModalProperties modal_props,
-    char *message
+    ModalProperties *props,
+    void *instance,
+    render_message_sta_fn_t render_message
 ) {
     ShowMessageModal data = {
-        .message_static = message ? message : "(null)",
-        .render_message_fn = NULL,
-        .render_message_instance = NULL,
+        .is_dynamic = false,
+        .render_static = render_message,
+        .render_message_instance = instance,
         .message_cached = NULL,
-        .pure_render = true,
-        .line_count = count_lines(message ? message : "(null)"),
+        .line_count = 0,
         .scroll_offset = 0,
         .last_render = { { 0 } }
     };
 
     ModalOps ops = {
+        .instance = &data,
         .render = &render_show_message,
-        .handle = &handle_show_message,
-        .confirm = NULL
+        .handle = &handle_show_message
     };
 
-    ModalResult result = execute_modal(modal_props, ops, &data);
+    ModalResult result = execute_modal(props, &ops);
     if (data.message_cached != NULL) {
         free(data.message_cached);
     }
@@ -98,7 +97,7 @@ ModalResult show_message_static(
 bool should_render_show_message(ModalContext *ctx, void *instance) {
     ShowMessageModal *data = instance;
 
-    if (data->message_static == NULL && data->message_cached == NULL) {
+    if (data->message_cached == NULL) {
         return true;
     }
 
@@ -111,7 +110,10 @@ bool should_render_show_message(ModalContext *ctx, void *instance) {
     return !did_hit_cache;
 }
 
-int count_max_visible_lines(ModalContext *ctx) {
+size_t count_max_visible_lines(ModalContext *ctx) {
+    if (ctx->win_size.ws_row < 10) {
+        return 1;
+    }
     return ctx->win_size.ws_row - 10;
 }
 
@@ -119,12 +121,15 @@ Boundaries render_show_message(ModalContext *ctx, void *instance) {
     struct winsize w = ctx->win_size;
     ShowMessageModal *data = instance;
 
-    int max_visible_lines = count_max_visible_lines(ctx);
+    size_t max_visible_lines = count_max_visible_lines(ctx);
 
 
-    const char *message = data->message_static;
-    if (data->message_static == NULL) {
+    const char *message = data->message_cached;
+    if (data->is_dynamic || data->message_cached == NULL) {
+        // either message is dynamic or never rendered
+
         if (data->message_cached != NULL) {
+            // was dynamic
             free(data->message_cached);
         }
 
@@ -136,7 +141,12 @@ Boundaries render_show_message(ModalContext *ctx, void *instance) {
             exit(EXIT_FAILURE);
         }
 
-        data->render_message_fn(ctx, data->render_message_instance, fmtstream);
+        if (data->is_dynamic) {
+            data->render_dynamic(ctx->win_size, data->render_message_instance, fmtstream);
+        } else {
+            data->render_static(data->render_message_instance, fmtstream);
+        }
+        
         fflush(fmtstream);
 
         if (fclose(fmtstream) != 0) {
@@ -177,7 +187,7 @@ Boundaries render_show_message(ModalContext *ctx, void *instance) {
         off += line_len(&message[off]) + 1;
     }
 
-    bool center = data->message_static != NULL;
+    bool center = !data->is_dynamic;
     for (size_t i = 0; i < visible_lines; i++) {
         size_t len = line_len(&message[off]);
 
@@ -223,7 +233,7 @@ bool handle_show_message(ModalContext *ctx, void *instance, KeyEvent *event, cha
     (void)c;
     ShowMessageModal *data = instance;
 
-    int max_visible_lines = count_max_visible_lines(ctx);
+    size_t max_visible_lines = (size_t)count_max_visible_lines(ctx);
 
     if (data->line_count <= max_visible_lines) {
         return false;

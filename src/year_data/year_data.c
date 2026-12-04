@@ -13,8 +13,14 @@
 #include "year_data_crash.h"
 
 
+typedef struct RenderData_s {
+    SeverityReport severity;
+    int crash_count;
+    int16_t year;
+} RenderData;
 
-void display_severity(FILE *fmt, SeverityReport severity, int crash_count, int16_t year);
+void render_year_data(void *render_data, FILE *fmt);
+
 
 int main_yeardata(FILE *file) {
     YearDataBucket *bucket = load_crashes_by_year(file);
@@ -24,48 +30,35 @@ int main_yeardata(FILE *file) {
         return EXIT_FAILURE;
     }
 
-    Display display = display_open();
+    Display display;
+    display_open(&display);
 
     int loop = 1;
     while (loop) {
-        ModalResult result = ask_int(
-            MODAL("Année", "Pour quelle année souhaitez-vous regarder les statistiques ?", "ok", "quitter"),
+        int64_t year;
+
+        if (ask_int(
+            &MODAL("Année", "Pour quelle année souhaitez-vous regarder les statistiques ?", "ok", "quitter"),
             "Année invalide, elle doit être comprise entre 2005 et 2024",
             2005,
-            2024
-        );
-
-        if (result.action == ACTION_EXIT) {
+            2024,
+            &year
+        ) == ACTION_EXIT) {
             break;
         }
 
-        int16_t year = (int16_t)result.payload.ask_int;
+        int crash_count = count_crashes(bucket, (int16_t)year);
+        SeverityReport severity = get_severity_report(bucket, (int16_t)year);
 
-
-        int crash_count = count_crashes(bucket, year);
-        SeverityReport severity = get_severity_report(bucket, year);
-
-
-        // Display
-        size_t bufsize;
-        char *buf = NULL;
-        FILE *fmtstream = open_memstream(&buf, &bufsize);
-        
-        display_severity(fmtstream, severity, crash_count, year);
-        if (fclose(fmtstream) != 0) {
-            free(buf);
-            display_close(&display);
-            return EXIT_FAILURE;
-        }
-
-        result = show_message_static(
-            MODAL("YEAR_DATA", NULL, "Retour", "Quitter"), 
-            buf
-        );
-
-        free(buf);
-
-        if (result.action == ACTION_EXIT) {
+        if (show_message_static(
+            &MODAL("YEAR_DATA", NULL, "Retour", "Quitter"), 
+            &(RenderData) {
+                .severity = severity,
+                .crash_count = crash_count,
+                .year = (int16_t)year,
+            },
+            &render_year_data
+        ) == ACTION_EXIT) {
             break;
         }
     }
@@ -76,7 +69,13 @@ int main_yeardata(FILE *file) {
     return EXIT_SUCCESS;
 }
 
-void display_severity(FILE *fmt, SeverityReport severity, int crash_count, int16_t year) {
+void render_year_data(void *render_data, FILE *fmt) {
+    RenderData *data = render_data;
+    
+    SeverityReport severity = data->severity;
+    int crash_count = data->crash_count;
+    int16_t year = data->year;
+
     if (crash_count == 0) {
         fprintf(fmt, "Il n'y a pas eu d'accidents routiers en %d.\n", year);
     } else {

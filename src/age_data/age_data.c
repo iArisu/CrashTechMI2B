@@ -29,7 +29,9 @@ void append_row_to_counts(AgeDataNode* chain, CarCrashCSVRow row);
 int main_agedata(FILE *file) {
     AgeDataNode *list = age_data_load(file);
     
-    Display display = display_open();
+    Display display;
+    
+    display_open(&display);
     age_data_display(list);
     display_close(&display);
 

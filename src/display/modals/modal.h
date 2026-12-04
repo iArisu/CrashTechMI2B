@@ -32,6 +32,10 @@ typedef enum Button_e {
     BTN_EXIT = 1
 } ButtonId;
 
+typedef enum ModalResult_e {
+    ACTION_OK = 1,
+    ACTION_EXIT = 2,
+} ModalResult;
 
 
 typedef struct ModalProperties_s {
@@ -61,36 +65,28 @@ typedef bool (*modal_handle_fn_t)(ModalContext *ctx, void *instance, KeyEvent *e
 typedef bool (*modal_confirm_fn_t)(ModalContext *ctx, void *instance);
 
 typedef struct ModalOps_s {
+    void *instance;
     modal_should_render_fn_t should_render;
     modal_render_fn_t render;
     modal_handle_fn_t handle;
     modal_confirm_fn_t confirm;
 } ModalOps;
 
-typedef struct VisualText_s {
-    const char *text;
-    int len;
-} VisualText;
+
 
 typedef struct ModalContext_s {
     struct winsize win_size;
     bool loop;
 
     Coords mouse;
-    
-    void *instance;
-    
+        
     bool allow_exit;
     ButtonId selected_button;
     ButtonId hovering_button;
     double last_error;
 
-    VisualText title_text;
-    
-    VisualText question_text;
-    VisualText ok_btn_text;
-    VisualText exit_btn_text;
-    VisualText error_text;
+    VisualText title, question, error;
+    VisualText ok_btn, exit_btn;
 
     const char *sticky_lines;
     size_t sticky_lines_count;
@@ -98,9 +94,8 @@ typedef struct ModalContext_s {
 
 
 ModalResult execute_modal(
-    ModalProperties modal_props,
-    ModalOps ops,
-    void *instance
+    ModalProperties *props,
+    ModalOps *ops
 );
 
 

@@ -5,9 +5,12 @@
 #include <stdio.h>
 
 
-Display display_open(void) {
-    Display display;
-    term_set_rawmode(&display.original);
+void display_open(Display *display_out) {
+    if (display_out == NULL) {
+        return;
+    }
+
+    term_set_rawmode(&display_out->original);
 
     term_enter_alt_screen();
 
@@ -19,8 +22,6 @@ Display display_open(void) {
     term_enable_sgr_mode();
 
     fflush(stdout);
-
-    return display;
 }
 
 
