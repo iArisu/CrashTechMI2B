@@ -16,4 +16,12 @@ size_t visible_line_len(const char *str);
 
 bool win_size_equal(struct winsize a, struct winsize b);
 
+
+int8_t maxi8(int8_t a, int8_t b);
+int8_t mini8(int8_t a, int8_t b);
+
+bool fits_int8(int64_t val);
+bool fits_int16(int64_t val);
+bool fits_uint32(int64_t val);
+
 bool parse_int64(char *str, int64_t *out);

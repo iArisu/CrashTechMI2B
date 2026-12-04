@@ -8,33 +8,27 @@
 #include "age_data.h"
 
 
-// private definitions
+static int age_data_count(GenderStatistics *stats, UserPositionQuery type);
 
-int age_data_compute_stat(AgeDataNode *node, GenderQuery gender, uintptr_t stat_offset);
+int age_data_compute_stat(AgeDataNode *node, GenderQuery gender, UserPositionQuery type) {
+    if (node == NULL) {
+        return -1;
+    }
 
+    switch (gender) {
+        case GENDER_MALE:
+        case GENDER_FEMALE:
+        case GENDER_OTHER:
+            return age_data_count(&node->stats[gender], type);
 
-// public implementation
-
-// Get the total number of injured.
-int age_data_total_count(AgeDataNode *node, GenderQuery gender) {
-    return age_data_compute_stat(node, gender, offsetof(GenderStatistics, total_count));
+        case GENDER_ALL:
+            return age_data_count(&node->stats[GENDER_MALE], type) +
+                age_data_count(&node->stats[GENDER_FEMALE], type) +
+                age_data_count(&node->stats[GENDER_OTHER], type);
+        default:
+            return -1;
+    }
 }
-
-// Get the total number of drivers.
-int age_data_driver_count(AgeDataNode *node, GenderQuery gender) {
-    return age_data_compute_stat(node, gender, offsetof(GenderStatistics, driver_count));
-}
-
-// Get the total number of passengers.
-int age_data_passenger_count(AgeDataNode *node, GenderQuery gender) {
-    return age_data_compute_stat(node, gender, offsetof(GenderStatistics, passenger_count));
-}
-
-// Get the total number of pedestrians.
-int age_data_pedestrian_count(AgeDataNode *node, GenderQuery gender) {
-    return age_data_compute_stat(node, gender, offsetof(GenderStatistics, pedestrian_count));
-}
-
 
 AgeDataNode *age_data_find_age(AgeDataNode *list, int16_t age) {
     AgeDataNode *iter = list;
@@ -50,29 +44,17 @@ AgeDataNode *age_data_find_age(AgeDataNode *list, int16_t age) {
     return NULL;
 }
 
-
-
-// private implementation
-
-int age_data_compute_stat(AgeDataNode *node, GenderQuery gender, uintptr_t stat_offset) {
-    if (node == NULL) {
-        return -1;
-    }
-
-    switch (gender) {
-        case GENDER_MALE:
-            return *(int *)((uintptr_t)&node->males + stat_offset);
-
-        case GENDER_FEMALE:
-            return *(int *)((uintptr_t)&node->females + stat_offset);
-
-        case GENDER_OTHER:
-            return *(int *)((uintptr_t)&node->others + stat_offset);
-
-        case GENDER_ALL:
+static int age_data_count(GenderStatistics *stats, UserPositionQuery type) {
+    switch (type) {
+        case POS_DRIVER:
+        case POS_PASSENGER:
+        case POS_PEDESTRIAN:
+            return stats->counts[type];
+        case POS_ALL:
+            return stats->counts[POS_DRIVER] + 
+                stats->counts[POS_PASSENGER] + 
+                stats->counts[POS_PEDESTRIAN];
         default:
-            return *(int *)((uintptr_t)&node->males + stat_offset) 
-                + *(int *)((uintptr_t)&node->females + stat_offset) 
-                + *(int *)((uintptr_t)&node->others + stat_offset);
+            return -1;
     }
 }

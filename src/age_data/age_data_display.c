@@ -19,7 +19,7 @@
 typedef struct GraphSettings_s {
     AgeDataNode *list;
     GenderQuery gender;
-    int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender);
+    UserPositionQuery type;
 } GraphSettings;
 
 void age_graph_render(struct winsize win_size, void *graph_settings, FILE *stream);
@@ -47,7 +47,7 @@ void age_data_display(AgeDataNode *list) {
 
         bool filter = choosed == 0 ? true : false;
         GenderQuery gender = GENDER_ALL;
-        int position = -1; // ALL
+        UserPositionQuery position = POS_ALL;
 
         if (filter) {
             if (ask_choice(
@@ -86,27 +86,14 @@ void age_data_display(AgeDataNode *list) {
                 break;
             }
 
-            position = (int)choosed; // identity mapping from field order to real id
-        }
+            switch (choosed) {
+                case 0: position = POS_DRIVER;     break;
+                case 1: position = POS_PASSENGER;  break;
+                case 2: position = POS_PEDESTRIAN; break;
 
-        int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender) = NULL;
-        switch (position) {
-            case 0:
-                age_data_count_fn = &age_data_driver_count;
-                break;
-
-            case 1:
-                age_data_count_fn = &age_data_passenger_count;
-                break;
-
-            case 2:
-                age_data_count_fn = &age_data_pedestrian_count;
-                break;   
-
-            case 3:
-            default:
-                age_data_count_fn = &age_data_total_count;
-                break;
+                default:
+                case 3: position = POS_ALL;        break;
+            }
         }
 
         if (show_message_dynamic(
@@ -118,7 +105,7 @@ void age_data_display(AgeDataNode *list) {
                 COLOR_MALE " Hommes " RESET "   " COLOR_FEMALE " Femmes " RESET "   "  COLOR_OTHER " Autre " RESET "\n\n"
             ),
             &(GraphSettings) {
-                list, gender, age_data_count_fn
+                list, gender, position
             },
             &age_graph_render
         ) != ACTION_OK) {
@@ -131,8 +118,8 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) 
     GraphSettings *graph = (GraphSettings *)settings;
     
     AgeDataNode *list = graph->list;
-    int (*age_data_count_fn)(AgeDataNode *node, GenderQuery gender) = graph->age_data_count_fn;
     GenderQuery gender = graph->gender;
+    UserPositionQuery position = graph->type;
 
     int max_count = INT32_MIN;
     int bar_size = win_size.ws_col > 60 ? win_size.ws_col - 50 : 10;
@@ -140,9 +127,9 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) 
     // find max
     AgeDataNode *iter = list;
     while (iter != NULL) {
-        int count_male = age_data_count_fn(iter, GENDER_MALE);
-        int count_female = age_data_count_fn(iter, GENDER_FEMALE);
-        int count_other = age_data_count_fn(iter, GENDER_OTHER);
+        int count_male = age_data_compute_stat(iter, GENDER_MALE, position);
+        int count_female = age_data_compute_stat(iter, GENDER_FEMALE, position);
+        int count_other = age_data_compute_stat(iter, GENDER_OTHER, position);
         
         int count = gender == GENDER_MALE   ? count_male   : 
                     gender == GENDER_FEMALE ? count_female :
@@ -159,9 +146,9 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmtstream) 
     // print
     iter = list;
     while (iter != NULL) {
-        int count_male   = age_data_count_fn(iter, GENDER_MALE);
-        int count_female = age_data_count_fn(iter, GENDER_FEMALE);
-        int count_other  = age_data_count_fn(iter, GENDER_OTHER);
+        int count_male   = age_data_compute_stat(iter, GENDER_MALE, position);
+        int count_female = age_data_compute_stat(iter, GENDER_FEMALE, position);
+        int count_other  = age_data_compute_stat(iter, GENDER_OTHER, position);
 
         float ratio_m = (max_count > 0) ? ((float)count_male   / (float)max_count) : 0.0f;
         float ratio_f = (max_count > 0) ? ((float)count_female / (float)max_count) : 0.0f;

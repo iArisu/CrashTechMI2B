@@ -1,4 +1,5 @@
 #include "load.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <stdint.h>
@@ -11,11 +12,6 @@
  * Returns true on success, false on fail.
  */
 bool parse_line(char *line, size_t read, CarCrashCSVRow * out);
-
-bool fits_int8(int64_t val);
-bool fits_int16(int64_t val);
-bool fits_uint32(int64_t val);
-
 
 /**
  * Returns 1 on success, 0 on fail.
@@ -135,14 +131,3 @@ bool parse_line(char *line, size_t read, CarCrashCSVRow * out) {
     return true;
 }
 
-bool fits_int8(int64_t val) {
-    return INT8_MIN <= val && val <= INT8_MAX;
-}
-
-bool fits_int16(int64_t val) {
-    return INT16_MIN <= val && val <= INT16_MAX;
-}
-
-bool fits_uint32(int64_t val) {
-    return 0 <= val && val <= UINT32_MAX;
-}

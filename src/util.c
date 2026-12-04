@@ -86,6 +86,28 @@ bool win_size_equal(struct winsize a, struct winsize b) {
 }
 
 
+
+int8_t maxi8(int8_t a, int8_t b) {
+    return a > b ? a : b;
+}
+
+int8_t mini8(int8_t a, int8_t b) {
+    return a > b ? b : a;
+}
+
+bool fits_int8(int64_t val) {
+    return INT8_MIN <= val && val <= INT8_MAX;
+}
+
+bool fits_int16(int64_t val) {
+    return INT16_MIN <= val && val <= INT16_MAX;
+}
+
+bool fits_uint32(int64_t val) {
+    return 0 <= val && val <= UINT32_MAX;
+}
+
+
 bool parse_int64(char *str, int64_t *out) {
     if (out == NULL || str == NULL || *str == '\0') {
         return false;

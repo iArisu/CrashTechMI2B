@@ -1,17 +1,11 @@
 #include "crash_data_avl.h"
 #include "crash_data_vehicle.h"
+#include "util.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-
-
-
-int8_t max(int8_t a, int8_t b);
-int8_t min(int8_t a, int8_t b);
-
 
 
 
@@ -125,8 +119,8 @@ CrashDataAVL *avl_rotate_left(CrashDataAVL *a) {
     p->left = a;
 
     // equilibrium recomputation
-    a->eq += (int8_t)(- max(0, p->eq) - 1);
-    p->eq += (int8_t)(min(0, a->eq) - 1);
+    a->eq += (int8_t)(- maxi8(0, p->eq) - 1);
+    p->eq += (int8_t)(mini8(0, a->eq) - 1);
     
     return p;
 }
@@ -140,8 +134,8 @@ CrashDataAVL *avl_rotate_right(CrashDataAVL *a) {
     p->right = a;
 
     // equilibrium recomputation
-    a->eq += (int8_t)(- min(0, p->eq) + 1);
-    p->eq += (int8_t)(max(0, a->eq) + 1);
+    a->eq += (int8_t)(- mini8(0, p->eq) + 1);
+    p->eq += (int8_t)(maxi8(0, a->eq) + 1);
     
     return p;
 }
@@ -250,15 +244,4 @@ void avl_free(CrashDataAVL *avl) {
     avl_free(avl->left);
     avl_free(avl->right);
     free(avl);
-}
-
-
-
-
-int8_t max(int8_t a, int8_t b) {
-    return a > b ? a : b;
-}
-
-int8_t min(int8_t a, int8_t b) {
-    return a > b ? b : a;
 }

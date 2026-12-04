@@ -121,36 +121,35 @@ void age_data_free(AgeDataNode *list) {
 void append_row_to_counts(AgeDataNode* node, CarCrashCSVRow row) {
     if (node == NULL) {
         return;
-    } 
+    }
 
     GenderStatistics *info;
 
     switch (row.gender) {
         case 1:
-            info = &node->males;
+            info = &node->stats[GENDER_MALE];
             break;
         case 2:
-            info = &node->females;
+            info = &node->stats[GENDER_FEMALE];
             break;
 
         case 3:
         default:
-            info = &node->others;
+            info = &node->stats[GENDER_OTHER];
             break;
     }
 
-    info->total_count++;
     switch (row.user_type) {
         case 1: 
-            info->driver_count++;
+            info->counts[POS_DRIVER]++;
             break;
         case 2:
-            info->passenger_count++;
+            info->counts[POS_PASSENGER]++;
             break;
 
         case 3:
         default:
-            info->pedestrian_count++;
+            info->counts[POS_PEDESTRIAN]++;
             break;
     }
 }

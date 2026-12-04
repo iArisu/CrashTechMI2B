@@ -5,23 +5,32 @@
 #include <stdio.h>
 
 
+// sentinel
+#define GENDER_COUNT  3
 typedef enum GenderQuery_e {
-    GENDER_MALE,
-    GENDER_FEMALE,
-    GENDER_OTHER,
-    GENDER_ALL
+    GENDER_MALE = 0,
+    GENDER_FEMALE = 1,
+    GENDER_OTHER = 2,
+    GENDER_ALL,
 } GenderQuery;
 
+// sentinel
+#define TYPE_COUNT 3
+typedef enum UserPositionQuery_e {
+    POS_DRIVER = 0,
+    POS_PASSENGER = 1,
+    POS_PEDESTRIAN = 2,
+    POS_ALL,
+} UserPositionQuery;
+
 typedef struct GenderStatistics_s {
-    int total_count;
-    int driver_count;
-    int passenger_count;
-    int pedestrian_count;
+    int counts[TYPE_COUNT];
 } GenderStatistics;
 
 typedef struct AgeDataNode_s{
     int16_t age;
-    GenderStatistics males, females, others;
+
+    GenderStatistics stats[GENDER_COUNT];
 
     struct AgeDataNode_s *next;
 } AgeDataNode;
