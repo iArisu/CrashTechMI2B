@@ -1,9 +1,7 @@
 #include <assert.h>
-#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdbool.h>
 #include <string.h>
 
 #include "crash_data_avl.h"
@@ -17,12 +15,6 @@
 #include "main.h"
 
 
-const char *gender_to_string(int8_t gender);
-const char *user_type_to_string(int8_t gender);
-const char *severity_to_string(int8_t severity);
-const char *purpose_to_string(int8_t purpose);
-
-
 typedef struct RenderData_s {
     int16_t year;
     uint32_t collision_id;
@@ -30,11 +22,19 @@ typedef struct RenderData_s {
     CrashDataAVL *node;
 } RenderData;
 
-void crash_data_render(void *render_data, FILE *fmt);
-ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
+
+static const char *gender_to_string(int8_t gender);
+static const char *user_type_to_string(int8_t gender);
+static const char *severity_to_string(int8_t severity);
+static const char *purpose_to_string(int8_t purpose);
 
 
-int main_crashdata(FILE *file) {  
+
+static void crash_data_render(void *render_data, FILE *fmt);
+static ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
+
+
+int main_crash_data(FILE *file) {  
     CrashDataAVL *avl = avl_load_data(file);
 
     Display display;

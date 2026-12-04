@@ -5,13 +5,12 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <stdbool.h>
 
 
 /**
  * Returns true on success, false on fail.
  */
-bool parse_line(char *line, size_t read, CarCrashCSVRow * out);
+static bool parse_line(char *line, size_t read, CarCrashCSVRow * out);
 
 /**
  * Returns 1 on success, 0 on fail.

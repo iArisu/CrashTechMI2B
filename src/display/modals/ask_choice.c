@@ -2,11 +2,12 @@
 #include "display/modals/modal.h"
 #include "display/term.h"
 #include "display/term_event.h"
-#include "util.h"
 
 #include <stdio.h>
 #include <string.h>
 #include <sys/ioctl.h>
+
+#include "util.h"
 
 
 typedef struct AskChoiceModal_s {
@@ -16,16 +17,16 @@ typedef struct AskChoiceModal_s {
 } AskChoiceModal;
 
 
-Boundaries render_ask_choice(ModalContext *ctx, void *instance);
+static Boundaries render_ask_choice(const ModalContext *ctx, void *instance);
 
 /**
- * Return true to override default behaviour.
+ * Return true to override default behavior.
  */
-bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char c);
+static bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char c);
 
 
 ModalResult ask_choice(
-    ModalProperties *props,
+    const ModalProperties *props,
     char *choices[],
     size_t choices_len,
     size_t start_choice,
@@ -53,34 +54,35 @@ ModalResult ask_choice(
 }
 
 
-Boundaries render_ask_choice(ModalContext *ctx, void *instance) {
-    AskChoiceModal *data = instance;
+Boundaries render_ask_choice(const ModalContext *ctx, void *instance) {
+    const AskChoiceModal *data = instance;
 
-    struct winsize w = ctx->win_size;
+    const struct winsize w = ctx->win_size;
 
     // ansi starts coords at 1
     // we center the field
     //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-    int field_y = ((w.ws_row - (int)data->choices_len) / 2) + 1;
+    const int field_y = win_center_x(&w, (int)data->choices_len);
 
-    int end_y = field_y + (int)data->choices_len;
+    const int end_y = field_y + (int)data->choices_len;
 
     for (size_t i = 0; i < data->choices_len; i++) {
-        int width = (int)strlen(data->choices[i]) + 4;
-        int x = ((w.ws_col - width) / 2) + 1;
-        int y = field_y + (int)i;
+        const int width = (int)strlen(data->choices[i]) + 4;
+        const int x = win_center_x(&w, width);
+        const int y = field_y + (int)i;
+        Rect r = rect(x, y, width, 1);
 
         term_set_cursor_pos(x, y);
         printf("%s> %s%s%s <%s",
             i == data->choice ? HIGHLIGHT : RESET,
-            (ctx->mouse.y == y && ctx->mouse.x >= x && ctx->mouse.x < x + width) ? UNDERLINE : "",
+            coords_in_rect(&ctx->mouse, &r) ? UNDERLINE : "",
             data->choices[i],
             NO_UNDERLINE,
             RESET
         );
     }
 
-    return (Boundaries) { field_y, end_y };
+    return (Boundaries) { .start_y = field_y, .end_y = end_y };
 }
 
 
@@ -108,25 +110,22 @@ bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char 
         }
 
         case KEY_MOUSE: {
-            MousePayload m = event->payload.mouse;
-            int mx = m.mouse_x;
-            int my = m.mouse_y;
-            struct winsize w = ctx->win_size;
+            const MousePayload m = event->payload.mouse;
+            const struct winsize w = ctx->win_size;
             // ansi starts coords at 1
             // we center the field
             //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-            int field_y = ((w.ws_row - (int)data->choices_len) / 2) + 1;
+            const int field_y = win_center_x(&w, (int)data->choices_len);
 
             for (size_t i = 0; i < data->choices_len; i++) {
-                int width = (int)strlen(data->choices[i]) + 4;
-                int x = ((w.ws_col - width) / 2) + 1;
-                int y = field_y + (int)i;
+                const int width = (int)strlen(data->choices[i]) + 4;
+                const int x = win_center_x(&w, width);
+                const int y = field_y + (int)i;
+                Rect r = rect(x, y, width, 1);
 
-                if (m.pressed && m.button == 0 && my == y) {
-                    if (mx >= x && mx < x + width) {
-                        data->choice = i;
-                        return true; // overriden
-                    }
+                if (m.pressed && m.button == 0 && coords_in_rect(&ctx->mouse, &r)) {
+                    data->choice = i;
+                    return true; // overridden
                 }
             }
             break;

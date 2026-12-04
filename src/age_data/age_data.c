@@ -19,14 +19,14 @@
 
 // private definitions
 
-int16_t user_age(CarCrashCSVRow row);
-void append_row_to_counts(AgeDataNode* chain, CarCrashCSVRow row);
+static int16_t user_age(CarCrashCSVRow row);
+static void append_row_to_counts(AgeDataNode* node, CarCrashCSVRow row);
 
 
 
 // public implementation
 
-int main_agedata(FILE *file) {
+int main_age_data(FILE *file) {
     AgeDataNode *list = age_data_load(file);
     
     Display display;

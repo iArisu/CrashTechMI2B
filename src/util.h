@@ -15,6 +15,8 @@ size_t line_len(const char *str);
 size_t visible_line_len(const char *str);
 
 bool win_size_equal(struct winsize a, struct winsize b);
+int win_center_x(const struct winsize *ws, int width);
+int win_center_y(const struct winsize *ws, int height);
 
 
 int8_t maxi8(int8_t a, int8_t b);

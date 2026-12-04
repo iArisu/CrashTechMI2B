@@ -1,7 +1,6 @@
-#include "display/display.h"
-#include "display/modals/modal.h"
+#pragma once
 
-#include <stdint.h>
+#include "display/modals/modal.h"
 #include <stdint.h>
 
 

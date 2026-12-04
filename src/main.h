@@ -1,7 +1,8 @@
+#pragma once
 
 #include <stdio.h>
 
-int main_yeardata(FILE *file);
-int main_agedata(FILE *file);
-int main_crashdata(FILE *file);
-int main_deadsmanplace(FILE *file);
+int main_year_data(FILE *file);
+int main_age_data(FILE *file);
+int main_crash_data(FILE *file);
+int main_dead_mans_place(FILE *file);

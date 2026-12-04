@@ -1,6 +1,7 @@
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
+
 #include <stdbool.h>
+#include <stdio.h>
 
 typedef struct Coords_s {
     int x;
@@ -21,7 +22,7 @@ typedef struct VisualText_s {
     int len;
 } VisualText;
 
-bool coords_in_rect(Coords coords, Rect rect);
+bool coords_in_rect(const Coords *coords, const Rect *rect);
 
 
 /**
@@ -38,10 +39,10 @@ VisualText vtext(const char *text);
 /**
  * Draws the text at the given coords.
  * 
- * 'ansi_fmt' will be preprended to the text.
+ * 'ansi_fmt' will be prepended to the text.
  * Can be used to draw fancy strings!
  *
  * Text will be printed to 'fmt'.
  */
-void visual_text_draw_to(VisualText text, Rect at, char *ansi_fmt, FILE *fmt);
-void visual_text_draw(VisualText text, Rect at, char *ansi_fmt);
+void visual_text_draw_to(const VisualText *text, const Rect *at, const char *ansi_fmt, FILE *fmt);
+void visual_text_draw(const VisualText *text, const Rect *at, const char *ansi_fmt);

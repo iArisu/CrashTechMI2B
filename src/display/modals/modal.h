@@ -3,7 +3,6 @@
 #include "display/display.h"
 #include "display/term_event.h"
 #include "display/objects.h"
-#include <stdbool.h>
 #include <sys/ioctl.h>
 
 
@@ -55,13 +54,13 @@ typedef struct Boundaries_s {
     int end_y;
 } Boundaries;
 
-typedef bool (*modal_should_render_fn_t)(ModalContext *ctx, void *instance);
-typedef Boundaries (*modal_render_fn_t)(ModalContext *ctx, void *instance);
+typedef bool (*modal_should_render_fn_t)(const ModalContext *ctx, void *instance);
+typedef Boundaries (*modal_render_fn_t)(const ModalContext *ctx, void *instance);
 
-/** Return true to override default behaviour. */
+/** Return true to override default behavior. */
 typedef bool (*modal_handle_fn_t)(ModalContext *ctx, void *instance, KeyEvent *event, char c);
 
-/** Return true to prevent confirm, false to cancel (usefull if you called modal_set_error). */
+/** Return true to prevent confirm, false to cancel (useful if you called modal_set_error). */
 typedef bool (*modal_confirm_fn_t)(ModalContext *ctx, void *instance);
 
 typedef struct ModalOps_s {
@@ -94,7 +93,7 @@ typedef struct ModalContext_s {
 
 
 ModalResult execute_modal(
-    ModalProperties *props,
+    const ModalProperties *props,
     ModalOps *ops
 );
 

@@ -88,7 +88,17 @@ bool win_size_equal(struct winsize a, struct winsize b) {
             (a.ws_ypixel == b.ws_ypixel);
 }
 
+int win_center_x(const struct winsize *ws, const int width) {
+    if (ws == NULL) return 0;
+    // ansi starts coords at 1
+    return ((ws->ws_col - width) / 2) + 1;
+}
 
+int win_center_y(const struct winsize *ws, const int height) {
+    if (ws == NULL) return 0;
+    // ansi starts coords at 1
+    return ((ws->ws_row - height) / 2) + 1;
+}
 
 int8_t maxi8(int8_t a, int8_t b) {
     return a > b ? a : b;

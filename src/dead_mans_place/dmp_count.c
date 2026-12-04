@@ -1,7 +1,7 @@
 #include "dmp_count.h"
 
 
-void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, int16_t year, size_t *deaths_out, size_t *deaths_deadsplace_out) {
+void count_deadsplace_recursive(const CrashDataAVL *node, const bool match_year, const int16_t year, size_t *deaths_out, size_t *deaths_deadsplace_out) {
     if (node == NULL) return;
     
     size_t sum_deaths = 0;
@@ -10,7 +10,7 @@ void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, int16_t yea
     if (node != NULL) {
         size_t deaths, deaths_deadsplace;
 
-        int16_t node_year = (int16_t)(node->key >> 32);
+        const int16_t node_year = (int16_t)(node->key >> 32);
 
         if (!match_year || node_year == year) {
             count_deadsplace(node, &deaths, &deaths_deadsplace);
@@ -18,11 +18,11 @@ void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, int16_t yea
             sum_deaths_deadsman += deaths_deadsplace;
         }
 
-        // optimisation done against the priciple of AVL:
+        // optimization done against the principle of AVL:
         //      [32bits|32bits] = [YEAR|COLLISION ID] 
         //
         // 1. If we are not filtering years, or the seeked year 
-        // is strcitly lower or equal to the desired year, only 
+        // is strictly lower or equal to the desired year, only
         // the left branch should be visited
         //
         // 2. Same principle for right branch.
@@ -59,14 +59,14 @@ void count_deadsplace_recursive(CrashDataAVL *node, bool match_year, int16_t yea
     if (deaths_deadsplace_out != NULL) *deaths_deadsplace_out = sum_deaths_deadsman;
 }
 
-void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_place_du_mort_out) {
+void count_deadsplace(const CrashDataAVL *node, size_t *deaths_out, size_t *deaths_deadsplace_out) {
     size_t deaths = 0;
     size_t deaths_place_du_mort = 0;
 
     if (node != NULL) {
-        VehiclesLinkedNode *iter_vhc = node->vehicles;
+        const VehiclesLinkedNode *iter_vhc = node->vehicles;
         while (iter_vhc != NULL) {
-            InjuredLinkedNode *iter_inj = iter_vhc->victims;
+            const InjuredLinkedNode *iter_inj = iter_vhc->victims;
             while (iter_inj != NULL) {
                 if (iter_inj->severity == 2) { // 2 is death
                     deaths++;
@@ -81,5 +81,5 @@ void count_deadsplace(CrashDataAVL *node, size_t *deaths_out, size_t *deaths_pla
     }
 
     if (deaths_out != NULL) *deaths_out = deaths;
-    if (deaths_place_du_mort_out != NULL) *deaths_place_du_mort_out = deaths_place_du_mort;
+    if (deaths_deadsplace_out != NULL) *deaths_deadsplace_out = deaths_place_du_mort;
 }

@@ -5,11 +5,13 @@
 #include "display/term.h"
 
 
-bool coords_in_rect(Coords coords, Rect rect) {
-    return coords.y >= rect.y 
-        && coords.y < rect.y + rect.height
-        && coords.x >= rect.x
-        && coords.x < rect.x + rect.width;
+bool coords_in_rect(const Coords *coords, const Rect *rect) {
+    if (coords == NULL || rect == NULL) return false;
+
+    return coords->y >= rect->y
+        && coords->y < rect->y + rect->height
+        && coords->x >= rect->x
+        && coords->x < rect->x + rect->width;
 }
 
 
@@ -21,13 +23,14 @@ VisualText vtext(const char *text) {
     return (VisualText){ .text = text, .len = text ? (int)strlen(text) : 0 };
 }
 
-void visual_text_draw(VisualText text, Rect at, char *ansi_fmt) {
+void visual_text_draw(const VisualText *text, const Rect *at, const char *ansi_fmt) {
     visual_text_draw_to(text, at, ansi_fmt, stdout);
 }
 
-void visual_text_draw_to(VisualText text, Rect at, char *ansi_fmt, FILE *fmt) {
-    if (text.text != NULL) {
-        term_set_cursor_pos(at.x, at.y);
-        fprintf(fmt, "%s %s " RESET, ansi_fmt, text.text);
-    }
+void visual_text_draw_to(const VisualText *text, const Rect *at, const char *ansi_fmt, FILE *fmt) {
+    if (text == NULL || text->text == NULL) return;
+    if (at == NULL || fmt == NULL) return;
+
+    term_set_cursor_pos(at->x, at->y);
+    fprintf(fmt, "%s %s " RESET, ansi_fmt, text->text);
 }

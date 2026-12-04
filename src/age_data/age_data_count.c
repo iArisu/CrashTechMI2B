@@ -1,14 +1,13 @@
 #include "age_data_count.h"
 
 #include <stddef.h>
-#include <stdint.h>
 #include <stdlib.h>
 
 
 #include "age_data.h"
 
 
-static int age_data_count(GenderStatistics *stats, UserPositionQuery type);
+static int age_data_count(const GenderStatistics *stats, UserPositionQuery type);
 
 int age_data_compute_stat(AgeDataNode *node, GenderQuery gender, UserPositionQuery type) {
     if (node == NULL) {
@@ -44,7 +43,7 @@ AgeDataNode *age_data_find_age(AgeDataNode *list, int16_t age) {
     return NULL;
 }
 
-static int age_data_count(GenderStatistics *stats, UserPositionQuery type) {
+static int age_data_count(const GenderStatistics *stats, UserPositionQuery type) {
     switch (type) {
         case POS_DRIVER:
         case POS_PASSENGER:

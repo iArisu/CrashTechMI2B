@@ -48,7 +48,7 @@ GCC_FLAGS      :=
 CLANG_FLAGS    :=
 
 # Extended warnings and ISO compliance
-COMMON_CFLAGS += -Wall -Wextra -Wundef -Wpedantic
+COMMON_CFLAGS += -Wall -Wextra -Wundef -Wpedantic -std=gnu11
 
 # ...... Code Safety .....
 # printf-family warnings

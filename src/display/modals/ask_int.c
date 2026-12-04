@@ -33,13 +33,13 @@ typedef struct AskChoiceModal_s {
 } AskStringModal;
 
 
-Boundaries render_ask_int(ModalContext *ctx, void *instance);
+static Boundaries render_ask_int(const ModalContext *ctx, void *instance);
 
-/** Return true to override default behaviour. */
-bool handle_ask_int(ModalContext *ctx, void *instance, KeyEvent *event, char c);
+/** Return true to override default behavior. */
+static bool handle_ask_int(ModalContext *ctx, void *instance, KeyEvent *event, char c);
 
 /** Return true to cancel and show an error. */
-bool confirm_ask_int(ModalContext *ctx, void *instance);
+static bool confirm_ask_int(ModalContext *ctx, void *instance);
 
 
 ModalResult ask_int(
@@ -74,22 +74,19 @@ ModalResult ask_int(
 
 
 
-Boundaries render_ask_int(ModalContext *ctx, void *instance) {
+Boundaries render_ask_int(const ModalContext *ctx, void *instance) {
     AskStringModal *data = instance;
-    
-    size_t fmt_len = data->buffer_fill + 4; /*"> %s <"*/
 
+    const int fmt_len = (int)data->buffer_fill + 4; /*"> %s <"*/
 
-    // ansi starts coords at 1
     // we center the field
-    struct winsize w = ctx->win_size;
-    int field_x = ((w.ws_col - (int)fmt_len) / 2) + 1;
-    int field_y = (w.ws_row / 2) + 1;
+    const int field_x = win_center_x(&ctx->win_size, fmt_len);
+    const int field_y = win_center_y(&ctx->win_size, 0);
 
     term_set_cursor_pos(field_x, field_y);
     printf("> %s <", data->buffer);
 
-    return (Boundaries) { field_y, field_y + 1 };
+    return (Boundaries) { .start_y = field_y, .end_y = field_y + 1 };
 }
 
 

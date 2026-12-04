@@ -5,7 +5,6 @@
 
 #include <assert.h>
 #include <stdio.h>
-#include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -36,15 +35,15 @@ static void handle_input(ModalContext *ctx, ModalOps *ops, Chrome *chrome);
 
 
 ModalResult execute_modal(
-    ModalProperties *props,
+    const ModalProperties *props,
     ModalOps *ops
 ) {
     if (ops == NULL || props == NULL) return ACTION_EXIT;
 
-    bool allow_exit = props->exit_btn != NULL;
+    const bool allow_exit = props->exit_btn != NULL;
 
     const char *sticky = props->sticky;
-    size_t sticky_lines = sticky ? count_lines(sticky) : 0;
+    const size_t sticky_lines = sticky ? count_lines(sticky) : 0;
 
 
     ModalContext ctx = {
@@ -94,7 +93,7 @@ ModalResult execute_modal(
             if (ops->render != NULL) {
                 bounds = ops->render(&ctx, ops->instance);
             } else {
-                int center_y = (ctx.win_size.ws_row) / 2 + 1;
+                const int center_y = win_center_y(&ctx.win_size, 0);
                 bounds.start_y = center_y - 1;
                 bounds.end_y = center_y + 1;
             }
@@ -102,17 +101,17 @@ ModalResult execute_modal(
             chrome = calculate_chrome(&ctx, bounds);
         }
 
-        if (coords_in_rect(ctx.mouse, chrome.button_ok.rect)) {
+        if (coords_in_rect(&ctx.mouse, &chrome.button_ok.rect)) {
             ctx.hovering_button = BTN_OK;
-        } else if (coords_in_rect(ctx.mouse, chrome.button_exit.rect)) {
+        } else if (coords_in_rect(&ctx.mouse, &chrome.button_exit.rect)) {
             ctx.hovering_button = BTN_EXIT;
         } else {
             ctx.hovering_button = BTN_NONE;
         }
 
-        visual_text_draw(ctx.title, chrome.title, HIGHLIGHT);
-        visual_text_draw(ctx.error, chrome.error, BOLD_RED);
-        visual_text_draw(ctx.question, chrome.question, HIGHLIGHT);
+        visual_text_draw(&ctx.title, &chrome.title, HIGHLIGHT);
+        visual_text_draw(&ctx.error, &chrome.error, BOLD_RED);
+        visual_text_draw(&ctx.question, &chrome.question, HIGHLIGHT);
         
         chrome_draw_buttons(&ctx, &chrome);
         chrome_draw_sticky_lines(&ctx, &chrome);
@@ -152,12 +151,12 @@ void handle_input(ModalContext *ctx, ModalOps *ops, Chrome *chrome) {
 
             case KEY_MOUSE: {
                 bool dispatch_click = false;
-                MousePayload m = key.payload.mouse;
+                const MousePayload m = key.payload.mouse;
 
-                if (m.pressed && coords_in_rect(ctx->mouse, chrome->button_ok.rect)) {
+                if (m.pressed && coords_in_rect(&ctx->mouse, &chrome->button_ok.rect)) {
                     ctx->selected_button = BTN_OK;
                     dispatch_click = true;
-                } else if (m.pressed && ctx->allow_exit && coords_in_rect(ctx->mouse, chrome->button_exit.rect)) {
+                } else if (m.pressed && ctx->allow_exit && coords_in_rect(&ctx->mouse, &chrome->button_exit.rect)) {
                     ctx->selected_button = BTN_EXIT;
                     dispatch_click = true;
                 } /*else {
@@ -215,35 +214,34 @@ void handle_input(ModalContext *ctx, ModalOps *ops, Chrome *chrome) {
 
 
 
-static Chrome calculate_chrome(const ModalContext *ctx, Boundaries bounds) {
-    int button_ok_width = ctx->ok_btn.len + 2 /* padding */;
-    int button_exit_width = ctx->allow_exit ? ctx->exit_btn.len + 2 /* padding */ : 0;
+static Chrome calculate_chrome(const ModalContext *ctx, const Boundaries bounds) {
+    const int button_ok_width = ctx->ok_btn.len + 2 /* padding */;
+    const int button_exit_width = ctx->allow_exit ? ctx->exit_btn.len + 2 /* padding */ : 0;
 
-    int error_x = ((ctx->win_size.ws_col - (ctx->error.len)) / 2) + 1;
-    int error_y = bounds.end_y + 1;
+    const int error_x = win_center_x(&ctx->win_size, ctx->error.len);
+    const int error_y = bounds.end_y + 1;
 
-    int question_x = ((ctx->win_size.ws_col - ctx->question.len) / 2) + 1;
-
-    int question_y = ctx->question.text == NULL 
+    const int question_x = win_center_x(&ctx->win_size, ctx->question.len);
+    const int question_y = ctx->question.text == NULL
         ? bounds.end_y
         : bounds.end_y + 2;
 
     // Sizes
-    int buttons_width = button_ok_width + button_exit_width + (ctx->allow_exit ? 2 : 0); /* separator */
+    const int buttons_width = button_ok_width + button_exit_width + (ctx->allow_exit ? 2 : 0); /* separator */
 
-    int sticky_y = ctx->sticky_lines_count > 0
+    const int sticky_y = ctx->sticky_lines_count > 0
         ? question_y + 2
         : question_y;
 
     // ansi starts coords at 1
     // we center the field
-    int buttons_x = ((ctx->win_size.ws_col - buttons_width) / 2) + 1;
-    int buttons_y = sticky_y + 2;
+    const int buttons_x = win_center_x(&ctx->win_size, buttons_width);
+    const int buttons_y = sticky_y + 2;
 
-    Chrome chrome = {
+    return (Chrome) {
         .title = rect(
-            ((ctx->win_size.ws_col - (ctx->title.len + 2/*" %s "*/)) / 2) + 1,
-            bounds.start_y-2,
+            win_center_x(&ctx->win_size, ctx->title.len + 2/*" %s "*/),
+            bounds.start_y - 2,
             ctx->title.len + 2/*" %s "*/,
             1
         ),
@@ -266,8 +264,6 @@ static Chrome calculate_chrome(const ModalContext *ctx, Boundaries bounds) {
 
         .sticky_lines_y = sticky_y,
     };
-
-    return chrome;
 }
 
 

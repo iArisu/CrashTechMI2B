@@ -88,6 +88,8 @@ KeyEvent read_key(char *out_char) {
                                 }
                                 break;
                             }
+                        default:
+                            break;
                         }
                     }
                 }

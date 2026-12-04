@@ -5,7 +5,7 @@
 #include "main.h"
 
 
-int main(int argc, char *argv[]) {
+int main(const int argc, char *argv[]) {
     if (argc <= 2 || argv[1] == NULL || argv[2] == NULL) {
         fprintf(stderr, "Arguments manquant !\nUsage: %s <STAT_MODE> <./file.csv>\n", 
             argc == 1 ? argv[0] : "(null)");
@@ -23,16 +23,16 @@ int main(int argc, char *argv[]) {
     }
 
     if (strcmp(stat_mode, "YEAR_DATA") == 0)
-        return main_yeardata(file);
+        return main_year_data(file);
 
     if (strcmp(stat_mode, "AGE_DATA") == 0)
-        return main_agedata(file);
+        return main_age_data(file);
 
     if (strcmp(stat_mode, "CRASH_DATA") == 0)
-        return main_crashdata(file);
+        return main_crash_data(file);
 
     if (strcmp(stat_mode, "PLACE_DU_MORT") == 0)
-        return main_deadsmanplace(file);
+        return main_dead_mans_place(file);
 
     fprintf(
         stderr, 

@@ -1,8 +1,5 @@
 #include "main.h"
 
-#include <assert.h>
-#include <stdbool.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -29,11 +26,11 @@ typedef struct RenderData_s {
     int16_t year;
 } RenderData;
 
-ModalResult ask_user_mode_and_year(int8_t *mode_out, int16_t *year_out);
-void count_deadsplace_render(void *render_data, FILE *fmt);
+static ModalResult ask_user_mode_and_year(int8_t *mode_out, int16_t *year_out);
+static void count_deadsplace_render(void *render_data, FILE *fmt);
 
 
-int main_deadsmanplace(FILE *file) {
+int main_dead_mans_place(FILE *file) {
     CrashDataAVL *avl = avl_load_data(file);
     Display display;
     

@@ -1,11 +1,10 @@
-#include "display/display.h"
-#include "display/modals/modal.h"
+#pragma once
 
-#include <stddef.h>
+#include "display/modals/modal.h"
 
 
 ModalResult ask_choice(
-    ModalProperties *props,
+    const ModalProperties *props,
     char *choices[],
     size_t choices_len,
     size_t start_choice,

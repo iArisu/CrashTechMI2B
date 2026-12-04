@@ -33,11 +33,11 @@ typedef struct ShowMessageModal_s {
     void *render_message_instance;
 } ShowMessageModal;
 
-size_t count_max_visible_lines(ModalContext *ctx);
+static size_t count_max_visible_lines(const ModalContext *ctx);
 
-bool should_render_show_message(ModalContext *ctx, void *instance);
-Boundaries render_show_message(ModalContext *ctx, void *instance);
-bool handle_show_message(ModalContext *ctx, void *instance, KeyEvent *event, char c);
+static bool should_render_show_message(const ModalContext *ctx, void *instance);
+static Boundaries render_show_message(const ModalContext *ctx, void *instance);
+static bool handle_show_message(ModalContext *ctx, void *instance, KeyEvent *event, char c);
 
 
 ModalResult show_message_dynamic(
@@ -52,7 +52,7 @@ ModalResult show_message_dynamic(
         .message_cached = NULL,
         .line_count = 0,
         .scroll_offset = 0, 
-        .last_render = { { 0 } }
+        .last_render = { .win_size = { 0 } }
     };
 
     ModalOps ops = {
@@ -77,7 +77,7 @@ ModalResult show_message_static(
         .message_cached = NULL,
         .line_count = 0,
         .scroll_offset = 0,
-        .last_render = { { 0 } }
+        .last_render = { .win_size = { 0 } }
     };
 
     ModalOps ops = {
@@ -94,30 +94,32 @@ ModalResult show_message_static(
 }
 
 
-bool should_render_show_message(ModalContext *ctx, void *instance) {
-    ShowMessageModal *data = instance;
+bool should_render_show_message(const ModalContext *ctx, void *instance) {
+    const ShowMessageModal *data = instance;
 
     if (data->message_cached == NULL) {
         return true;
     }
 
-    LastRender last_render = data->last_render;
+    const LastRender last_render = data->last_render;
 
-    bool did_hit_cache = 
+    const bool did_hit_cache =
         win_size_equal(ctx->win_size, last_render.win_size) &&
         data->scroll_offset == last_render.scroll_offset;
     
     return !did_hit_cache;
 }
 
-size_t count_max_visible_lines(ModalContext *ctx) {
-    if (ctx->win_size.ws_row < 13) {
+size_t count_max_visible_lines(const ModalContext *ctx) {
+    const unsigned short int height = ctx->win_size.ws_row;
+
+    if (height < 13) {
         return 1;
     }
-    return ctx->win_size.ws_row - 12;
+    return (size_t)(height - 12);
 }
 
-Boundaries render_show_message(ModalContext *ctx, void *instance) {
+Boundaries render_show_message(const ModalContext *ctx, void *instance) {
     struct winsize w = ctx->win_size;
     ShowMessageModal *data = instance;
 
@@ -159,8 +161,8 @@ Boundaries render_show_message(ModalContext *ctx, void *instance) {
     }
 
 
-    bool is_scrollable = data->line_count > max_visible_lines;
-    size_t visible_lines = is_scrollable ? max_visible_lines : data->line_count;
+    const bool is_scrollable = data->line_count > max_visible_lines;
+    const size_t visible_lines = is_scrollable ? max_visible_lines : data->line_count;
 
 
     // ansi starts coords at 1
@@ -223,8 +225,8 @@ Boundaries render_show_message(ModalContext *ctx, void *instance) {
     data->last_render.scroll_offset = data->scroll_offset;
 
     return (Boundaries) {
-        (is_scrollable) ? center_y - 1 : center_y,
-        (is_scrollable) ? bottom_y + 1 : bottom_y
+        .start_y = is_scrollable ? center_y - 1 : center_y,
+        .end_y = is_scrollable ? bottom_y + 1 : bottom_y
     };
 }
 
@@ -233,7 +235,7 @@ bool handle_show_message(ModalContext *ctx, void *instance, KeyEvent *event, cha
     (void)c;
     ShowMessageModal *data = instance;
 
-    size_t max_visible_lines = (size_t)count_max_visible_lines(ctx);
+    size_t max_visible_lines = count_max_visible_lines(ctx);
 
     if (data->line_count <= max_visible_lines) {
         return false;
