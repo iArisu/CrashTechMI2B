@@ -231,10 +231,14 @@ static Chrome calculate_chrome(const ModalContext *ctx, Boundaries bounds) {
     // Sizes
     int buttons_width = button_ok_width + button_exit_width + (ctx->allow_exit ? 2 : 0); /* separator */
 
+    int sticky_y = ctx->sticky_lines_count > 0
+        ? question_y + 2
+        : question_y;
+
     // ansi starts coords at 1
     // we center the field
     int buttons_x = ((ctx->win_size.ws_col - buttons_width) / 2) + 1;
-    int buttons_y = question_y + 2;
+    int buttons_y = sticky_y + 2;
 
     Chrome chrome = {
         .title = rect(
@@ -260,7 +264,7 @@ static Chrome calculate_chrome(const ModalContext *ctx, Boundaries bounds) {
                 button_exit_width, 1),
         },
 
-        .sticky_lines_y = buttons_y + 1,
+        .sticky_lines_y = sticky_y,
     };
 
     return chrome;

@@ -9,9 +9,6 @@
 #define BOLD_RED "\033[1;31m"
 #define RESET "\033[0m"
 
-#define COLOR_FEMALE "\033[48;5;213m"  // Pink BG
-#define COLOR_MALE   "\033[48;5;39m"   // Blue BG
-#define COLOR_OTHER  "\033[48;5;250m"   // White BG
 
 
 void term_hide_cursor(void);

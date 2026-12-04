@@ -27,13 +27,16 @@ size_t count_lines(const char *str) {
     size_t len = strlen(str);
     size_t count = 0;
 
+    bool at_least_1 = false;
     for (size_t off = 0; off < len; off++) {
         if (str[off] == '\n') {
             count++;
         }
+
+        at_least_1 = true;
     }
 
-    return count;
+    return (count == 0 && at_least_1) ? 1 : count;
 }
 
 size_t line_len(const char *str) {

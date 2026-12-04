@@ -111,10 +111,10 @@ bool should_render_show_message(ModalContext *ctx, void *instance) {
 }
 
 size_t count_max_visible_lines(ModalContext *ctx) {
-    if (ctx->win_size.ws_row < 10) {
+    if (ctx->win_size.ws_row < 13) {
         return 1;
     }
-    return ctx->win_size.ws_row - 10;
+    return ctx->win_size.ws_row - 12;
 }
 
 Boundaries render_show_message(ModalContext *ctx, void *instance) {
