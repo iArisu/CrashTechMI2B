@@ -13,6 +13,9 @@
 #include "util.h"
 
 
+
+/* ========= PRIVATE DEFINITIONS  ========= */
+
 typedef struct AskChoiceModal_s {
     size_t choice;
     size_t choices_len;
@@ -30,11 +33,16 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
 static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContext *ctx);
 
 
+
+
+/* ========= PUBLIC IMPLEMENTATION  ========= */
+
+
 ModalResult ask_choice(
     const ModalProperties *props,
     char *choices[],
-    size_t choices_len,
-    size_t start_choice,
+    const size_t choices_len,
+    const size_t start_choice,
     size_t *out_result
 ) {
     AskChoiceModal data = {
@@ -59,6 +67,9 @@ ModalResult ask_choice(
     return result;
 }
 
+
+
+/* ========= PRIVATE IMPLEMENTATION  ========= */
 
 static Boundaries render_ask_choice(void *instance, const struct winsize* win_size, const Coords *mouse) {
     assert(instance != NULL);

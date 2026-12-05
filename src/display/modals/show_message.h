@@ -10,13 +10,13 @@ typedef void (*render_message_dyn_fn_t)(void *instance, const struct winsize *wi
 
 
 ModalResult show_message_static(
-    ModalProperties *props,
+    const ModalProperties *props,
     void *instance,
     render_message_sta_fn_t render_message
 );
 
 ModalResult show_message_dynamic(
-    ModalProperties *props,
+    const ModalProperties *props,
     void *instance,
     render_message_dyn_fn_t render_message
 );

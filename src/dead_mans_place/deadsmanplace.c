@@ -13,21 +13,24 @@
 #include "display/modals/ask_int.h"
 
 
-#define MODE_GLOBAL 0
-#define MODE_YEAR 1
+
+typedef enum DMPMode_s {
+    DMP_MODE_GLOBAL = 0,
+    DMP_MODE_YEAR = 1,
+} DMPMode;
 
 typedef struct RenderData_s {
     bool year_exists;
 
     size_t deaths;
-    size_t deaths_deadsplace;
+    size_t deaths_dead_place;
 
-    int8_t mode;
+    DMPMode mode;
     int16_t year;
 } RenderData;
 
-static ModalResult ask_user_mode_and_year(int8_t *mode_out, int16_t *year_out);
-static void count_deadsplace_render(void *render_data, FILE *fmt);
+static ModalResult ask_user_mode_and_year(DMPMode *mode_out, int16_t *year_out);
+static void count_dead_mans_place_render(void *render_data, FILE *fmt);
 
 
 int main_dead_mans_place(FILE *file) {
@@ -38,7 +41,7 @@ int main_dead_mans_place(FILE *file) {
 
 
     RenderData data = {
-        .mode = MODE_GLOBAL, // default
+        .mode = DMP_MODE_GLOBAL, // default
         .year = 0
     };
     
@@ -50,13 +53,13 @@ int main_dead_mans_place(FILE *file) {
             break;
         }
         
-        if (data.mode == MODE_GLOBAL) {
+        if (data.mode == DMP_MODE_GLOBAL) {
             count_deadsplace_recursive(
                 avl, 
                 false, 
                 0, 
                 &data.deaths, 
-                &data.deaths_deadsplace
+                &data.deaths_dead_place
             );
         } else {
             data.year_exists = avl_year_exists(avl, data.year);
@@ -66,7 +69,7 @@ int main_dead_mans_place(FILE *file) {
                     true, 
                     data.year, 
                     &data.deaths, 
-                    &data.deaths_deadsplace
+                    &data.deaths_dead_place
                 );
             }
         }
@@ -74,7 +77,7 @@ int main_dead_mans_place(FILE *file) {
         if (show_message_static(
             &MODAL("PLACE_DU_MORT", NULL, "Retour", "Quitter"), 
             &data,
-            &count_deadsplace_render
+            &count_dead_mans_place_render
         ) != ACTION_EXIT) {
             break;
         }
@@ -87,7 +90,7 @@ int main_dead_mans_place(FILE *file) {
 
 
 ModalResult ask_user_mode_and_year(
-    int8_t *mode_out, 
+    DMPMode *mode_out,
     int16_t *year_out
 ) {
     size_t choice;
@@ -106,10 +109,10 @@ ModalResult ask_user_mode_and_year(
 
 
     if (mode_out != NULL) {
-        *mode_out = (int8_t)choice;
+        *mode_out = choice == 0 ? DMP_MODE_GLOBAL : DMP_MODE_YEAR;
     }
 
-    if (choice == MODE_GLOBAL) { // global
+    if (choice == DMP_MODE_GLOBAL) { // global
         return ACTION_OK;
     }
 
@@ -134,31 +137,31 @@ ModalResult ask_user_mode_and_year(
 }
 
 
-void count_deadsplace_render(void *render_data, FILE *fmt) {
-    RenderData *data = render_data;
+void count_dead_mans_place_render(void *render_data, FILE *fmt) {
+    const RenderData *data = render_data;
 
-    bool year_exists = data->year_exists;
-    int8_t mode = data->mode;
-    int16_t year = data->year;
+    const bool year_exists = data->year_exists;
+    const DMPMode mode = data->mode;
+    const int16_t year = data->year;
+
+    const size_t deaths = data->deaths;
+    const size_t deaths_dead_place = data->deaths_dead_place;
+
+    const double ratio = deaths > 0
+        ? (double)((long double)deaths_dead_place / (long double)deaths) * 100.0
+        : 0;
     
-    size_t deaths = data->deaths;
-    size_t deaths_deadsplace = data->deaths_deadsplace;
-    
-    
-    if (mode == MODE_GLOBAL) {
+    if (mode == DMP_MODE_GLOBAL) {
         if (deaths == 0) {
             fprintf(fmt, "Aucun tué à la place du mort.\n");
         } else {
-            fprintf(fmt, "La moyenne des tués à la place du mort est: %.2f%%\n",
-                (double)((long double)deaths_deadsplace / (long double)deaths) * 100);
+            fprintf(fmt, "La moyenne des tués à la place du mort est: %.2f%%\n", ratio);
         }
     } else if (year_exists) {
         if (deaths == 0) {
             fprintf(fmt, "Aucun tué en %u à la place du mort.\n", year);
         } else {
-            fprintf(fmt, "La moyenne des tués à la place du mort en %u est: %.2f%%\n",
-                year,
-                (double)((long double)deaths_deadsplace / (long double)deaths) * 100);
+            fprintf(fmt, "La moyenne des tués à la place du mort en %u est: %.2f%%\n", year, ratio);
         }
     } else {
         fprintf(fmt, "L'année %u n'existe pas.\n", year);

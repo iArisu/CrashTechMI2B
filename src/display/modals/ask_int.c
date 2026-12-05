@@ -12,6 +12,10 @@
 #include "display/term.h"
 
 
+
+
+/* ========= PRIVATE DEFINITIONS  ========= */
+
 #define BUFFER_SIZE 11
 
 typedef struct AskChoiceModal_s {
@@ -35,11 +39,15 @@ static bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *
 static bool confirm_ask_int(void *instance, ModalContext *ctx);
 
 
+
+
+/* ========= PUBLIC IMPLEMENTATION  ========= */
+
 ModalResult ask_int(
-    ModalProperties *props,
+    const ModalProperties *props,
     const char *pretty_error,
-    int64_t min,
-    int64_t max,
+    const int64_t min,
+    const int64_t max,
     int64_t *out_result
 ) {
     AskStringModal data = {
@@ -51,14 +59,14 @@ ModalResult ask_int(
         .buffer_fill = 0,
     };
 
-    ModalOps ops = {
+    const ModalOps ops = {
         .instance = &data,
         .render = &render_ask_int,
         .handle = &handle_ask_int,
         .confirm = &confirm_ask_int
     };
 
-    ModalResult result = execute_modal(props, &ops);
+    const ModalResult result = execute_modal(props, &ops);
     if (result == ACTION_OK && out_result != NULL) {
         *out_result = data.value;
     }
@@ -67,7 +75,10 @@ ModalResult ask_int(
 
 
 
-Boundaries render_ask_int(void *instance, const struct winsize *win_size, const Coords *mouse) {
+
+/* ========= PRIVATE IMPLEMENTATION  ========= */
+
+static Boundaries render_ask_int(void *instance, const struct winsize *win_size, const Coords *mouse) {
     assert(instance != NULL);
     assert(win_size != NULL);
     assert(mouse != NULL);
@@ -87,7 +98,11 @@ Boundaries render_ask_int(void *instance, const struct winsize *win_size, const 
 }
 
 
-bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *ctx) {
+static bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *ctx) {
+    assert(instance != NULL);
+    assert(event != NULL);
+    assert(ctx != NULL);
+
     AskStringModal *data = instance;
     
     switch (event->kind) {
@@ -120,6 +135,9 @@ bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *ctx) {
 
 
 static bool confirm_ask_int(void *instance, ModalContext *ctx) {
+    assert(instance != NULL);
+    assert(ctx != NULL);
+
     AskStringModal *data = instance;
 
     if (data->buffer_fill == 0 || (data->buffer_fill == 1 && data->buffer[0] == '-')) {
