@@ -4,12 +4,20 @@
 #include <unistd.h>
 
 
+
+/* ========= PUBLIC IMPLEMENTATION  ========= */
+
+
 void term_hide_cursor(void) {
     printf("\033[?25l");
 }
 
 void term_show_cursor(void) {
     printf("\033[?25h");
+}
+
+void term_set_cursor_pos(const int x, const int y) {
+    printf("\033[%d;%dH", y, x);
 }
 
 
@@ -20,9 +28,6 @@ void term_clear_screen(void) {
 
 
 
-void term_set_cursor_pos(int x, int y) {
-    printf("\033[%d;%dH", y, x);
-}
 
 
 void term_enable_mouse_tracking(void) {
@@ -55,18 +60,18 @@ void term_exit_alt_screen(void) {
 
 
 
-void term_set_rawmode(struct termios *original) {
+void term_set_raw_mode(struct termios *original) {
     tcgetattr(STDIN_FILENO, original);
-    struct termios rawterm = *original;
+    struct termios raw_term = *original;
     // disable echo, canonical mode and signals (e.g. CTRL+C)
-    rawterm.c_lflag &= (tcflag_t)~(ICANON | ECHO | ISIG);
+    raw_term.c_lflag &= (tcflag_t)~(ICANON | ECHO | ISIG);
 
-    rawterm.c_cc[VMIN] = 0;
-    rawterm.c_cc[VTIME] = 1; // 0.1s
+    raw_term.c_cc[VMIN] = 0;
+    raw_term.c_cc[VTIME] = 1; // 0.1s
 
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, &rawterm);
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw_term);
 }
 
-void term_clear_rawmode(struct termios *original) {
+void term_clear_raw_mode(const struct termios *original) {
     tcsetattr(STDIN_FILENO, TCSAFLUSH, original);
 }

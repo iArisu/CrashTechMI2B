@@ -2,6 +2,8 @@
 
 #include <stdbool.h>
 
+#include "objects.h"
+
 typedef enum KeyKind_e {
     KEY_NONE = 0,
     KEY_CHAR, // payload.key
@@ -20,13 +22,11 @@ typedef enum KeyKind_e {
 
     KEY_CTRL_C,
 
-    // payload.mouse
-    KEY_MOUSE,
+    KEY_MOUSE, // payload.mouse
 } KeyKind;
 
 typedef struct MousePayload_s {
-    int mouse_x;
-    int mouse_y;
+    Coords coords;
     int button;
     bool pressed;
     bool wheel;
@@ -36,10 +36,10 @@ typedef struct MousePayload_s {
 typedef struct KeyEvent_s {
     KeyKind kind;
     union {
+        char key;
         MousePayload mouse;
     } payload;
 } KeyEvent;
 
 
-KeyEvent read_key(char *out_char);
-bool parse_sgr_mouse(KeyEvent *out);
+void read_key(KeyEvent *out_event);

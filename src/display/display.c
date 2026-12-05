@@ -1,16 +1,17 @@
 #include "display.h"
 #include "display/term.h"
 
-#include <stddef.h>
 #include <stdio.h>
 
+
+/* ========= PUBLIC IMPLEMENTATION  ========= */
 
 void display_open(Display *display_out) {
     if (display_out == NULL) {
         return;
     }
 
-    term_set_rawmode(&display_out->original);
+    term_set_raw_mode(&display_out->original);
 
     term_enter_alt_screen();
 
@@ -25,7 +26,7 @@ void display_open(Display *display_out) {
 }
 
 
-void display_close(Display *display) {
+void display_close(const Display *display) {
     if (display == NULL) {
         return;
     }
@@ -40,7 +41,7 @@ void display_close(Display *display) {
     term_exit_alt_screen();
     fflush(stdout);
 
-    term_clear_rawmode(&display->original);
+    term_clear_raw_mode(&display->original);
 }
 
 

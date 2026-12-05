@@ -1,4 +1,7 @@
 #include "ask_choice.h"
+
+#include <assert.h>
+
 #include "display/modals/modal.h"
 #include "display/term.h"
 #include "display/term_event.h"
@@ -14,15 +17,17 @@ typedef struct AskChoiceModal_s {
     size_t choice;
     size_t choices_len;
     char **choices;
+
+    size_t field_y;
 } AskChoiceModal;
 
 
-static Boundaries render_ask_choice(const ModalContext *ctx, void *instance);
+static Boundaries render_ask_choice(void *instance, const struct winsize* win_size, const Coords *mouse);
 
 /**
  * Return true to override default behavior.
  */
-static bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char c);
+static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContext *ctx);
 
 
 ModalResult ask_choice(
@@ -36,15 +41,16 @@ ModalResult ask_choice(
         .choice = (start_choice < choices_len ? start_choice : 0),
         .choices_len = choices_len,
         .choices = choices,
+        .field_y = 0,
     };
 
-    ModalOps ops = {
+    const ModalOps ops = {
         .instance = &data,
         .render = &render_ask_choice,
         .handle = &handle_ask_choice,
     };
-    
-    ModalResult result = execute_modal(props, &ops);
+
+    const ModalResult result = execute_modal(props, &ops);
 
     if (result == ACTION_OK && out_result != NULL) {
         *out_result = data.choice;
@@ -54,28 +60,30 @@ ModalResult ask_choice(
 }
 
 
-Boundaries render_ask_choice(const ModalContext *ctx, void *instance) {
-    const AskChoiceModal *data = instance;
+static Boundaries render_ask_choice(void *instance, const struct winsize* win_size, const Coords *mouse) {
+    assert(instance != NULL);
+    assert(win_size != NULL);
+    assert(mouse != NULL);
 
-    const struct winsize w = ctx->win_size;
+    const AskChoiceModal *data = instance;
 
     // ansi starts coords at 1
     // we center the field
     //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-    const int field_y = win_center_x(&w, (int)data->choices_len);
+    const int field_y = win_center_x(win_size, (int)data->choices_len);
 
     const int end_y = field_y + (int)data->choices_len;
 
     for (size_t i = 0; i < data->choices_len; i++) {
         const int width = (int)strlen(data->choices[i]) + 4;
-        const int x = win_center_x(&w, width);
+        const int x = win_center_x(win_size, width);
         const int y = field_y + (int)i;
         Rect r = rect(x, y, width, 1);
 
         term_set_cursor_pos(x, y);
         printf("%s> %s%s%s <%s",
             i == data->choice ? HIGHLIGHT : RESET,
-            coords_in_rect(&ctx->mouse, &r) ? UNDERLINE : "",
+            coords_in_rect(mouse, &r) ? UNDERLINE : "",
             data->choices[i],
             NO_UNDERLINE,
             RESET
@@ -86,8 +94,7 @@ Boundaries render_ask_choice(const ModalContext *ctx, void *instance) {
 }
 
 
-bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char c) {    
-    (void)c;
+static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContext *ctx) {
     AskChoiceModal *data = instance;
 
     switch (event->kind) {
@@ -111,7 +118,10 @@ bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char 
 
         case KEY_MOUSE: {
             const MousePayload m = event->payload.mouse;
-            const struct winsize w = ctx->win_size;
+
+            struct winsize w;
+            modal_get_win_size(ctx, &w);
+
             // ansi starts coords at 1
             // we center the field
             //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
@@ -123,7 +133,7 @@ bool handle_ask_choice(ModalContext *ctx, void *instance, KeyEvent *event, char 
                 const int y = field_y + (int)i;
                 Rect r = rect(x, y, width, 1);
 
-                if (m.pressed && m.button == 0 && coords_in_rect(&ctx->mouse, &r)) {
+                if (m.pressed && m.button == 0 && coords_in_rect(&m.coords, &r)) {
                     data->choice = i;
                     return true; // overridden
                 }

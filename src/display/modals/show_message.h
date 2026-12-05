@@ -6,7 +6,7 @@
 
 
 typedef void (*render_message_sta_fn_t)(void *instance, FILE *fmt);
-typedef void (*render_message_dyn_fn_t)(struct winsize win_size, void *instance, FILE *fmt);
+typedef void (*render_message_dyn_fn_t)(void *instance, const struct winsize *win_size, FILE *fmt);
 
 
 ModalResult show_message_static(

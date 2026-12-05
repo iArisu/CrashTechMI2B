@@ -1,4 +1,7 @@
 #include "load.h"
+
+#include <assert.h>
+
 #include "util.h"
 
 #include <ctype.h>
@@ -7,17 +10,21 @@
 #include <string.h>
 
 
+
+/* ========= PRIVATE DEFINITIONS  ========= */
+
 /**
  * Returns true on success, false on fail.
  */
-static bool parse_line(char *line, size_t read, CarCrashCSVRow * out);
+static bool parse_line(const char *line, size_t read, CarCrashCSVRow *out);
 
-/**
- * Returns 1 on success, 0 on fail.
- */
-int read_crash_row(FILE *file, CarCrashCSVRow *out) {
-    if (file == NULL) return 0;
-    if (out == NULL) return 0;
+
+
+
+/* ========= PUBLIC IMPLEMENTATION  ========= */
+
+bool read_crash_row(FILE *file, CarCrashCSVRow *out) {
+    if (file == NULL || out == NULL) return false;
 
     char buffer[512];
     
@@ -32,15 +39,19 @@ int read_crash_row(FILE *file, CarCrashCSVRow *out) {
 
 
 
-bool parse_line(char *line, size_t read, CarCrashCSVRow * out) {
-    if (out == NULL) return false;
-    if (line == NULL) return false;
+/* ========= PRIVATE IMPLEMENTATION  ========= */
+
+static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out) {
+    assert(line != NULL);
+    assert(out != NULL);
+
     if (read < 9) return false;
 
     size_t off = 0;
     int64_t fields[9] = { 0 };
 
-    // special case, acc is used as index
+    // special case, the actual value is stored here
+    // it's the third field, i = 2
     VehicleId vehicle_id = {0};
 
     for (int i = 0; i < 9; i++) {
@@ -49,22 +60,25 @@ bool parse_line(char *line, size_t read, CarCrashCSVRow * out) {
             off++;
         }
 
-        size_t start = off;
+        const size_t start = off;
 
-        int64_t acc = 0;
-        bool minus_flag = false;
 
         if (i == 2) {
+            int64_t buffer_idx = 0;
+
             // special case for possibly alpha-numeric vehicle id
             while (off < read && (isalnum((unsigned char)line[off]) || line[off] == '-')) {
-                vehicle_id[acc++] = line[off++];
-                if (acc == sizeof(vehicle_id)) {
+                vehicle_id[buffer_idx++] = line[off++];
+                if (buffer_idx == sizeof(vehicle_id)) {
                     // out of bounds
                     return false;
                 }
-                vehicle_id[acc] = '\0';
+                vehicle_id[buffer_idx] = '\0';
             }
         } else {
+            int64_t acc = 0;
+            bool minus_flag = false;
+
             while (off < read && (isdigit((unsigned char)line[off]) || line[off] == '-')) {
                 if (line[off] == '-') {
                     if (off == start) {
@@ -81,13 +95,13 @@ bool parse_line(char *line, size_t read, CarCrashCSVRow * out) {
                 }
                 off++;
             }
-        }
 
-        if ((!minus_flag && off == start) || (minus_flag && off == start + 1)) {
-            return false; // nothing consumed
-        }
+            if ((!minus_flag && off == start) || (minus_flag && off == start + 1)) {
+                return false; // nothing consumed
+            }
 
-        fields[i] = (minus_flag) ? -acc : acc;
+            fields[i] = minus_flag ? -acc : acc;
+        }
 
         if (i < 8) {
             if (off >= read || line[off] != ';') {
@@ -98,7 +112,7 @@ bool parse_line(char *line, size_t read, CarCrashCSVRow * out) {
     }
 
     while (off < read) {
-        char c = line[off++];
+        const char c = line[off++];
         if (c != '\r' && c != '\n') {
             return false;
         }

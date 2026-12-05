@@ -36,7 +36,7 @@ typedef struct GraphSettings_s {
     UserPositionQuery type;
 } GraphSettings;
 
-static void age_graph_render(struct winsize win_size, void *graph_settings, FILE *fmt);
+static void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE *fmt);
 
 void age_data_display(AgeDataNode *list) {
     if (list == NULL) {
@@ -160,8 +160,8 @@ typedef struct BarElement_s {
     int bar_size;
 } BarElement;
 
-void age_graph_render(struct winsize win_size, void *settings, FILE *fmt) {
-    GraphSettings *graph = settings;
+void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE *fmt) {
+    GraphSettings *graph = graph_settings;
     
     AgeDataNode *list = graph->list;
     StatisticsMode mode = graph->mode;
@@ -169,7 +169,7 @@ void age_graph_render(struct winsize win_size, void *settings, FILE *fmt) {
     UserPositionQuery position = graph->type;
 
     int max_count = INT32_MIN;
-    int bar_size = win_size.ws_col > 60 ? win_size.ws_col - 50 : 10;
+    int bar_size = win_size->ws_col > 60 ? win_size->ws_col - 50 : 10;
 
 
     // find max

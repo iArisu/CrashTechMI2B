@@ -1,13 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
 #include "main.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <errno.h>
 
 
 int main(const int argc, char *argv[]) {
     if (argc <= 2 || argv[1] == NULL || argv[2] == NULL) {
-        fprintf(stderr, "Arguments manquant !\nUsage: %s <STAT_MODE> <./file.csv>\n", 
+        fprintf(stderr, "Arguments manquants !\nUsage: %s <STAT_MODE> <./file.csv>\n",
             argc == 1 ? argv[0] : "(null)");
         return EXIT_FAILURE;
     }
@@ -17,8 +18,10 @@ int main(const int argc, char *argv[]) {
 
     FILE *const file = fopen(file_stat_path, "rb");
     if (file == NULL) {
-        perror("fopen: ouverture du fichier CSV");
-        fprintf(stderr, "Fichier introuvable : %s\n", file_stat_path);
+        fprintf(stderr,
+            "Erreur d'ouverture du fichier : %s\nMotif: %s\n",
+            file_stat_path,
+            strerror(errno));
         return EXIT_FAILURE;
     }
 
@@ -34,10 +37,8 @@ int main(const int argc, char *argv[]) {
     if (strcmp(stat_mode, "PLACE_DU_MORT") == 0)
         return main_dead_mans_place(file);
 
-    fprintf(
-        stderr, 
-        "Invalid stat mode: %s\nOnly YEAR_DATA, AGE_DATA, CRASH_DATA and PLACE_DU_MORT are valid\n", 
-        stat_mode
-    );
+    fprintf(stderr,
+        "Mode invalide: \"%s\"!\nSeuls YEAR_DATA, AGE_DATA, CRASH_DATA et PLACE_DU_MORT sont reconnus.\n",
+        stat_mode);
     return EXIT_FAILURE;
 }

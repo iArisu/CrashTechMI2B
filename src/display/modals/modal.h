@@ -24,12 +24,21 @@
         .sticky = NULL \
     })
 
-
+/**
+ * Represents a modal's button.
+ */
 typedef enum Button_e {
-    BTN_NONE = -1, 
-    BTN_OK = 0, 
+    BTN_NONE = -1,
+    BTN_OK = 0,
     BTN_EXIT = 1
 } ButtonId;
+
+/**
+ * Represent's the modal state.
+ * opaque.
+ */
+typedef struct ModalContextInternal_s ModalContextInternal;
+
 
 typedef enum ModalResult_e {
     ACTION_OK = 1,
@@ -54,14 +63,14 @@ typedef struct Boundaries_s {
     int end_y;
 } Boundaries;
 
-typedef bool (*modal_should_render_fn_t)(const ModalContext *ctx, void *instance);
-typedef Boundaries (*modal_render_fn_t)(const ModalContext *ctx, void *instance);
+typedef bool (*modal_should_render_fn_t)(void *instance, const struct winsize *win_size, const Coords *mouse);
+typedef Boundaries (*modal_render_fn_t)(void *instance, const struct winsize *win_size, const Coords *mouse);
 
 /** Return true to override default behavior. */
-typedef bool (*modal_handle_fn_t)(ModalContext *ctx, void *instance, KeyEvent *event, char c);
+typedef bool (*modal_handle_fn_t)(void *instance, const KeyEvent *event, ModalContext *ctx);
 
 /** Return true to prevent confirm, false to cancel (useful if you called modal_set_error). */
-typedef bool (*modal_confirm_fn_t)(ModalContext *ctx, void *instance);
+typedef bool (*modal_confirm_fn_t)(void *instance, ModalContext *ctx);
 
 typedef struct ModalOps_s {
     void *instance;
@@ -73,29 +82,13 @@ typedef struct ModalOps_s {
 
 
 
-typedef struct ModalContext_s {
-    struct winsize win_size;
-    bool loop;
-
-    Coords mouse;
-        
-    bool allow_exit;
-    ButtonId selected_button;
-    ButtonId hovering_button;
-    double last_error;
-
-    VisualText title, question, error;
-    VisualText ok_btn, exit_btn;
-
-    const char *sticky_lines;
-    size_t sticky_lines_count;
-} ModalContext;
-
 
 ModalResult execute_modal(
     const ModalProperties *props,
-    ModalOps *ops
+    const ModalOps *ops
 );
 
 
+void modal_get_mouse(const ModalContext *ctx, Coords *coords_out);
+void modal_get_win_size(const ModalContext *ctx, struct winsize *win_size_out);
 void modal_set_error(ModalContext *ctx, const char *error_message);

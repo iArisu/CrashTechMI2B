@@ -1,9 +1,12 @@
 #include "objects.h"
 
-#include <string.h>
 #include <stdio.h>
+
+#include "util.h"
 #include "display/term.h"
 
+
+/* ========= PUBLIC IMPLEMENTATION  ========= */
 
 bool coords_in_rect(const Coords *coords, const Rect *rect) {
     if (coords == NULL || rect == NULL) return false;
@@ -15,12 +18,12 @@ bool coords_in_rect(const Coords *coords, const Rect *rect) {
 }
 
 
-Rect rect(int x, int y, int width, int height) {
+Rect rect(const int x, const int y, const int width, const int height) {
     return (Rect) { .x = x, .y = y, .width = width, .height = height };
 }
 
 VisualText vtext(const char *text) {
-    return (VisualText){ .text = text, .len = text ? (int)strlen(text) : 0 };
+    return (VisualText){ .text = text, .len = text ? (int)visible_line_len(text) : 0 };
 }
 
 void visual_text_draw(const VisualText *text, const Rect *at, const char *ansi_fmt) {

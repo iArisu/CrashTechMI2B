@@ -1,22 +1,15 @@
-
-
 #include "ask_int.h"
 
 #include <assert.h>
-#include <stddef.h>
-#include <stdint.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/ioctl.h>
 
 
 #include "util.h"
 #include "display/modals/modal.h"
 #include "display/term.h"
-
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/ioctl.h>
 
 
 #define BUFFER_SIZE 11
@@ -33,13 +26,13 @@ typedef struct AskChoiceModal_s {
 } AskStringModal;
 
 
-static Boundaries render_ask_int(const ModalContext *ctx, void *instance);
+static Boundaries render_ask_int(void *instance, const struct winsize *win_size, const Coords *mouse);
 
 /** Return true to override default behavior. */
-static bool handle_ask_int(ModalContext *ctx, void *instance, KeyEvent *event, char c);
+static bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *ctx);
 
 /** Return true to cancel and show an error. */
-static bool confirm_ask_int(ModalContext *ctx, void *instance);
+static bool confirm_ask_int(void *instance, ModalContext *ctx);
 
 
 ModalResult ask_int(
@@ -74,14 +67,18 @@ ModalResult ask_int(
 
 
 
-Boundaries render_ask_int(const ModalContext *ctx, void *instance) {
+Boundaries render_ask_int(void *instance, const struct winsize *win_size, const Coords *mouse) {
+    assert(instance != NULL);
+    assert(win_size != NULL);
+    assert(mouse != NULL);
+
     AskStringModal *data = instance;
 
     const int fmt_len = (int)data->buffer_fill + 4; /*"> %s <"*/
 
     // we center the field
-    const int field_x = win_center_x(&ctx->win_size, fmt_len);
-    const int field_y = win_center_y(&ctx->win_size, 0);
+    const int field_x = win_center_x(win_size, fmt_len);
+    const int field_y = win_center_y(win_size, 0);
 
     term_set_cursor_pos(field_x, field_y);
     printf("> %s <", data->buffer);
@@ -90,11 +87,12 @@ Boundaries render_ask_int(const ModalContext *ctx, void *instance) {
 }
 
 
-bool handle_ask_int(ModalContext *ctx, void *instance, KeyEvent *event, char c) {    
+bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *ctx) {
     AskStringModal *data = instance;
     
     switch (event->kind) {
         case KEY_CHAR: {
+            const char c = event->payload.key;
             if ((data->buffer_fill == 0 && c == '-') || (unsigned char)(c - '0') <= 9) {
                 if (data->buffer_fill == BUFFER_SIZE) {
                     modal_set_error(ctx, "Nombre trop grand !");
@@ -121,7 +119,7 @@ bool handle_ask_int(ModalContext *ctx, void *instance, KeyEvent *event, char c) 
 }
 
 
-bool confirm_ask_int(ModalContext *ctx, void *instance) {
+bool confirm_ask_int(void *instance, ModalContext *ctx) {
     AskStringModal *data = instance;
 
     if (data->buffer_fill == 0 || (data->buffer_fill == 1 && data->buffer[0] == '-')) {

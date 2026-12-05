@@ -3,12 +3,15 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+
+/** Represents a pair of ints : coordinates. */
 typedef struct Coords_s {
     int x;
     int y;
 } Coords;
 
 
+/** Represents a 4-points zone : rectangle. */
 typedef struct Rect_s {
     int x;
     int y;
@@ -16,12 +19,18 @@ typedef struct Rect_s {
     int height;
 } Rect;
 
-
+/** Represents a single-line text, with visible length pre-computed. */
 typedef struct VisualText_s {
     const char *text;
     int len;
 } VisualText;
 
+
+/**
+ * Checks if the given coordinates are within the given rectangle.
+ *
+ * @warning Passing NULL to either arguments yields false.
+ */
 bool coords_in_rect(const Coords *coords, const Rect *rect);
 
 

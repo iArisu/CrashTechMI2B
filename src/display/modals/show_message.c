@@ -1,5 +1,7 @@
 #include "show_message.h"
 
+#include <assert.h>
+
 #include "display/modals/modal.h"
 #include "display/term.h"
 #include "display/term_event.h"
@@ -33,11 +35,11 @@ typedef struct ShowMessageModal_s {
     void *render_message_instance;
 } ShowMessageModal;
 
-static size_t count_max_visible_lines(const ModalContext *ctx);
+static size_t count_max_visible_lines(const struct winsize *win_size);
 
-static bool should_render_show_message(const ModalContext *ctx, void *instance);
-static Boundaries render_show_message(const ModalContext *ctx, void *instance);
-static bool handle_show_message(ModalContext *ctx, void *instance, KeyEvent *event, char c);
+static bool should_render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse);
+static Boundaries render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse);
+static bool handle_show_message(void *instance, const KeyEvent *event, ModalContext *ctx);
 
 
 ModalResult show_message_dynamic(
@@ -94,7 +96,11 @@ ModalResult show_message_static(
 }
 
 
-bool should_render_show_message(const ModalContext *ctx, void *instance) {
+bool should_render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse) {
+    assert(instance != NULL);
+    assert(win_size != NULL);
+    assert(mouse != NULL);
+
     const ShowMessageModal *data = instance;
 
     if (data->message_cached == NULL) {
@@ -104,14 +110,16 @@ bool should_render_show_message(const ModalContext *ctx, void *instance) {
     const LastRender last_render = data->last_render;
 
     const bool did_hit_cache =
-        win_size_equal(ctx->win_size, last_render.win_size) &&
+        win_size_equal(win_size, &last_render.win_size) &&
         data->scroll_offset == last_render.scroll_offset;
     
     return !did_hit_cache;
 }
 
-size_t count_max_visible_lines(const ModalContext *ctx) {
-    const unsigned short int height = ctx->win_size.ws_row;
+size_t count_max_visible_lines(const struct winsize *win_size) {
+    assert(win_size != NULL);
+
+    const unsigned short int height = win_size->ws_row;
 
     if (height < 13) {
         return 1;
@@ -119,12 +127,14 @@ size_t count_max_visible_lines(const ModalContext *ctx) {
     return (size_t)(height - 12);
 }
 
-Boundaries render_show_message(const ModalContext *ctx, void *instance) {
-    struct winsize w = ctx->win_size;
+Boundaries render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse) {
+    assert(instance != NULL);
+    assert(win_size != NULL);
+    assert(mouse != NULL);
+
     ShowMessageModal *data = instance;
 
-    size_t max_visible_lines = count_max_visible_lines(ctx);
-
+    size_t max_visible_lines = count_max_visible_lines(win_size);
 
     const char *message = data->message_cached;
     if (data->is_dynamic || data->message_cached == NULL) {
@@ -144,7 +154,7 @@ Boundaries render_show_message(const ModalContext *ctx, void *instance) {
         }
 
         if (data->is_dynamic) {
-            data->render_dynamic(ctx->win_size, data->render_message_instance, fmtstream);
+            data->render_dynamic(win_size, data->render_message_instance, fmtstream);
         } else {
             data->render_static(data->render_message_instance, fmtstream);
         }
@@ -167,7 +177,7 @@ Boundaries render_show_message(const ModalContext *ctx, void *instance) {
 
     // ansi starts coords at 1
     // we center the field
-    int center_y = ((w.ws_row - (int)visible_lines) / 2) + 1;
+    int center_y = win_center_y(win_size, (int)visible_lines);
     if (center_y < 2) {
         center_y = 2;
     }
@@ -178,7 +188,7 @@ Boundaries render_show_message(const ModalContext *ctx, void *instance) {
     // Top scroll indicator
     if (is_scrollable) {
         const char *up_indicator = data->scroll_offset ? "▲" : " ";
-        int ind_x = ((w.ws_col - 1) / 2) + 1;
+        const int ind_x = win_center_x(win_size, 1);
         term_set_cursor_pos(ind_x, center_y - 1);
         printf("%s", up_indicator);
     }
@@ -197,7 +207,7 @@ Boundaries render_show_message(const ModalContext *ctx, void *instance) {
             size_t visible_len = visible_line_len(&message[off]);
 
             
-            int center_x = ((w.ws_col - (int)visible_len) / 2) + 1;
+            int center_x = win_center_x(win_size, (int)visible_len);
             
             if (center_x < 1) {
                 center_x = 1;
@@ -216,12 +226,12 @@ Boundaries render_show_message(const ModalContext *ctx, void *instance) {
     // Bottom scroll indicator
     if (is_scrollable) {
         const char *down_indicator = (data->scroll_offset + visible_lines < data->line_count) ? "▼" : " ";
-        int ind_x = ((w.ws_col - 1) / 2) + 1;
+        int ind_x = win_center_x(win_size, 1);
         term_set_cursor_pos(ind_x, bottom_y + 1);
         printf("%s", down_indicator);
     }
 
-    data->last_render.win_size = ctx->win_size;
+    data->last_render.win_size = *win_size;
     data->last_render.scroll_offset = data->scroll_offset;
 
     return (Boundaries) {
@@ -231,11 +241,16 @@ Boundaries render_show_message(const ModalContext *ctx, void *instance) {
 }
 
 
-bool handle_show_message(ModalContext *ctx, void *instance, KeyEvent *event, char c) {
-    (void)c;
+bool handle_show_message(void *instance, const KeyEvent *event, ModalContext *ctx) {
+    assert(instance != NULL);
+    assert(event != NULL);
+    assert(ctx != NULL);
     ShowMessageModal *data = instance;
 
-    size_t max_visible_lines = count_max_visible_lines(ctx);
+    struct winsize win_size;
+    modal_get_win_size(ctx, &win_size);
+
+    size_t max_visible_lines = count_max_visible_lines(&win_size);
 
     if (data->line_count <= max_visible_lines) {
         return false;

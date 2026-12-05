@@ -1,17 +1,37 @@
 
 #include "display/term_event.h"
 
+#include <assert.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
 
 
+
+/* ========= PRIVATE DEFINITIONS  ========= */
+
+// SGR bits
 #define MOUSE_MOTION_BIT (1 << 5) // 32 (0x20)
 #define MOUSE_WHEEL_BIT  (1 << 6) // 64 (0x40)
 
+/**
+ * Parses an SGR mouse event.
+ * Starts right after '\033[<'.
+ *
+ * @pre @p out non-null
+ *
+ * @param out The KeyEvent to fill.
+ * @return
+ */
+static bool parse_sgr_mouse(KeyEvent *out);
 
 
-KeyEvent read_key(char *out_char) {
+
+/* ========= PUBLIC IMPLEMENTATION  ========= */
+
+void read_key(KeyEvent *out_event) {
+    if (out_event == NULL) return;
+
     KeyEvent event = { .kind = KEY_NONE };
 
     char c;
@@ -99,19 +119,24 @@ KeyEvent read_key(char *out_char) {
 
             default: {
                 event.kind = KEY_CHAR;
-                if (out_char != NULL) {
-                    *out_char = c;
-                }
+                event.payload.key = c;
             }
         }
     } else {
         event.kind = KEY_NONE;
     }
 
-    return event;
+    *out_event = event;
 }
 
-bool parse_sgr_mouse(KeyEvent *out) {
+
+
+
+/* ========= PRIVATE IMPLEMENTATION  ========= */
+
+static bool parse_sgr_mouse(KeyEvent *out) {
+    assert(out != NULL);
+
     // Biggest SGR payload (like) "65;1920;1080" is 12 chars
     char buf[64]; // enough
 
@@ -122,17 +147,18 @@ bool parse_sgr_mouse(KeyEvent *out) {
         if (c == 'M' || c == 'm') {
             buf[buff_idx] = '\0';
             int cb = 0, cx = 0, cy = 0;
-            if (out && sscanf(buf, "%d;%d;%d", &cb, &cx, &cy) == 3) {
-                out->payload.mouse.button = cb;
-                out->payload.mouse.wheel = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT;
-                out->payload.mouse.move = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_MOTION_BIT;
-                out->payload.mouse.mouse_x = cx;
-                out->payload.mouse.mouse_y = cy;
-                out->payload.mouse.pressed = (
-                    !out->payload.mouse.move 
-                    && !out->payload.mouse.wheel 
-                    && c == 'M'
-                );
+            if (sscanf(buf, "%d;%d;%d", &cb, &cx, &cy) == 3) {
+                out->payload.mouse = (MousePayload) {
+                    .button = cb,
+                    .wheel = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT,
+                    .move = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_MOTION_BIT,
+                    .coords = { .x = cx, .y = cy },
+                    .pressed = (
+                        !out->payload.mouse.move
+                        && !out->payload.mouse.wheel
+                        && c == 'M'
+                    ),
+                };
                 return true;
             }
             return false;
@@ -148,5 +174,6 @@ bool parse_sgr_mouse(KeyEvent *out) {
             return false;
         }
     }
+
     return false;
 }
