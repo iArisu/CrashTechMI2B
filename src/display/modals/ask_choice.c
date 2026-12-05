@@ -70,7 +70,7 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
     // ansi starts coords at 1
     // we center the field
     //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-    const int field_y = win_center_x(win_size, (int)data->choices_len);
+    const int field_y = win_center_y(win_size, (int)data->choices_len);
 
     const int end_y = field_y + (int)data->choices_len;
 
