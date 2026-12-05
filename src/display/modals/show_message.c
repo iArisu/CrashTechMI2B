@@ -154,7 +154,7 @@ Boundaries render_show_message(void *instance, const struct winsize *win_size, c
         }
 
         if (data->is_dynamic) {
-            data->render_dynamic(win_size, data->render_message_instance, fmtstream);
+            data->render_dynamic(data->render_message_instance, win_size, fmtstream);
         } else {
             data->render_static(data->render_message_instance, fmtstream);
         }

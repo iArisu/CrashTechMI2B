@@ -380,7 +380,7 @@ static void handle_input(ModalContext *ctx, const ModalOps *ops, const Chrome *c
                         ctx->selected_button = BTN_OK;
 
                         // ops->confirm: returns true to accept, false to cancel OK (and show error?).
-                        if (ops->confirm == NULL || ops->confirm(ctx, ops->instance)) {
+                        if (ops->confirm == NULL || ops->confirm(ops->instance, ctx)) {
                             // returned true, accept close modal
                             ctx->loop = false;
                         }
@@ -407,7 +407,7 @@ static void handle_input(ModalContext *ctx, const ModalOps *ops, const Chrome *c
 
                 if (ctx->selected_button == BTN_OK) {
                     // confirm returns false to cancel and (possibly show an error)
-                    if (ops->confirm == NULL || ops->confirm(ctx, ops->instance)) {
+                    if (ops->confirm == NULL || ops->confirm(ops->instance, ctx)) {
                         // returned true, accept close modal
                         ctx->loop = false;
                     }

@@ -51,9 +51,9 @@ int main_crash_data(FILE *file) {
             break;
         }
 
-        uint64_t key = derive_node_key(year, collision_id);
+        const uint64_t key = derive_node_key(year, collision_id);
 
-        ModalResult result = show_message_static(
+        const ModalResult result = show_message_static(
             &MODAL("CRASH_DATA", NULL, "Retour", "Quitter"), 
             &(RenderData) {
                 .year = year,
@@ -75,7 +75,7 @@ int main_crash_data(FILE *file) {
 }
 
 
-const char *gender_to_string(int8_t gender) {
+const char *gender_to_string(const int8_t gender) {
     switch (gender) {
         case 1: return "Homme";
         case 2: return "Femme";
@@ -83,7 +83,7 @@ const char *gender_to_string(int8_t gender) {
     }
 }
 
-const char *user_type_to_string(int8_t gender) {
+const char *user_type_to_string(const int8_t gender) {
     switch (gender) {
         case 1: return "Conducteur";
         case 2: return "Passager";
@@ -92,7 +92,7 @@ const char *user_type_to_string(int8_t gender) {
     }
 }
 
-const char *severity_to_string(int8_t severity) {
+const char *severity_to_string(const int8_t severity) {
     switch (severity) {
         case 1: return "indemne";
         case 2: return "tué";
@@ -101,7 +101,7 @@ const char *severity_to_string(int8_t severity) {
     }
 }
 
-const char *purpose_to_string(int8_t purpose) {
+const char *purpose_to_string(const int8_t purpose) {
     switch (purpose) {
         case -1:
         case 0: return "Non renseigné";
@@ -157,7 +157,7 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
 }
 
 void crash_data_render(void *render_data, FILE *fmt) {
-    RenderData *data = render_data;
+    const RenderData *data = render_data;
 
     int16_t year = data->year;
     uint32_t collision_id = data->collision_id;

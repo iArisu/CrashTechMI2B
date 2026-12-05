@@ -119,7 +119,7 @@ bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *ctx) {
 }
 
 
-bool confirm_ask_int(void *instance, ModalContext *ctx) {
+static bool confirm_ask_int(void *instance, ModalContext *ctx) {
     AskStringModal *data = instance;
 
     if (data->buffer_fill == 0 || (data->buffer_fill == 1 && data->buffer[0] == '-')) {
