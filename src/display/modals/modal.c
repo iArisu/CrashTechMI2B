@@ -7,11 +7,11 @@
 
 #include "display/term.h"
 #include "display/term_event.h"
-#include "util.h"
+#include "utils/util.h"
 
 
 
-/* ========= PRIVATE DEFINITIONS  ========= */
+/* ========= PRIVATE DEFINITIONS ========= */
 
 
 /**
@@ -109,7 +109,7 @@ static void handle_input(ModalContext *ctx, const ModalOps *ops, const Chrome *c
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 ModalResult execute_modal(
     const ModalProperties *props,
@@ -119,7 +119,7 @@ ModalResult execute_modal(
 
     // Exit is allowed if, and only if, the string passed as
     // exit button is non-NULL.
-    const bool allow_exit = props->exit_btn != NULL;
+    const bool allow_exit = props->exit != NULL;
 
     const char *sticky = props->sticky;
     const size_t sticky_lines = sticky ? count_lines(sticky) : 0;
@@ -140,8 +140,8 @@ ModalResult execute_modal(
         .title = vtext(props->title),
         .error = vtext(NULL),
         .question = vtext(props->question),
-        .ok_btn = vtext(props->ok_btn ? props->ok_btn : "OK"),
-        .exit_btn = vtext(props->exit_btn),
+        .ok_btn = vtext(props->ok ? props->ok : "OK"),
+        .exit_btn = vtext(props->exit),
 
         .sticky_lines = sticky,
         .sticky_lines_count = sticky_lines,
@@ -252,7 +252,7 @@ void modal_set_error(ModalContext *ctx, const char *error_message) {
 
 
 
-/* ========= PRIVATE IMPLEMENTATION  ========= */
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 
 static Chrome chrome_compute(const ModalContext *ctx, const Boundaries bounds) {

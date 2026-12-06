@@ -7,14 +7,14 @@
 #include <sys/ioctl.h>
 
 
-#include "util.h"
+#include "utils/util.h"
 #include "display/modals/modal.h"
 #include "display/term.h"
 
 
 
 
-/* ========= PRIVATE DEFINITIONS  ========= */
+/* ========= PRIVATE DEFINITIONS ========= */
 
 #define BUFFER_SIZE 11
 
@@ -41,7 +41,7 @@ static bool confirm_ask_int(void *instance, ModalContext *ctx);
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 ModalResult ask_int(
     const ModalProperties *props,
@@ -76,7 +76,7 @@ ModalResult ask_int(
 
 
 
-/* ========= PRIVATE IMPLEMENTATION  ========= */
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 static Boundaries render_ask_int(void *instance, const struct winsize *win_size, const Coords *mouse) {
     assert(instance != NULL);

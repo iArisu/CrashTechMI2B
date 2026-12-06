@@ -2,11 +2,11 @@
 
 #include <stdio.h>
 
-#include "util.h"
+#include "../utils/util.h"
 #include "display/term.h"
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 bool coords_in_rect(const Coords *coords, const Rect *rect) {
     if (coords == NULL || rect == NULL) return false;

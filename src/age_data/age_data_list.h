@@ -26,7 +26,7 @@ typedef struct GenderStatistics_s {
     int counts[TYPE_COUNT];
 } GenderStatistics;
 
-typedef struct AgeDataNode_s{
+typedef struct AgeDataNode_s {
     int16_t age;
 
     GenderStatistics stats[GENDER_COUNT];
@@ -38,8 +38,13 @@ typedef struct AgeDataNode_s{
 AgeDataNode *age_data_load(FILE *file);
 void age_data_free(AgeDataNode *list);
 
-AgeDataNode *age_data_create_node(int16_t age);
 AgeDataNode *age_data_find_age(AgeDataNode *list, int16_t age);
+int age_data_compute_stat(
+    const AgeDataNode *node,
+    GenderQuery gender,
+    UserPositionQuery type
+);
+
 
 
 

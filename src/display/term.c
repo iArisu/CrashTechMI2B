@@ -5,7 +5,7 @@
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 
 void term_hide_cursor(void) {

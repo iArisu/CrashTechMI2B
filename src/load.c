@@ -2,7 +2,7 @@
 
 #include <assert.h>
 
-#include "util.h"
+#include "utils/util.h"
 
 #include <ctype.h>
 #include <stdint.h>
@@ -11,7 +11,7 @@
 
 
 
-/* ========= PRIVATE DEFINITIONS  ========= */
+/* ========= PRIVATE DEFINITIONS ========= */
 
 /**
  * Returns true on success, false on fail.
@@ -21,7 +21,7 @@ static bool parse_line(const char *line, size_t read, CarCrashCSVRow *out);
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 bool read_crash_row(FILE *file, CarCrashCSVRow *out) {
     if (file == NULL || out == NULL) return false;
@@ -39,7 +39,7 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out) {
 
 
 
-/* ========= PRIVATE IMPLEMENTATION  ========= */
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out) {
     assert(line != NULL);

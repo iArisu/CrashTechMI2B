@@ -10,11 +10,11 @@
 #include <string.h>
 #include <sys/ioctl.h>
 
-#include "util.h"
+#include "utils/util.h"
 
 
 
-/* ========= PRIVATE DEFINITIONS  ========= */
+/* ========= PRIVATE DEFINITIONS ========= */
 
 typedef struct AskChoiceModal_s {
     size_t choice;
@@ -35,16 +35,21 @@ static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContex
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 
 ModalResult ask_choice(
     const ModalProperties *props,
     char *choices[],
-    const size_t choices_len,
     const size_t start_choice,
     size_t *out_result
 ) {
+    // NULL terminated choices
+    size_t choices_len = 0;
+    while (choices[choices_len] != NULL) {
+        choices_len++;
+    }
+
     AskChoiceModal data = {
         .choice = (start_choice < choices_len ? start_choice : 0),
         .choices_len = choices_len,
@@ -69,7 +74,7 @@ ModalResult ask_choice(
 
 
 
-/* ========= PRIVATE IMPLEMENTATION  ========= */
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 static Boundaries render_ask_choice(void *instance, const struct winsize* win_size, const Coords *mouse) {
     assert(instance != NULL);
@@ -136,7 +141,7 @@ static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContex
             // ansi starts coords at 1
             // we center the field
             //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-            const int field_y = win_center_x(&w, (int)data->choices_len);
+            const int field_y = win_center_y(&w, (int)data->choices_len);
 
             for (size_t i = 0; i < data->choices_len; i++) {
                 const int width = (int)strlen(data->choices[i]) + 4;

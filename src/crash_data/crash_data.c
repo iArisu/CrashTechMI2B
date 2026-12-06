@@ -28,8 +28,6 @@ static const char *user_type_to_string(int8_t gender);
 static const char *severity_to_string(int8_t severity);
 static const char *purpose_to_string(int8_t purpose);
 
-
-
 static void crash_data_render(void *render_data, FILE *fmt);
 static ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
 
@@ -41,8 +39,8 @@ int main_crash_data(FILE *file) {
     display_open(&display);
 
     while (1) {
-        int16_t year;
-        uint32_t collision_id;
+        int16_t year = 0;
+        uint32_t collision_id = 0;
 
         if (ask_user_year_and_id(
             &year,
@@ -54,7 +52,11 @@ int main_crash_data(FILE *file) {
         const uint64_t key = derive_node_key(year, collision_id);
 
         const ModalResult result = show_message_static(
-            &MODAL("CRASH_DATA", NULL, "Retour", "Quitter"), 
+            &(ModalProperties) {
+                .title = "CRASH_DATA",
+                .ok = "Retour",
+                .exit = "Quitter"
+            },
             &(RenderData) {
                 .year = year,
                 .collision_id = collision_id,
@@ -75,7 +77,7 @@ int main_crash_data(FILE *file) {
 }
 
 
-const char *gender_to_string(const int8_t gender) {
+static const char *gender_to_string(const int8_t gender) {
     switch (gender) {
         case 1: return "Homme";
         case 2: return "Femme";
@@ -83,7 +85,7 @@ const char *gender_to_string(const int8_t gender) {
     }
 }
 
-const char *user_type_to_string(const int8_t gender) {
+static const char *user_type_to_string(const int8_t gender) {
     switch (gender) {
         case 1: return "Conducteur";
         case 2: return "Passager";
@@ -92,7 +94,7 @@ const char *user_type_to_string(const int8_t gender) {
     }
 }
 
-const char *severity_to_string(const int8_t severity) {
+static const char *severity_to_string(const int8_t severity) {
     switch (severity) {
         case 1: return "indemne";
         case 2: return "tué";
@@ -101,7 +103,7 @@ const char *severity_to_string(const int8_t severity) {
     }
 }
 
-const char *purpose_to_string(const int8_t purpose) {
+static const char *purpose_to_string(const int8_t purpose) {
     switch (purpose) {
         case -1:
         case 0: return "Non renseigné";
@@ -116,7 +118,7 @@ const char *purpose_to_string(const int8_t purpose) {
     }
 }
 
-ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
+static ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     assert(year_out != NULL);
     assert(collision_out != NULL);
 
@@ -125,44 +127,39 @@ ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     int64_t year, collision;
 
     if ((result = ask_int(
-        &MODAL("CRASH_DATA", "Année de l'accident ?", "Suivant", "Quitter"),
+        &(ModalProperties) { .title = "CRASH_DATA", .question = "Année de l'accident ?", .ok = "Suivant", .exit = "Quitter", },
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
         2024,
         &year
     )) != ACTION_OK) {
-        return result;
+        return ACTION_EXIT;
     }
 
     if ((result = ask_int(
-        &MODAL("CRASH_DATA", "Identifiant de la collision ?", "Suivant", "Quitter"),
+        &(ModalProperties) { .title = "CRASH_DATA", .question = "Identifiant de la collision ?", .ok = "Suivant", .exit = "Quitter", },
         "Identifiant invalide, il doit être compris entre 0 et 4294967295",
         0,
         UINT32_MAX,
         &collision
     )) != ACTION_OK) {
-        return result;
+        return ACTION_EXIT;
     }
     
 
-    if (year_out != NULL) {
-        *year_out = (int16_t)year;
-    }
-
-    if (collision_out != NULL) {
-        *collision_out = (uint32_t)collision;
-    }
+    *year_out = (int16_t)year;
+    *collision_out = (uint32_t)collision;
 
     return result;
 }
 
-void crash_data_render(void *render_data, FILE *fmt) {
+static void crash_data_render(void *render_data, FILE *fmt) {
     const RenderData *data = render_data;
 
-    int16_t year = data->year;
-    uint32_t collision_id = data->collision_id;
-    bool year_exists = data->year_exists;
-    CrashDataAVL *node = data->node;
+    const int16_t year = data->year;
+    const uint32_t collision_id = data->collision_id;
+    const bool year_exists = data->year_exists;
+    const CrashDataAVL *node = data->node;
     
     if (year_exists) {
         if (node == NULL) {
@@ -171,12 +168,12 @@ void crash_data_render(void *render_data, FILE *fmt) {
             fprintf(fmt, "Année %u, identifiant: %u\n\n", year, collision_id);
             fprintf(fmt, ".. Véhicules impliqués ..\n");
 
-            VehiclesLinkedNode *iter = node->vehicles;
+            const VehiclesLinkedNode *iter = node->vehicles;
             while (iter != NULL) {
                 fprintf(fmt, "\n → Véhicule %s, but : %s ←\n", 
                     iter->vehicle_id, purpose_to_string(iter->purpose));
-                
-                InjuredLinkedNode *iter_injured = iter->victims;
+
+                const InjuredLinkedNode *iter_injured = iter->victims;
                 while (iter_injured != NULL) {
                     if (iter_injured->age >= 0) {
                         fprintf(fmt, "    ↪ Blessé %d ", iter_injured->age);

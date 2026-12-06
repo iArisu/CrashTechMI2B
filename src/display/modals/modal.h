@@ -6,24 +6,6 @@
 #include <sys/ioctl.h>
 
 
-#define MODAL_STICKY(TITLE, QUESTION, OK_BTN, EXIT_BTN, STICKY) \
-    ((ModalProperties) { \
-        .title = TITLE, \
-        .question = QUESTION, \
-        .ok_btn = OK_BTN, \
-        .exit_btn = EXIT_BTN, \
-        .sticky = STICKY \
-    })
-
-#define MODAL(TITLE, QUESTION, OK_BTN, EXIT_BTN) \
-    ((ModalProperties) { \
-        .title = TITLE, \
-        .question = QUESTION, \
-        .ok_btn = OK_BTN, \
-        .exit_btn = EXIT_BTN, \
-        .sticky = NULL \
-    })
-
 /**
  * Represents a modal's button.
  */
@@ -49,8 +31,8 @@ typedef enum ModalResult_e {
 typedef struct ModalProperties_s {
     const char *title;
     const char *question;
-    const char *ok_btn;
-    const char *exit_btn;
+    const char *ok;
+    const char *exit;
     const char *sticky;
 } ModalProperties;
 

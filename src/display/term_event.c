@@ -8,7 +8,7 @@
 
 
 
-/* ========= PRIVATE DEFINITIONS  ========= */
+/* ========= PRIVATE DEFINITIONS ========= */
 
 // SGR bits
 #define MOUSE_MOTION_BIT (1 << 5) // 32 (0x20)
@@ -27,7 +27,7 @@ static bool parse_sgr_mouse(KeyEvent *out);
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 void read_key(KeyEvent *out_event) {
     if (out_event == NULL) return;
@@ -132,7 +132,7 @@ void read_key(KeyEvent *out_event) {
 
 
 
-/* ========= PRIVATE IMPLEMENTATION  ========= */
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 static bool parse_sgr_mouse(KeyEvent *out) {
     assert(out != NULL);
@@ -148,14 +148,17 @@ static bool parse_sgr_mouse(KeyEvent *out) {
             buf[buff_idx] = '\0';
             int cb = 0, cx = 0, cy = 0;
             if (sscanf(buf, "%d;%d;%d", &cb, &cx, &cy) == 3) {
+                const bool is_wheel = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT;
+                const bool is_move = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_MOTION_BIT;
+
                 out->payload.mouse = (MousePayload) {
                     .button = cb,
-                    .wheel = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_WHEEL_BIT,
-                    .move = (cb & (MOUSE_WHEEL_BIT | MOUSE_MOTION_BIT)) == MOUSE_MOTION_BIT,
+                    .wheel = is_wheel,
+                    .move = is_move,
                     .coords = { .x = cx, .y = cy },
                     .pressed = (
-                        !out->payload.mouse.move
-                        && !out->payload.mouse.wheel
+                        !is_move
+                        && !is_wheel
                         && c == 'M'
                     ),
                 };

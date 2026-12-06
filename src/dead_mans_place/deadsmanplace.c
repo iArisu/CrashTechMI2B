@@ -75,7 +75,11 @@ int main_dead_mans_place(FILE *file) {
         }
         
         if (show_message_static(
-            &MODAL("PLACE_DU_MORT", NULL, "Retour", "Quitter"), 
+            &(ModalProperties){
+                .title = "PLACE_DU_MORT",
+                .ok = "Retour",
+                .exit = "Quitter"
+            },
             &data,
             &count_dead_mans_place_render
         ) != ACTION_EXIT) {
@@ -95,12 +99,17 @@ ModalResult ask_user_mode_and_year(
 ) {
     size_t choice;
     if (ask_choice(
-        &MODAL("PLACE_DU_MORT", "Type de pourcentage ?", "Suivant", "Quitter"),
+        &(ModalProperties) {
+            .title = "PLACE_DU_MORT",
+            .question = "Type de pourcentage ?",
+            .ok = "Suivant",
+            .exit = "Quitter"
+        },
         (char *[]) {
             "      Global     ",
-            " Choisir l'année "
+            " Choisir l'année ",
+            NULL
         },
-        2,
         (size_t)(mode_out ? *mode_out : 0),
         &choice
     ) != ACTION_OK) {
@@ -120,7 +129,7 @@ ModalResult ask_user_mode_and_year(
 
     // can be merged with a single return
     if (ask_int(
-        &MODAL("PLACE_DU_MORT", "Année à étudier ?", "Suivant", "Quitter"),
+        &(ModalProperties) { .title = "PLACE_DU_MORT", .question = "Année à étudier ?", .ok = "Suivant", .exit = "Quitter", },
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
         2024,

@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 void display_open(Display *display_out) {
     if (display_out == NULL) {

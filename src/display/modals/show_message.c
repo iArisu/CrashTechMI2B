@@ -5,7 +5,7 @@
 #include "display/modals/modal.h"
 #include "display/term.h"
 #include "display/term_event.h"
-#include "util.h"
+#include "utils/util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +14,7 @@
 
 
 
-/* ========= PRIVATE DEFINITIONS  ========= */
+/* ========= PRIVATE DEFINITIONS ========= */
 
 typedef struct LastRender_s {
     struct winsize win_size;
@@ -46,7 +46,7 @@ static bool handle_show_message(void *instance, const KeyEvent *event, ModalCont
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 ModalResult show_message_dynamic(
     const ModalProperties *props,
@@ -104,7 +104,7 @@ ModalResult show_message_static(
 
 
 
-/* ========= PRIVATE IMPLEMENTATION  ========= */
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 static size_t count_max_visible_lines(const struct winsize *win_size) {
     assert(win_size != NULL);

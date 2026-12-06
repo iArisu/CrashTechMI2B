@@ -12,7 +12,7 @@
 
 
 
-/* ========= PUBLIC IMPLEMENTATION  ========= */
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 double get_time_millis(void) {
     struct timeval t;
