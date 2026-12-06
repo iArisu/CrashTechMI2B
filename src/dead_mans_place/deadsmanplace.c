@@ -102,8 +102,7 @@ ModalResult ask_user_mode_and_year(
         &(ModalProperties) {
             .title = "PLACE_DU_MORT",
             .question = "Type de pourcentage ?",
-            .ok = "Suivant",
-            .exit = "Quitter"
+            DEFAULT_BUTTONS
         },
         (char *[]) {
             "      Global     ",
@@ -129,7 +128,7 @@ ModalResult ask_user_mode_and_year(
 
     // can be merged with a single return
     if (ask_int(
-        &(ModalProperties) { .title = "PLACE_DU_MORT", .question = "Année à étudier ?", .ok = "Suivant", .exit = "Quitter", },
+        &(ModalProperties) { .title = "PLACE_DU_MORT", .question = "Année à étudier ?", DEFAULT_BUTTONS, },
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
         2024,

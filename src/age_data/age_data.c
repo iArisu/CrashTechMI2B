@@ -35,7 +35,7 @@ typedef enum StatisticsMode_e {
 } StatisticsMode;
 
 typedef struct GraphSettings_s {
-    AgeDataNode *list;
+    const AgeDataNode *list;
     StatisticsMode mode;
     GenderQuery gender;
     UserPositionQuery type;
@@ -78,7 +78,7 @@ int main_age_data(FILE *file) {
 
 /* ========= PRIVATE IMPLEMENTATION ========= */
 
-static ModalResult age_ask_mode(StatisticsMode *mode) {
+static bool age_ask_mode(StatisticsMode *mode) {
     assert(mode != NULL);
 
     size_t chosen;
@@ -86,8 +86,7 @@ static ModalResult age_ask_mode(StatisticsMode *mode) {
         &(ModalProperties) {
             .title = "AGE_DATA",
             .question = "Comment souhaitez-vous consulter les statistiques ?",
-            .ok = "Suivant",
-            .exit = "Quitter",
+            DEFAULT_BUTTONS,
             .sticky = "<...> par âge"
         },
         (char*[]) {
@@ -98,16 +97,16 @@ static ModalResult age_ask_mode(StatisticsMode *mode) {
         0,
         &chosen
     ) != ACTION_OK) {
-        return ACTION_EXIT;
+        return false;
     }
 
     *mode = (chosen == 0)
         ? BY_USER_TYPE
         : BY_USER_GENDER;
-    return ACTION_OK;
+    return true;
 }
 
-static ModalResult age_ask_should_filter(bool *should_filter) {
+static bool age_ask_should_filter(bool *should_filter) {
     assert(should_filter != NULL);
 
     size_t chosen;
@@ -115,8 +114,7 @@ static ModalResult age_ask_should_filter(bool *should_filter) {
         &(ModalProperties) {
             .title = "AGE_DATA",
             .question = "Souhaitez-vous appliquer des filtres ?",
-            .ok = "Suivant",
-            .exit = "Quitter",
+            DEFAULT_BUTTONS,
         },
         (char*[]) {
             "Oui",
@@ -126,14 +124,14 @@ static ModalResult age_ask_should_filter(bool *should_filter) {
         0,
         &chosen
     ) != ACTION_OK) {
-        return ACTION_EXIT;
+        return false;
     }
 
     *should_filter = chosen == 0 ? true : false;
-    return ACTION_OK;
+    return true;
 }
 
-static ModalResult age_ask_filters(GenderQuery *gender, UserPositionQuery *position) {
+static bool age_ask_filters(GenderQuery *gender, UserPositionQuery *position) {
     assert(gender != NULL);
     assert(position != NULL);
 
@@ -142,8 +140,7 @@ static ModalResult age_ask_filters(GenderQuery *gender, UserPositionQuery *posit
         &(ModalProperties) {
             .title = "AGE_DATA",
             .question = "Filtre par genre",
-            .ok = "Suivant",
-            .exit = "Quitter",
+            DEFAULT_BUTTONS,
         },
         (char*[]) {
             "Homme",
@@ -155,7 +152,7 @@ static ModalResult age_ask_filters(GenderQuery *gender, UserPositionQuery *posit
         3,
         &chosen
     ) != ACTION_OK) {
-        return ACTION_EXIT;
+        return false;
     }
 
     *gender = chosen == 0 ? GENDER_MALE :
@@ -165,7 +162,7 @@ static ModalResult age_ask_filters(GenderQuery *gender, UserPositionQuery *posit
 
 
     if (ask_choice(
-        &(ModalProperties) { .title = "AGE_DATA", .question = "Filtre par position", .ok = "Suivant", .exit = "Quitter", },
+        &(ModalProperties) { .title = "AGE_DATA", .question = "Filtre par position", DEFAULT_BUTTONS, },
         (char*[]) {
             "Conducteur",
             "Passager",
@@ -176,7 +173,7 @@ static ModalResult age_ask_filters(GenderQuery *gender, UserPositionQuery *posit
         3,
         &chosen
     ) != ACTION_OK) {
-        return ACTION_EXIT;
+        return false;
     }
 
     switch (chosen) {
@@ -188,29 +185,19 @@ static ModalResult age_ask_filters(GenderQuery *gender, UserPositionQuery *posit
         case 3: *position = POS_ALL;        break;
     }
 
-    return ACTION_OK;
+    return true;
 }
 
 static void age_display(AgeDataNode *list) {
     while (1) {
         StatisticsMode mode;
-        if (age_ask_mode(&mode) != ACTION_OK) {
-            break;
-        }
-
         bool filter;
-        if (age_ask_should_filter(&filter) != ACTION_OK) {
-            break;
-        }
-
         GenderQuery gender = GENDER_ALL;
         UserPositionQuery position = POS_ALL;
 
-        if (filter) {
-            if (age_ask_filters(&gender, &position) != ACTION_OK) {
-                break;
-            }
-        }
+        if (!age_ask_mode(&mode)) break;
+        if (!age_ask_should_filter(&filter)) break;
+        if (filter && !age_ask_filters(&gender, &position)) break;
 
         if (show_message_dynamic(
             &(ModalProperties) {
@@ -239,7 +226,7 @@ static void age_display(AgeDataNode *list) {
 void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE *fmt) {
     const GraphSettings *graph = graph_settings;
 
-    AgeDataNode *list = graph->list;
+    const AgeDataNode *list = graph->list;
     const StatisticsMode mode = graph->mode;
     const GenderQuery gender = graph->gender;
     const UserPositionQuery position = graph->type;
@@ -250,7 +237,7 @@ void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE
     int max_count = INT32_MIN;
 
     // find max
-    AgeDataNode *iter = list;
+    const AgeDataNode *iter = list;
     while (iter != NULL)
     {
         const int count = mode == BY_USER_TYPE
@@ -265,84 +252,75 @@ void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE
     }
 
     // print
+    BarElement *elements = mode == BY_USER_TYPE
+        ? (BarElement[3]){
+            {.color = COLOR_DRIVER, .gender = gender, .position = POS_DRIVER,},
+            {.color = COLOR_PASSENGER, .gender = gender, .position = POS_PASSENGER,},
+            {.color = COLOR_PEDESTRIAN, .gender = gender, .position = POS_PEDESTRIAN,},
+        }
+        : (BarElement[3]){
+            {.color = COLOR_MALE, .gender = GENDER_MALE, .position = position},
+            {.color = COLOR_FEMALE, .gender = GENDER_FEMALE, .position = position},
+            {.color = COLOR_OTHER, .gender = GENDER_OTHER, .position = position},
+        };
+
     iter = list;
     while (iter != NULL) {
-        BarElement elements[3];
+        const int sum_count = mode == BY_USER_TYPE
+            ? age_data_compute_stat(iter, gender, POS_ALL)
+            : age_data_compute_stat(iter, GENDER_ALL, position);
 
-        if (mode == BY_USER_TYPE || mode == BY_USER_GENDER) {
-            if (mode == BY_USER_TYPE) {
-                memcpy(elements, (BarElement[3]) {
-                    { .color = COLOR_DRIVER,     .gender = gender, .position = POS_DRIVER,     },
-                    { .color = COLOR_PASSENGER,  .gender = gender, .position = POS_PASSENGER,  },
-                    { .color = COLOR_PEDESTRIAN, .gender = gender, .position = POS_PEDESTRIAN, },
-                }, sizeof(BarElement[3]));
+        float sum_ratio = 0.0f;
+
+        // compute exact segment widths so padding + segments == (int)bar_size
+        int total_bar_len = 0;
+
+        for (int i = 0; i < 3; i++) {
+            BarElement *element = &elements[i];
+
+            if ((mode == BY_USER_TYPE && (position == POS_ALL || position == element->position)) ||
+                (mode == BY_USER_GENDER && (gender == GENDER_ALL || gender == element->gender))) {
+                const float count = (float)age_data_compute_stat(iter, element->gender, element->position);
+
+                // fixed-width percentages
+                const float bar_ratio = (max_count > 0) ? (count / (float)max_count) : 0.0f;
+                const float ratio = (sum_count > 0) ? (count / (float)sum_count) : 0.0f;
+
+
+                element->bar_size = (int)((float)bar_size * bar_ratio);
+                sum_ratio += ratio;
+                fprintf(fmt, "%s%6.2f%% " RESET, element->color, ratio * 100.0f);
             } else {
-                memcpy(elements, (BarElement[3]) {
-                    { .color = COLOR_MALE,     .gender = GENDER_MALE,   .position = position },
-                    { .color = COLOR_FEMALE,   .gender = GENDER_FEMALE, .position = position },
-                    { .color = COLOR_OTHER,    .gender = GENDER_OTHER,  .position = position },
-                }, sizeof(BarElement[3]));
+                element->bar_size = 0;
             }
 
-
-            const int sum_count = mode == BY_USER_TYPE
-                ? age_data_compute_stat(iter, gender, POS_ALL)
-                : age_data_compute_stat(iter, GENDER_ALL, position);
-
-            float sum_ratio = 0.0f;
-
-            // compute exact segment widths so padding + segments == (int)bar_size
-            int total_bar_len = 0;
-
-            for (int i = 0; i < 3; i++) {
-                BarElement *element = &elements[i];
-
-                if ((mode == BY_USER_TYPE && (position == POS_ALL || position == element->position)) ||
-                    (mode == BY_USER_GENDER && (gender == GENDER_ALL || gender == element->gender))) {
-                    const float count = (float)age_data_compute_stat(iter, element->gender, element->position);
-
-                    // fixed-width percentages
-                    const float bar_ratio = (max_count > 0) ? (count / (float)max_count) : 0.0f;
-                    const float ratio = (sum_count > 0) ? (count / (float)sum_count) : 0.0f;
-
-
-                    element->bar_size = (int)((float)bar_size * bar_ratio);
-                    sum_ratio += ratio;
-                    fprintf(fmt, "%s%6.2f%% " RESET, element->color, ratio * 100.0f);
-                } else {
-                    element->bar_size = 0;
-                }
-
-                total_bar_len += element->bar_size;
-            }
-
-            // fixed-width age & total percentage
-            if (iter->age == -1) {
-                fprintf(fmt, "Inconnu (%6.2f%%)  ", sum_ratio * 100.0f);
-            } else {
-                fprintf(fmt, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
-            }
-
-            int pad_len = bar_size - total_bar_len;
-            if (pad_len < 0) pad_len = 0;
-
-            const int left_pad  = pad_len / 2;
-            //int right_pad = pad_len - left_pad;
-
-            fprintf(fmt, "%*s", left_pad, "");
-
-            for (int i = 0; i < 3; i++) {
-                const BarElement *element = &elements[i];
-
-                if (element->bar_size > 0) {
-                    fprintf(fmt, "%s%*s" RESET, element->color, element->bar_size, "");
-                }
-            }
-
-            //fprintf(fmtstream, "%*s", right_pad, "");
-        } else {
-            // TODO: wut?
+            total_bar_len += element->bar_size;
         }
+
+        // fixed-width age & total percentage
+        if (iter->age == -1) {
+            fprintf(fmt, "Inconnu (%6.2f%%)  ", sum_ratio * 100.0f);
+        } else {
+            fprintf(fmt, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
+        }
+
+        int pad_len = bar_size - total_bar_len;
+        if (pad_len < 0) pad_len = 0;
+
+        const int left_pad  = pad_len / 2;
+        //int right_pad = pad_len - left_pad;
+
+        fprintf(fmt, "%*s", left_pad, "");
+
+        for (int i = 0; i < 3; i++) {
+            const BarElement *element = &elements[i];
+
+            if (element->bar_size > 0) {
+                fprintf(fmt, "%s%*s" RESET, element->color, element->bar_size, "");
+            }
+        }
+
+        //fprintf(fmtstream, "%*s", right_pad, "");
 
         fprintf(fmt, RESET "\n");
         iter = iter->next;

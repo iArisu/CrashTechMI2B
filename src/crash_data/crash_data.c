@@ -29,7 +29,7 @@ static const char *severity_to_string(int8_t severity);
 static const char *purpose_to_string(int8_t purpose);
 
 static void crash_data_render(void *render_data, FILE *fmt);
-static ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
+static bool ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
 
 
 int main_crash_data(FILE *file) {  
@@ -42,16 +42,11 @@ int main_crash_data(FILE *file) {
         int16_t year = 0;
         uint32_t collision_id = 0;
 
-        if (ask_user_year_and_id(
-            &year,
-            &collision_id
-        ) == ACTION_EXIT) {
-            break;
-        }
+        if (!ask_user_year_and_id(&year, &collision_id)) break;
 
         const uint64_t key = derive_node_key(year, collision_id);
 
-        const ModalResult result = show_message_static(
+        if (show_message_static(
             &(ModalProperties) {
                 .title = "CRASH_DATA",
                 .ok = "Retour",
@@ -64,9 +59,7 @@ int main_crash_data(FILE *file) {
                 .node = avl_find(avl, key)
             },
             &crash_data_render
-        );
-
-        if (result == ACTION_EXIT) {
+        ) == ACTION_EXIT) {
             break;
         }
     }
@@ -118,39 +111,45 @@ static const char *purpose_to_string(const int8_t purpose) {
     }
 }
 
-static ModalResult ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
+static bool ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out) {
     assert(year_out != NULL);
     assert(collision_out != NULL);
 
-    ModalResult result;
-
     int64_t year, collision;
 
-    if ((result = ask_int(
-        &(ModalProperties) { .title = "CRASH_DATA", .question = "Année de l'accident ?", .ok = "Suivant", .exit = "Quitter", },
+    if (ask_int(
+        &(ModalProperties) {
+            .title = "CRASH_DATA",
+            .question = "Année de l'accident ?",
+            DEFAULT_BUTTONS
+        },
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
         2024,
         &year
-    )) != ACTION_OK) {
-        return ACTION_EXIT;
+    ) != ACTION_OK) {
+        return false;
     }
 
-    if ((result = ask_int(
-        &(ModalProperties) { .title = "CRASH_DATA", .question = "Identifiant de la collision ?", .ok = "Suivant", .exit = "Quitter", },
+    if (ask_int(
+        &(ModalProperties) {
+            .title = "CRASH_DATA",
+            .question = "Identifiant de la collision ?",
+            DEFAULT_BUTTONS,
+        },
         "Identifiant invalide, il doit être compris entre 0 et 4294967295",
         0,
         UINT32_MAX,
         &collision
-    )) != ACTION_OK) {
-        return ACTION_EXIT;
+    ) != ACTION_OK) {
+        return false;
     }
     
 
     *year_out = (int16_t)year;
     *collision_out = (uint32_t)collision;
 
-    return result;
+    return true;
 }
 
 static void crash_data_render(void *render_data, FILE *fmt) {

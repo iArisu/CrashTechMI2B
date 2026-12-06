@@ -6,6 +6,8 @@
 #include <sys/ioctl.h>
 
 
+#define DEFAULT_BUTTONS .ok = "Suivant", .exit = "Quitter"
+
 /**
  * Represents a modal's button.
  */
