@@ -12,3 +12,12 @@ ModalResult ask_choice(
     size_t start_choice,
     size_t *out_result
 );
+
+/**
+ * @param choices NULL-terminated array
+ */
+ModalResult ask_choice_multiple(
+    const ModalProperties *props,
+    char *choices[],
+    bool *tick_state
+);

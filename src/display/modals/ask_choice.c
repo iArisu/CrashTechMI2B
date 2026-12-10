@@ -14,12 +14,25 @@
 
 
 
+typedef enum SelectionMode_e {
+    CHECK_BOX,
+    RADIO_BUTTON
+} SelectionMode;
+
+
+
 /* ========= PRIVATE DEFINITIONS ========= */
 
 typedef struct AskChoiceModal_s {
-    size_t choice;
-    size_t choices_len;
+    SelectionMode mode;
+
+    // NULL if mode is CHECK_BOX 
+    bool *tick_state;
+
+    size_t selected_idx;
+    
     char **choices;
+    size_t choices_len;
 
     size_t field_y;
 } AskChoiceModal;
@@ -32,6 +45,8 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
  */
 static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContext *ctx);
 
+
+static bool confirm_ask_choice(void *instance, ModalContext *ctx);
 
 
 
@@ -46,6 +61,7 @@ ModalResult ask_choice(
 ) {
     if (props == NULL) return ACTION_EXIT;
     if (choices == NULL) return ACTION_EXIT;
+    if (out_result == NULL) return ACTION_EXIT;
 
     // NULL terminated choices
     size_t choices_len = 0;
@@ -54,9 +70,13 @@ ModalResult ask_choice(
     }
 
     AskChoiceModal data = {
-        .choice = (start_choice < choices_len ? start_choice : 0),
-        .choices_len = choices_len,
+        .mode = RADIO_BUTTON,
+        .tick_state = NULL,
+
+        .selected_idx = (start_choice < choices_len ? start_choice : 0),
         .choices = choices,
+        .choices_len = choices_len,
+
         .field_y = 0,
     };
 
@@ -69,12 +89,51 @@ ModalResult ask_choice(
     const ModalResult result = execute_modal(props, &ops);
 
     if (result == ACTION_OK) {
-        if (out_result != NULL) {
-            *out_result = data.choice;
-        }
+        *out_result = data.selected_idx;
     }
 
     return result;
+}
+
+
+ModalResult ask_choice_multiple(
+    const ModalProperties *props,
+    char *choices[],
+    bool *tick_state
+) {
+    if (props == NULL) return ACTION_EXIT;
+    if (choices == NULL) return ACTION_EXIT;
+    if (tick_state == NULL) return ACTION_EXIT;
+
+    // NULL terminated choices
+    size_t choices_len = 0;
+    while (choices[choices_len] != NULL) {
+        choices_len++;
+    }
+
+    if (choices_len == 0) return ACTION_EXIT;
+
+    
+
+    AskChoiceModal data = {
+        .mode = CHECK_BOX,
+        .tick_state = tick_state,
+
+        .selected_idx = 0,
+        .choices = choices,
+        .choices_len = choices_len,        
+
+        .field_y = 0,
+    };
+
+    const ModalOps ops = {
+        .instance = &data,
+        .render = &render_ask_choice,
+        .handle = &handle_ask_choice,
+        .confirm = &confirm_ask_choice
+    };
+
+    return execute_modal(props, &ops);
 }
 
 
@@ -102,13 +161,25 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
         Rect r = rect(x, y, width, 1);
 
         term_set_cursor_pos(x, y);
-        printf("%s> %s%s%s <%s",
-            i == data->choice ? HIGHLIGHT : RESET,
-            coords_in_rect(mouse, &r) ? UNDERLINE : "",
-            data->choices[i],
-            NO_UNDERLINE,
-            RESET
-        );
+        
+        if (data->mode == CHECK_BOX) {
+            printf("%s%s %s%s%s %s",    
+                i == data->selected_idx ? HIGHLIGHT : RESET,
+                data->tick_state[i] ? "☑" : "☐",
+                coords_in_rect(mouse, &r) ? UNDERLINE : "",
+                data->choices[i],
+                NO_UNDERLINE,
+                RESET
+            );    
+        } else {
+            printf("%s> %s%s%s <%s",    
+                i == data->selected_idx ? HIGHLIGHT : RESET,
+                coords_in_rect(mouse, &r) ? UNDERLINE : "",
+                data->choices[i],
+                NO_UNDERLINE,
+                RESET
+            );
+        }
     }
 
     return (Boundaries) { .start_y = field_y, .end_y = end_y };
@@ -119,9 +190,18 @@ static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContex
     AskChoiceModal *data = instance;
 
     switch (event->kind) {
+        case KEY_CHAR: {
+            if (event->payload.key == ' ') {
+                if (data->mode == CHECK_BOX) {
+                    data->tick_state[data->selected_idx] ^= true;
+                    return true; // overriden
+                }
+            }
+            break;
+        }
         case KEY_UP: { // arrow up
-            if (data->choice > 0) {
-                data->choice--;
+            if (data->selected_idx > 0) {
+                data->selected_idx--;
             } else {
                 modal_set_error(ctx, "Vous êtes au bout.");
             }
@@ -129,8 +209,8 @@ static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContex
         }
 
         case KEY_DOWN: { // arrow down
-            if (data->choice < data->choices_len - 1) {
-                data->choice++;
+            if (data->selected_idx < data->choices_len - 1) {
+                data->selected_idx++;
             } else {
                 modal_set_error(ctx, "Vous êtes au bout.");
             }
@@ -155,7 +235,11 @@ static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContex
                 Rect r = rect(x, y, width, 1);
 
                 if (m.pressed && m.button == 0 && coords_in_rect(&m.coords, &r)) {
-                    data->choice = i;
+                    data->selected_idx = i;
+
+                    if (data->mode == CHECK_BOX) {
+                        data->tick_state[data->selected_idx] ^= true;
+                    }
                     return true; // overridden
                 }
             }
@@ -166,5 +250,27 @@ static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContex
             break;
     }
 
+    return false;
+}
+
+
+static bool confirm_ask_choice(void *instance, ModalContext *ctx) {
+    assert(instance != NULL);
+    assert(ctx != NULL);
+
+    AskChoiceModal *data = instance;
+
+    // no check
+    if (data->mode == RADIO_BUTTON) {
+        return true;
+    }
+
+    for (size_t i = 0; i < data->choices_len; i++) {
+        if (data->tick_state[i]) {
+            return true;
+        }
+    }
+
+    modal_set_error(ctx, "Il faut au moins sélectionner un élement!");
     return false;
 }

@@ -2,28 +2,39 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <stdbool.h>
 
 
-// sentinel
 #define GENDER_COUNT  3
-typedef enum GenderQuery_e {
-    GENDER_MALE = 0,
-    GENDER_FEMALE = 1,
-    GENDER_OTHER = 2,
-    GENDER_ALL,
-} GenderQuery;
+#define GENDER_MALE_IDX     (int)0
+#define GENDER_FEMALE_IDX   (int)1
+#define GENDER_OTHER_IDX    (int)2
 
-// sentinel
-#define TYPE_COUNT 3
-typedef enum UserPositionQuery_e {
-    POS_DRIVER = 0,
-    POS_PASSENGER = 1,
-    POS_PEDESTRIAN = 2,
-    POS_ALL,
-} UserPositionQuery;
+#define GENDER_NONE     (int)0x0
+#define GENDER_MALE     (int)0x1
+#define GENDER_FEMALE   (int)0x2
+#define GENDER_OTHER    (int)0x4
+#define GENDER_ALL      (GENDER_MALE | GENDER_FEMALE | GENDER_OTHER)
+
+typedef int GenderQuery;
+
+
+#define POS_COUNT  3
+#define POS_DRIVER_IDX     (int)0
+#define POS_PASSENGER_IDX  (int)1
+#define POS_PEDESTRIAN_IDX (int)2
+
+#define POS_NONE     (int)0x0
+#define POS_DRIVER      (int)0x1
+#define POS_PASSENGER   (int)0x2
+#define POS_PEDESTRIAN  (int)0x4
+#define POS_ALL         (POS_DRIVER | POS_PASSENGER | POS_PEDESTRIAN)
+
+typedef int UserPositionQuery;
+
 
 typedef struct GenderStatistics_s {
-    int counts[TYPE_COUNT];
+    int counts[POS_COUNT];
 } GenderStatistics;
 
 typedef struct AgeDataNode_s {

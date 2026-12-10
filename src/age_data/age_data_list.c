@@ -19,7 +19,7 @@ static void append_row_to_counts(AgeDataNode* node, const CarCrashCSVRow *row);
 /**
  * Counts the number of persons matching UserPositionQuery in GenderStatistics.
  */
-static int age_data_count(const GenderStatistics *stats, UserPositionQuery type);
+static int age_data_count(const GenderStatistics *stats, UserPositionQuery pos);
 
 
 
@@ -107,22 +107,21 @@ AgeDataNode *age_data_find_age(AgeDataNode *list, const int16_t age) {
 
 
 
-int age_data_compute_stat(const AgeDataNode *node, const GenderQuery gender, const UserPositionQuery type) {
+int age_data_compute_stat(const AgeDataNode *node, const GenderQuery gender, const UserPositionQuery pos) {
     if (node == NULL) return -1;
+    if (gender == GENDER_NONE || pos == POS_NONE) return -1;
 
-    switch (gender) {
-    case GENDER_MALE:
-    case GENDER_FEMALE:
-    case GENDER_OTHER:
-        return age_data_count(&node->stats[gender], type);
+    int count = 0;
+    if (gender & GENDER_MALE)
+        count += age_data_count(&node->stats[GENDER_MALE_IDX], pos);
 
-    case GENDER_ALL:
-        return age_data_count(&node->stats[GENDER_MALE], type) +
-            age_data_count(&node->stats[GENDER_FEMALE], type) +
-            age_data_count(&node->stats[GENDER_OTHER], type);
-    default:
-        return -1;
-    }
+    if (gender & GENDER_FEMALE)
+        count += age_data_count(&node->stats[GENDER_FEMALE_IDX], pos);
+
+    if (gender & GENDER_OTHER)
+        count += age_data_count(&node->stats[GENDER_OTHER_IDX], pos);
+
+    return count;
 }
 
 
@@ -148,29 +147,29 @@ static void append_row_to_counts(AgeDataNode* node, const CarCrashCSVRow *row) {
 
     switch (row->gender) {
     case 1:
-        info = &node->stats[GENDER_MALE];
+        info = &node->stats[GENDER_MALE_IDX];
         break;
     case 2:
-        info = &node->stats[GENDER_FEMALE];
+        info = &node->stats[GENDER_FEMALE_IDX];
         break;
 
     case 3:
     default:
-        info = &node->stats[GENDER_OTHER];
+        info = &node->stats[GENDER_OTHER_IDX];
         break;
     }
 
     switch (row->user_type) {
     case 1:
-        info->counts[POS_DRIVER]++;
+        info->counts[POS_DRIVER_IDX]++;
         break;
     case 2:
-        info->counts[POS_PASSENGER]++;
+        info->counts[POS_PASSENGER_IDX]++;
         break;
 
     case 3:
     default:
-        info->counts[POS_PEDESTRIAN]++;
+        info->counts[POS_PEDESTRIAN_IDX]++;
         break;
     }
 }
@@ -191,19 +190,19 @@ static int16_t user_age(const CarCrashCSVRow *row) {
 
 
 
-static int age_data_count(const GenderStatistics *stats, const UserPositionQuery type) {
-    assert(stats != NULL);
+static int age_data_count(const GenderStatistics *stats, const UserPositionQuery pos) {
+    if (stats == NULL) return -1;
+    if (pos == POS_NONE) return -1;
 
-    switch (type) {
-    case POS_DRIVER:
-    case POS_PASSENGER:
-    case POS_PEDESTRIAN:
-        return stats->counts[type];
-    case POS_ALL:
-        return stats->counts[POS_DRIVER] +
-            stats->counts[POS_PASSENGER] +
-            stats->counts[POS_PEDESTRIAN];
-    default:
-        return -1;
-    }
+    int count = 0;
+    if (pos & POS_DRIVER)
+        count += stats->counts[POS_DRIVER_IDX];
+
+    if (pos & POS_PASSENGER)
+        count += stats->counts[POS_PASSENGER_IDX];
+
+    if (pos & POS_PEDESTRIAN)
+        count += stats->counts[POS_PEDESTRIAN_IDX];
+
+    return count;
 }

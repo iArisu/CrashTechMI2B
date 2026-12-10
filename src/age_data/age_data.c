@@ -37,8 +37,8 @@ typedef enum StatisticsMode_e {
 typedef struct GraphSettings_s {
     const AgeDataNode *list;
     StatisticsMode mode;
-    GenderQuery gender;
-    UserPositionQuery type;
+    GenderQuery gender_filter;
+    UserPositionQuery position_filter;
 } GraphSettings;
 
 typedef struct BarElement_s {
@@ -135,8 +135,9 @@ static bool age_ask_filters(GenderQuery *gender, UserPositionQuery *position) {
     assert(gender != NULL);
     assert(position != NULL);
 
-    size_t chosen;
-    if (ask_choice(
+
+    bool choiceg[3] = { true, true, true };
+    if (ask_choice_multiple(
         &(ModalProperties) {
             .title = "AGE_DATA",
             .question = "Filtre par genre",
@@ -146,44 +147,41 @@ static bool age_ask_filters(GenderQuery *gender, UserPositionQuery *position) {
             "Homme",
             "Femme",
             "Autre",
-            "Tous",
             NULL
         },
-        3,
-        &chosen
+        choiceg
     ) != ACTION_OK) {
         return false;
     }
 
-    *gender = chosen == 0 ? GENDER_MALE :
-            chosen == 1 ? GENDER_FEMALE :
-            chosen == 2 ? GENDER_OTHER :
-            GENDER_ALL;
+    *gender = 
+        (choiceg[0] ? GENDER_MALE   : GENDER_NONE) |
+        (choiceg[1] ? GENDER_FEMALE : GENDER_NONE) |
+        (choiceg[2] ? GENDER_OTHER  : GENDER_NONE);
 
 
-    if (ask_choice(
-        &(ModalProperties) { .title = "AGE_DATA", .question = "Filtre par position", DEFAULT_BUTTONS, },
+    bool choicep[3] = { true, true, true };
+    if (ask_choice_multiple(
+        &(ModalProperties) {
+            .title = "AGE_DATA",
+            .question = "Filtre par position",
+            DEFAULT_BUTTONS,
+        },
         (char*[]) {
             "Conducteur",
-            "Passager",
-            "Piéton",
-            "Tous",
+            "Passager   ",
+            "Piéton   ",
             NULL
         },
-        3,
-        &chosen
+        choicep
     ) != ACTION_OK) {
         return false;
     }
 
-    switch (chosen) {
-        case 0: *position = POS_DRIVER;     break;
-        case 1: *position = POS_PASSENGER;  break;
-        case 2: *position = POS_PEDESTRIAN; break;
-
-        default:
-        case 3: *position = POS_ALL;        break;
-    }
+    *position = 
+        (choicep[0] ? POS_DRIVER     : POS_NONE) |
+        (choicep[1] ? POS_PASSENGER  : POS_NONE) |
+        (choicep[2] ? POS_PEDESTRIAN : POS_NONE);
 
     return true;
 }
@@ -213,8 +211,8 @@ static void age_display(AgeDataNode *list) {
             &(GraphSettings) {
                 .list = list,
                 .mode = mode,
-                .gender = gender,
-                .type = position
+                .gender_filter = gender,
+                .position_filter = position
             },
             &age_graph_render
         ) != ACTION_OK) {
@@ -228,11 +226,12 @@ void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE
 
     const AgeDataNode *list = graph->list;
     const StatisticsMode mode = graph->mode;
-    const GenderQuery gender = graph->gender;
-    const UserPositionQuery position = graph->type;
+    const GenderQuery gender_filter = graph->gender_filter;
+    const UserPositionQuery position_filter = graph->position_filter;
 
     const int bar_size = win_size->ws_col > 60 ? win_size->ws_col - 50 : 10;
 
+    // should bars be full width even though we have filters?
 
     int max_count = INT32_MIN;
 
@@ -240,9 +239,10 @@ void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE
     const AgeDataNode *iter = list;
     while (iter != NULL)
     {
-        const int count = mode == BY_USER_TYPE
+        /*const int count = mode == BY_USER_TYPE
             ? age_data_compute_stat(iter, gender, POS_ALL)
-            : age_data_compute_stat(iter, GENDER_ALL, position);
+            : age_data_compute_stat(iter, GENDER_ALL, position);*/
+        const int count = age_data_compute_stat(iter, gender_filter, position_filter);
 
         if (count > max_count) {
             max_count = count;
@@ -254,21 +254,22 @@ void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE
     // print
     BarElement *elements = mode == BY_USER_TYPE
         ? (BarElement[3]){
-            {.color = COLOR_DRIVER, .gender = gender, .position = POS_DRIVER,},
-            {.color = COLOR_PASSENGER, .gender = gender, .position = POS_PASSENGER,},
-            {.color = COLOR_PEDESTRIAN, .gender = gender, .position = POS_PEDESTRIAN,},
+            { .color = COLOR_DRIVER,     .gender = gender_filter, .position = POS_DRIVER     },
+            { .color = COLOR_PASSENGER,  .gender = gender_filter, .position = POS_PASSENGER  },
+            { .color = COLOR_PEDESTRIAN, .gender = gender_filter, .position = POS_PEDESTRIAN },
         }
         : (BarElement[3]){
-            {.color = COLOR_MALE, .gender = GENDER_MALE, .position = position},
-            {.color = COLOR_FEMALE, .gender = GENDER_FEMALE, .position = position},
-            {.color = COLOR_OTHER, .gender = GENDER_OTHER, .position = position},
+            { .color = COLOR_MALE,   .gender = GENDER_MALE,   .position = position_filter },
+            { .color = COLOR_FEMALE, .gender = GENDER_FEMALE, .position = position_filter },
+            { .color = COLOR_OTHER,  .gender = GENDER_OTHER,  .position = position_filter },
         };
 
     iter = list;
     while (iter != NULL) {
-        const int sum_count = mode == BY_USER_TYPE
+        const int sum_count = age_data_compute_stat(iter, gender_filter, position_filter);
+            /*mode == BY_USER_TYPE
             ? age_data_compute_stat(iter, gender, POS_ALL)
-            : age_data_compute_stat(iter, GENDER_ALL, position);
+            : age_data_compute_stat(iter, GENDER_ALL, position)*/;
 
         float sum_ratio = 0.0f;
 
@@ -278,8 +279,8 @@ void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE
         for (int i = 0; i < 3; i++) {
             BarElement *element = &elements[i];
 
-            if ((mode == BY_USER_TYPE && (position == POS_ALL || position == element->position)) ||
-                (mode == BY_USER_GENDER && (gender == GENDER_ALL || gender == element->gender))) {
+            if ((position_filter & element->position) == element->position
+                && (gender_filter & element->gender) == element->gender) {
                 const float count = (float)age_data_compute_stat(iter, element->gender, element->position);
 
                 // fixed-width percentages
