@@ -57,7 +57,7 @@ Extrem* initUn(YearDataBucket* bucket, SeverityReport start){
 yearBonus* initBonus(YearDataBucket* bucket){
     yearBonus* initial = malloc(sizeof(yearBonus));
     SeverityReport start = get_severity_report(bucket, START_YEAR);
-    initial->Acc = initAcc(bucket, start);
+    initial->Acc = initAcc(bucket/*, start*/);
     initial->Death = initDeath(bucket, start);
     initial->SlightlyH = initSlight(bucket, start);
     initial->SeverelyH = initSever(bucket, start);

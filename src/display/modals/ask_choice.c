@@ -44,6 +44,9 @@ ModalResult ask_choice(
     const size_t start_choice,
     size_t *out_result
 ) {
+    if (props == NULL) return ACTION_EXIT;
+    if (choices == NULL) return ACTION_EXIT;
+
     // NULL terminated choices
     size_t choices_len = 0;
     while (choices[choices_len] != NULL) {
@@ -65,8 +68,10 @@ ModalResult ask_choice(
 
     const ModalResult result = execute_modal(props, &ops);
 
-    if (result == ACTION_OK && out_result != NULL) {
-        *out_result = data.choice;
+    if (result == ACTION_OK) {
+        if (out_result != NULL) {
+            *out_result = data.choice;
+        }
     }
 
     return result;

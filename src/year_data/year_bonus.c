@@ -6,16 +6,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-yearBonus* bonusAcc(YearDataBucket* bucket, int16_t y1,yearBonus* Bonus) {
+yearBonus* bonusAcc(YearDataBucket* bucket, int16_t y1,yearBonus* bonus) {
+    int16_t year; // ?
+    Extrem *crash; // ?
+
     if(count_crashes(bucket, y1) > bonus->Acc->worst->number){
-        Bonus->Acc->worst->year = year;
-        Bonus->Acc->worst->number = count_crashes(bucket, y1);
+        bonus->Acc->worst->year = year;
+        bonus->Acc->worst->number = count_crashes(bucket, y1);
     }
     else if(count_crashes(bucket, y1) < crash->best->number){
-        Bonus->Acc->best->year = y1;
-        Bonus->Acc->best->number = count_crashes(bucket, y1);
+        bonus->Acc->best->year = y1;
+        bonus->Acc->best->number = count_crashes(bucket, y1);
     }
-    return Bonus;
+    return bonus;
 }
 
 yearBonus* bonusDeath(YearDataBucket* bucket, int16_t y1, yearBonus* bonus){
@@ -73,9 +76,9 @@ yearBonus* bonusSeverely(YearDataBucket* bucket, int16_t y4, yearBonus* bonus){
 
 yearBonus* createBonus(YearDataBucket *bucket) {
     yearBonus* Bonus = malloc(sizeof(yearBonus));
-    if(Bonus == NULL){
+    if (Bonus == NULL){
         printf("ERREUR\n");
-        exit();
+        exit(EXIT_FAILURE);
     }
     Bonus = initBonus(bucket);
     for(int16_t i = 1; i < NUM_YEARS; i++) {

@@ -1,8 +1,8 @@
+#include "main.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
-
-#include "main.h"
 
 #include "display/display.h"
 #include "display/modals/modal.h"
@@ -22,7 +22,7 @@ typedef struct RenderData_s {
 void render_year_data(void *render_data, FILE *fmt);
 
 
-int main_yeardata(FILE *file) {
+int main_year_data(FILE *file) {
     YearDataBucket *bucket = load_crashes_by_year(file);
     if (bucket == NULL) {
         perror("load_crashes_by_year");
@@ -38,7 +38,11 @@ int main_yeardata(FILE *file) {
         int64_t year;
 
         if (ask_int(
-            &MODAL("Année", "Pour quelle année souhaitez-vous regarder les statistiques ?", "ok", "quitter"),
+            &(ModalProperties) {
+                .title = "YEAR_DATA", 
+                .question = "Pour quelle année souhaitez-vous regarder les statistiques ?", 
+                DEFAULT_BUTTONS
+            },
             "Année invalide, elle doit être comprise entre 2005 et 2024",
             2005,
             2024,
@@ -51,7 +55,10 @@ int main_yeardata(FILE *file) {
         SeverityReport severity = get_severity_report(bucket, (int16_t)year);
 
         if (show_message_static(
-            &MODAL("YEAR_DATA", NULL, "Retour", "Quitter"), 
+            &(ModalProperties) {
+                .title = "YEAR_DATA", 
+                DEFAULT_BUTTONS
+            },
             &(RenderData) {
                 .severity = severity,
                 .crash_count = crash_count,
