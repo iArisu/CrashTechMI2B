@@ -11,6 +11,9 @@
 
 #include "statistics_year.h"
 #include "year_data_crash.h"
+#include "init_bonus.h"
+#include "year_bonus.h"
+#include "print_Bonus.h"
 
 
 typedef struct RenderData_s {
@@ -68,6 +71,17 @@ int main_year_data(FILE *file) {
         ) == ACTION_EXIT) {
             break;
         }
+        yearBonus* display_bonus = createBonus(bucket);
+        if (show_message_static(
+            &(ModalProperties) {
+                .title = "YEAR_DATA", 
+                DEFAULT_BUTTONS
+            },
+            &display_bonus,
+            &print_Bonus
+        ) == ACTION_EXIT) {
+            break;
+        }
     }
 
     free_crashes_by_year(bucket);
@@ -86,10 +100,10 @@ void render_year_data(void *render_data, FILE *fmt) {
     if (crash_count == 0) {
         fprintf(fmt, "Il n'y a pas eu d'accidents routiers en %d.\n", year);
     } else {
-        fprintf(fmt, " En %d, il y a eu %d accidents et %d victimes.   \n", year, crash_count, severity.total_count);
-        fprintf(fmt, "   ↣ %6d sont indemnes.                                \n", severity.unharmed);
-        fprintf(fmt, "   ↣ %6d sont tués par l'accident.                   \n", severity.killed);
-        fprintf(fmt, "   ↣ %6d sont des bléssés grave.                    \n", severity.seriously_injured);
-        fprintf(fmt, "   ↣ %6d sont légèrement bléssés.                 \n", severity.slightly_injured);
+        fprintf(fmt, "En %d, il y a eu %d accidents et %d victimes.\n", year, crash_count, severity.total_count);
+        fprintf(fmt, "%6d en sortent indemnes.\n", severity.unharmed);
+        fprintf(fmt, "%6d sont tués par l'accident.\n", severity.killed);
+        fprintf(fmt, "%6d sont des bléssés grave.\n", severity.seriously_injured);
+        fprintf(fmt, "%6d sont légèrement bléssés.\n", severity.slightly_injured);
     }
 }

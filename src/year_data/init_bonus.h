@@ -1,16 +1,15 @@
 #pragma once
 
-#include <stdio.h>
 #include <stdlib.h>
+#include <stdio.h>
 
-#include "year_data/statistics_year.h"
 #include "year_data_crash.h"
 
 
 
 typedef struct {
     int16_t year;
-    int16_t number;
+    int number;
 } yearCrashReport;
 
 typedef struct {
@@ -29,13 +28,13 @@ typedef struct {
 
 Extrem* initAcc(YearDataBucket* bucket);
 
-Extrem* initDeath(YearDataBucket* bucket, SeverityReport start);
+Extrem* initDeath(SeverityReport* start);
 
-Extrem* initSlight(YearDataBucket* bucket, SeverityReport start);
+Extrem* initSlight(SeverityReport* start);
 
-Extrem* initSever(YearDataBucket* bucket, SeverityReport start);
+Extrem* initSever(SeverityReport* start);
 
-Extrem* initUn(YearDataBucket* bucket, SeverityReport start);
+Extrem* initUn(SeverityReport* start);
 
 
 yearBonus* initBonus(YearDataBucket* bucket);

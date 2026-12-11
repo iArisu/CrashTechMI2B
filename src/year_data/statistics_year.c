@@ -30,7 +30,7 @@ int count_crashes(YearDataBucket *bucket, int16_t year) {
 }
 
 SeverityReport get_severity_report(YearDataBucket *bucket, int16_t year) {
-    int index = year - START_YEAR;
+    int16_t index = year - START_YEAR;
 
     if (index < 0 || index >= NUM_YEARS || bucket->years[index] == NULL) {
         fprintf(stderr, "get_severity_report: année en dehors de la tranch [%d;%d]\n", START_YEAR, START_YEAR + NUM_YEARS - 1);
