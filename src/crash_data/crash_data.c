@@ -33,7 +33,7 @@ static bool ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
 
 
 int main_crash_data(FILE *file) {  
-    CrashDataAVL *avl = avl_load_data(file);
+    CrashDataAVL *avl = avl_load_data(file); // avl is non-null
 
     Display display;
     display_open(&display);

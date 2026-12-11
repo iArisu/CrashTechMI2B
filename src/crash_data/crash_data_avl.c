@@ -1,12 +1,12 @@
 #include "crash_data_avl.h"
 #include "crash_data_vehicle.h"
-#include "../utils/util.h"
+#include "utils/util.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
+#include <errno.h>
 
 
 uint64_t derive_node_key(int16_t year, uint32_t collision_id) {
@@ -17,7 +17,7 @@ uint64_t derive_node_key(int16_t year, uint32_t collision_id) {
 
 CrashDataAVL *avl_load_data(FILE *file) {
     if (file == NULL) {
-        fprintf(stderr, "<erreur> avl_load_data: file est NULL.\n");
+        fprintf(stderr, "avl_load_data: Erreur, file est NULL.\n");
         exit(EXIT_FAILURE);
     }
 
@@ -27,14 +27,14 @@ CrashDataAVL *avl_load_data(FILE *file) {
     while (read_crash_row(file, &row)) {
         avl = avl_insert(avl, &row);
     }
-
-    if (avl == NULL) {
-        fprintf(stderr, "<erreur> avl_load_data: erreur de chargement de l'AVL.\n");
-        exit(EXIT_FAILURE);
-    }
     
     if (ferror(file) || !feof(file)) {
-        fprintf(stderr, "<erreur> avl_load_data: erreur de chargement de l'AVL (FILE* cassé).\n");
+        fprintf(stderr, "avl_load_data: Erreur de chargement de l'AVL (FILE* cassé).\n");
+        exit(EXIT_FAILURE);
+    }
+
+    if (avl == NULL) {
+        fprintf(stderr, "avl_load_data: Erreur, aucun accident chargé depuis le CSV dans l'AVL.\n");
         exit(EXIT_FAILURE);
     }
 
@@ -67,14 +67,23 @@ CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint64_t key
     if (h == NULL) return avl;
 
     if (avl == NULL) {
+        errno = 0;
         CrashDataAVL *new = malloc(sizeof(CrashDataAVL));
         if (!new) {
+            // Panic: we just had an allocation failure.
+            // Show meaningful error messages and exit.
+
             fprintf(stderr, "avl_find_or_create_node: erreur d'allocation.\n");
+
+            // malloc supports libc's error code
+            if (errno != 0) {
+                fprintf(stderr, "Motif libc: %s\n", strerror(errno));
+            }
             exit(EXIT_FAILURE);
         }
 
         new->eq = 0;
-        new->key = key;
+        new->key = key & 0x0000FFFFFFFFFFFFULL; // silences -Wconversion, 48 bits only
         new->left = NULL;
         new->right = NULL;
         new->vehicles = NULL;
@@ -218,9 +227,9 @@ CrashDataAVL *avl_insert(CrashDataAVL *avl, CarCrashCSVRow *row) {
 
     vehicle->victims = add_injured(
         vehicle->victims,
+        (int16_t)age,
         row->user_type,
         row->gender, 
-        (int16_t)age, 
         row->location,
         row->severity
     );

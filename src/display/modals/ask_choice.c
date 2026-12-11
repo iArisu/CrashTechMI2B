@@ -3,6 +3,7 @@
 #include <assert.h>
 
 #include "display/modals/modal.h"
+#include "display/ansi_codes.h"
 #include "display/term.h"
 #include "display/term_event.h"
 
@@ -164,20 +165,20 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
         
         if (data->mode == CHECK_BOX) {
             printf("%s%s %s%s%s %s",    
-                i == data->selected_idx ? HIGHLIGHT : RESET,
+                i == data->selected_idx ? TEXT_HIGHLIGHT : ANSI_RESET,
                 data->tick_state[i] ? "☑" : "☐",
-                coords_in_rect(mouse, &r) ? UNDERLINE : "",
+                coords_in_rect(mouse, &r) ? TEXT_UNDERLINE : "",
                 data->choices[i],
-                NO_UNDERLINE,
-                RESET
+                TEXT_NO_UNDERLINE,
+                ANSI_RESET
             );    
         } else {
             printf("%s> %s%s%s <%s",    
-                i == data->selected_idx ? HIGHLIGHT : RESET,
-                coords_in_rect(mouse, &r) ? UNDERLINE : "",
+                i == data->selected_idx ? TEXT_HIGHLIGHT : ANSI_RESET,
+                coords_in_rect(mouse, &r) ? TEXT_UNDERLINE : "",
                 data->choices[i],
-                NO_UNDERLINE,
-                RESET
+                TEXT_NO_UNDERLINE,
+                ANSI_RESET
             );
         }
     }

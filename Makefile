@@ -48,7 +48,7 @@ GCC_FLAGS      :=
 CLANG_FLAGS    :=
 
 # Extended warnings and ISO compliance
-COMMON_CFLAGS += -Wall -Wextra -Wundef -Wpedantic -std=gnu11
+COMMON_CFLAGS += -Wall -Wextra -Wundef -Wpedantic -std=gnu2x
 
 # ...... Code Safety .....
 # printf-family warnings
@@ -97,8 +97,8 @@ ifeq ($(filter $(MODE),debug),$(MODE))
 	LDFLAGS += -z noexecstack
 
 # Address Sanitizer (ASan)
-	CFLAGS  += -fsanitize=address,undefined
-	LDFLAGS += -fsanitize=address,undefined
+#	CFLAGS  += -fsanitize=address,undefined
+#	LDFLAGS += -fsanitize=address,undefined
 else
 	CFLAGS += -O2 -D_FORTIFY_SOURCE=2
 endif

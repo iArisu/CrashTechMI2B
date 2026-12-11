@@ -9,13 +9,30 @@
 
 
 /**
- * AVL
+ * Represent's a CrashData's AVL node.
+ * 
+ * @note Field sorted by size.
  */
 typedef struct CrashDataAVL_s {
-    uint64_t key; // (year << 32) | collision_id
     struct CrashDataAVL_s *left, *right;
     VehiclesLinkedNode *vehicles;
-    int8_t eq;
+
+    // ========== DATA ==========
+    /*  Original data layout:
+            uint64_t key;
+            int8_t eq;
+
+        year is actually 16 bits, and collision_id 32 bits. Thus key is actually 
+        only 48 bits, this actually loses 8 bytes.
+        
+        To save them up, we transform eq from int8_t to int64_t resized to 8 bits.
+
+        We also integrate padding (to align) directly into the key field.
+        Thus, key becomes 48 + 8 (pad) = 56.
+    */
+    
+    int64_t eq: 8;
+    uint64_t key : 56; // (year << 32) | collision_id
 } CrashDataAVL;
 
 

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, int8_t purpose) {
     if (vehicle_id == NULL) {
@@ -11,26 +12,34 @@ VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, 
         exit(EXIT_FAILURE);
     }
 
-    VehiclesLinkedNode *vehicle_node = malloc(sizeof(VehiclesLinkedNode));
-    // panic : alloc failure
-    if (vehicle_node == NULL) {
+    errno = 0;
+    VehiclesLinkedNode *vehicle = malloc(sizeof(VehiclesLinkedNode));
+    if (vehicle == NULL) {
+        // Panic: we just had an allocation failure.
+        // Show meaningful error messages and exit.
+
         fprintf(stderr, "add_vehicle: erreur d'allocation.\n");
+
+        // malloc supports libc's error code
+        if (errno != 0) {
+            fprintf(stderr, "Motif libc: %s\n", strerror(errno));
+        }
         exit(EXIT_FAILURE);
     }
 
     // insert in linked list
-    vehicle_node->next = list;
-    memcpy(vehicle_node->vehicle_id, vehicle_id, sizeof(VehicleId));
-    vehicle_node->purpose = purpose;
-    vehicle_node->victims = NULL;
+    vehicle->next = list;
+    memcpy(vehicle->vehicle_id, vehicle_id, sizeof(VehicleId));
+    vehicle->purpose = purpose;
+    vehicle->victims = NULL;
 
-    return vehicle_node;
+    return vehicle;
 }
 
 VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, int8_t purpose) {
     VehiclesLinkedNode *iter = list;
     while (iter != NULL) {
-        // note: vehicle_id is supposed unique, yet we might aswell still compare purposes
+        // Note: vehicle_id is supposed to be unique, yet we might aswell still compare purposes
         if (strcmp(iter->vehicle_id, vehicle_id) == 0 && iter->purpose == purpose) {
             return iter;
         }

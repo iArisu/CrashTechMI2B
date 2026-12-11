@@ -1,1 +1,1 @@
-`make clean program && ./crashTech <STAT MODE> <./file.csv>`
+`make clean program && ./crashTech <STAT MODE> <./data.csv>`

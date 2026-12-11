@@ -3,13 +3,6 @@
 #include <termios.h>
 
 
-#define HIGHLIGHT "\033[47;30m"
-#define UNDERLINE "\033[4m"
-#define NO_UNDERLINE "\033[24m"
-#define BOLD_RED "\033[1;31m"
-#define RESET "\033[0m"
-
-
 
 /** Hides the cursor (DEC, stdout). */
 void term_hide_cursor(void);

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 #include "load.h"
 
@@ -17,9 +18,10 @@ static int16_t user_age(const CarCrashCSVRow *row);
 static void append_row_to_counts(AgeDataNode* node, const CarCrashCSVRow *row);
 
 /**
- * Counts the number of persons matching UserPositionQuery in GenderStatistics.
+ * Counts the number of persons matching the filter, in a 
+ * given genre of a given year.
  */
-static int age_data_count(const GenderStatistics *stats, UserPositionQuery pos);
+static int age_data_count(const GenderStatistics *stats, StatFilter filter);
 
 
 
@@ -28,7 +30,7 @@ static int age_data_count(const GenderStatistics *stats, UserPositionQuery pos);
 
 AgeDataNode *age_data_load(FILE *file) {
     if (file == NULL) {
-        fprintf(stderr, "<erreur> age_data_load: file est NULL.\n");
+        fprintf(stderr, "age_data_load: Erreur, file est NULL.\n");
         exit(EXIT_FAILURE);
     }
 
@@ -65,14 +67,13 @@ AgeDataNode *age_data_load(FILE *file) {
         }
     }
 
-
-    if (list == NULL) {
-        fprintf(stderr, "<erreur> age_data_load: erreur de chargement de la liste depuis le CSV.\n");
+    if (ferror(file) || !feof(file)) {
+        fprintf(stderr, "age_data_load: Erreur de chargement de la liste depuis le CSV (FILE * cassé).\n");
         exit(EXIT_FAILURE);
     }
 
-    if (ferror(file) || !feof(file)) {
-        fprintf(stderr, "<erreur> age_data_load: erreur de chargement de la liste depuis le CSV (FILE * cassé).\n");
+    if (list == NULL) {
+        fprintf(stderr, "age_data_load: Erreur, aucun accident chargé depuis le CSV dans la liste.\n");
         exit(EXIT_FAILURE);
     }
 
@@ -107,19 +108,14 @@ AgeDataNode *age_data_find_age(AgeDataNode *list, const int16_t age) {
 
 
 
-int age_data_compute_stat(const AgeDataNode *node, const GenderQuery gender, const UserPositionQuery pos) {
-    if (node == NULL) return -1;
-    if (gender == GENDER_NONE || pos == POS_NONE) return -1;
-
+int age_data_count_number(const AgeDataNode *node, const StatFilter filter) {
     int count = 0;
-    if (gender & GENDER_MALE)
-        count += age_data_count(&node->stats[GENDER_MALE_IDX], pos);
 
-    if (gender & GENDER_FEMALE)
-        count += age_data_count(&node->stats[GENDER_FEMALE_IDX], pos);
-
-    if (gender & GENDER_OTHER)
-        count += age_data_count(&node->stats[GENDER_OTHER_IDX], pos);
+    if (node != NULL) {
+        if (filter.gender & GENDER_MALE)   count += age_data_count(&node->stats_male, filter);
+        if (filter.gender & GENDER_FEMALE) count += age_data_count(&node->stats_female, filter);
+        if (filter.gender & GENDER_OTHER)  count += age_data_count(&node->stats_other, filter);
+    }
 
     return count;
 }
@@ -128,9 +124,18 @@ int age_data_compute_stat(const AgeDataNode *node, const GenderQuery gender, con
 /* ========= PRIVATE IMPLEMENTATION ========= */
 
 static AgeDataNode *age_data_create_node(const int16_t age) {
+    errno = 0;
     AgeDataNode *node = calloc(1, sizeof(AgeDataNode));
     if (node == NULL) {
+        // Panic: we just had an allocation failure.
+        // Show meaningful error messages and exit.
+
         fprintf(stderr, "age_data_create_node: erreur d'allocation.\n");
+
+        // malloc supports libc's error code
+        if (errno != 0) {
+            fprintf(stderr, "Motif libc: %s\n", strerror(errno));
+        }
         exit(EXIT_FAILURE);
     }
 
@@ -146,31 +151,17 @@ static void append_row_to_counts(AgeDataNode* node, const CarCrashCSVRow *row) {
     GenderStatistics *info;
 
     switch (row->gender) {
-    case 1:
-        info = &node->stats[GENDER_MALE_IDX];
-        break;
-    case 2:
-        info = &node->stats[GENDER_FEMALE_IDX];
-        break;
+        case USER_GENDER_MALE:   info = &node->stats_male;   break;
+        case USER_GENDER_FEMALE: info = &node->stats_female; break;
+        case USER_GENDER_OTHER:  info = &node->stats_other;  break;
 
-    case 3:
-    default:
-        info = &node->stats[GENDER_OTHER_IDX];
-        break;
+        default: return; // safeguard
     }
 
     switch (row->user_type) {
-    case 1:
-        info->counts[POS_DRIVER_IDX]++;
-        break;
-    case 2:
-        info->counts[POS_PASSENGER_IDX]++;
-        break;
-
-    case 3:
-    default:
-        info->counts[POS_PEDESTRIAN_IDX]++;
-        break;
+        case USER_TYPE_DRIVER:          info->driver_count++;     break;
+        case USER_TYPE_PASSENGER:       info->passenger_count++;  break;
+        case USER_LOCATION_PEDESTRIAN:  info->pedestrian_count++; break;
     }
 }
 
@@ -190,19 +181,13 @@ static int16_t user_age(const CarCrashCSVRow *row) {
 
 
 
-static int age_data_count(const GenderStatistics *stats, const UserPositionQuery pos) {
-    if (stats == NULL) return -1;
-    if (pos == POS_NONE) return -1;
-
+static int age_data_count(const GenderStatistics *stats, const StatFilter filter) {
     int count = 0;
-    if (pos & POS_DRIVER)
-        count += stats->counts[POS_DRIVER_IDX];
 
-    if (pos & POS_PASSENGER)
-        count += stats->counts[POS_PASSENGER_IDX];
-
-    if (pos & POS_PEDESTRIAN)
-        count += stats->counts[POS_PEDESTRIAN_IDX];
-
+    if (stats != NULL) {
+        if (filter.location & POS_DRIVER)     count += stats->driver_count;
+        if (filter.location & POS_PASSENGER)  count += stats->passenger_count;
+        if (filter.location & POS_PEDESTRIAN) count += stats->pedestrian_count;
+    }
     return count;
 }

@@ -12,21 +12,15 @@
  * Represents a modal's button.
  */
 typedef enum Button_e {
-    BTN_NONE = -1,
-    BTN_OK = 0,
-    BTN_EXIT = 1
+    BTN_NONE,
+    BTN_OK,
+    BTN_EXIT
 } ButtonId;
-
-/**
- * Represent's the modal state.
- * opaque.
- */
-typedef struct ModalContextInternal_s ModalContextInternal;
 
 
 typedef enum ModalResult_e {
-    ACTION_OK = 1,
-    ACTION_EXIT = 2,
+    ACTION_OK,
+    ACTION_EXIT,
 } ModalResult;
 
 

@@ -7,6 +7,7 @@
 
 #include "display/term.h"
 #include "display/term_event.h"
+#include "display/ansi_codes.h"
 #include "utils/util.h"
 
 
@@ -199,9 +200,9 @@ ModalResult execute_modal(
         }
 
         // 4. render the modal's skeleton
-        visual_text_draw(&ctx.title, &chrome.title, HIGHLIGHT);
-        visual_text_draw(&ctx.error, &chrome.error, BOLD_RED);
-        visual_text_draw(&ctx.question, &chrome.question, HIGHLIGHT);
+        visual_text_draw(&ctx.title, &chrome.title, TEXT_HIGHLIGHT);
+        visual_text_draw(&ctx.error, &chrome.error, TEXT_BOLD_RED);
+        visual_text_draw(&ctx.question, &chrome.question, TEXT_HIGHLIGHT);
 
         chrome_draw_button(&ctx, &chrome.button_ok);
         if (ctx.allow_exit) {
@@ -315,11 +316,11 @@ static void chrome_draw_button(const ModalContext *ctx, const ChromeButton *butt
 
     term_set_cursor_pos(button->rect.x, button->rect.y);
     printf("%s %s%s%s %s",
-        ctx->selected_button == button->id ? HIGHLIGHT : RESET,
-        ctx->hovering_button == button->id ? UNDERLINE : "",
+        ctx->selected_button == button->id ? TEXT_HIGHLIGHT : ANSI_RESET,
+        ctx->hovering_button == button->id ? TEXT_UNDERLINE : "",
         button->label,
-        NO_UNDERLINE,
-        RESET
+        TEXT_NO_UNDERLINE,
+        ANSI_RESET
     );
 }
 

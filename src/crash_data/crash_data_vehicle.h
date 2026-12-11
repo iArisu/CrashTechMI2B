@@ -7,13 +7,15 @@
 
 /**
  * Linked list of vehicles.
+ * 
+ * @note Fields sorted by size.
  */
 typedef struct VehiclesLinkedNode_s {
     struct VehiclesLinkedNode_s *next;
     
     InjuredLinkedNode *victims;
     VehicleId vehicle_id;
-    int8_t purpose;
+    TravelPurpose purpose;
 } VehiclesLinkedNode;
 
 /**

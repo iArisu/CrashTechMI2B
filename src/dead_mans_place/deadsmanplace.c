@@ -34,9 +34,9 @@ static void count_dead_mans_place_render(void *render_data, FILE *fmt);
 
 
 int main_dead_mans_place(FILE *file) {
-    CrashDataAVL *avl = avl_load_data(file);
+    CrashDataAVL *avl = avl_load_data(file); // avl is non-null
+
     Display display;
-    
     display_open(&display);
 
 
@@ -46,31 +46,14 @@ int main_dead_mans_place(FILE *file) {
     };
     
     while (1) {
-        if (ask_user_mode_and_year(
-            &data.mode,
-            &data.year
-        ) == ACTION_EXIT) {
-            break;
-        }
+        if (ask_user_mode_and_year(&data.mode, &data.year) == ACTION_EXIT) break;
         
         if (data.mode == DMP_MODE_GLOBAL) {
-            count_deadsplace_recursive(
-                avl, 
-                false, 
-                0, 
-                &data.deaths, 
-                &data.deaths_dead_place
-            );
+            count_deadsplace_recursive(avl, false, 0, &data.deaths, &data.deaths_dead_place);
         } else {
             data.year_exists = avl_year_exists(avl, data.year);
             if (data.year_exists) {
-                count_deadsplace_recursive(
-                    avl, 
-                    true, 
-                    data.year, 
-                    &data.deaths, 
-                    &data.deaths_dead_place
-                );
+                count_deadsplace_recursive(avl, true, data.year, &data.deaths, &data.deaths_dead_place);
             }
         }
         
@@ -88,6 +71,7 @@ int main_dead_mans_place(FILE *file) {
     }
 
     avl_free(avl);
+
     display_close(&display);
     return EXIT_SUCCESS;
 }
@@ -128,7 +112,11 @@ ModalResult ask_user_mode_and_year(
 
     // can be merged with a single return
     if (ask_int(
-        &(ModalProperties) { .title = "PLACE_DU_MORT", .question = "Année à étudier ?", DEFAULT_BUTTONS, },
+        &(ModalProperties) {
+            .title = "PLACE_DU_MORT",
+            .question = "Année à étudier ?",
+            DEFAULT_BUTTONS,
+        },
         "Année invalide, elle doit être comprise entre 2005 et 2024",
         2005,
         2024,

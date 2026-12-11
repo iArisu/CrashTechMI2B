@@ -4,6 +4,7 @@
 
 #include "../utils/util.h"
 #include "display/term.h"
+#include "display/ansi_codes.h"
 
 
 /* ========= PUBLIC IMPLEMENTATION ========= */
@@ -35,5 +36,5 @@ void visual_text_draw_to(const VisualText *text, const Rect *at, const char *ans
     if (at == NULL || fmt == NULL) return;
 
     term_set_cursor_pos(at->x, at->y);
-    fprintf(fmt, "%s %s " RESET, ansi_fmt, text->text);
+    fprintf(fmt, "%s %s " ANSI_RESET, ansi_fmt, text->text);
 }

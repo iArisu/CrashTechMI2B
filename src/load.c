@@ -26,8 +26,10 @@ static bool parse_line(const char *line, size_t read, CarCrashCSVRow *out);
 bool read_crash_row(FILE *file, CarCrashCSVRow *out) {
     if (file == NULL || out == NULL) return false;
 
+    // Enough to hold a line, a line bigger couldn't fit valid data.
     char buffer[512];
     
+    // Parses the file line by line.
     while (fgets(buffer, sizeof(buffer), file) != NULL) {
         if (parse_line(buffer, strlen(buffer), out)) {
             return 1;
@@ -47,6 +49,8 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
 
     if (read < 9) return false;
 
+    // Parse manually each field as an int64_t.
+
     size_t off = 0;
     int64_t fields[9] = { 0 };
 
@@ -64,6 +68,8 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
 
 
         if (i == 2) {
+            // Parse a vehicle id (special case).
+
             int64_t buffer_idx = 0;
 
             // special case for possibly alpha-numeric vehicle id
@@ -76,6 +82,8 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
                 vehicle_id[buffer_idx] = '\0';
             }
         } else {
+            // Parse a normal int value.
+
             int64_t acc = 0;
             bool minus_flag = false;
 
@@ -118,28 +126,78 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
         }
     }
 
+
+    // Check the validity of the parsed fields 
+    // and fill them in the structure.
+
+    // Raw numeric ones.
     if (
         !fits_int16(fields[0])  || // year
         !fits_uint32(fields[1]) || // collision_id
-        //!fits_int8(fields[2])   || // vehicle_id
-        !fits_int8(fields[3])   || // location
-        !fits_int8(fields[4])   || // user_type
-        !fits_int8(fields[5])   || // severity
-        !fits_int8(fields[6])   || // gender
-        !fits_int16(fields[7])  || // birth_year
-        !fits_int8(fields[8])      // purpose
+        !fits_int16(fields[7])     // birth_year
     ) return false;
 
+    // Fill year, it's valid.
     out->year           = (int16_t )fields[0];
+
+    // Fill collision_id, it's valid.
     out->collision_id   = (uint32_t)fields[1];
-    //out->vehicle_id     = (uint8_t )fields[2];
+
+    // vehicle_id is always valid.
     memcpy(out->vehicle_id, vehicle_id, sizeof(vehicle_id));
-    out->location       = (int8_t  )fields[3];
-    out->user_type      = (int8_t  )fields[4];
-    out->severity       = (int8_t  )fields[5];
-    out->gender         = (int8_t  )fields[6];
+
+
+    // location
+    switch (fields[3]) {
+        case 1:  out->location = USER_LOCATION_DRIVER;     break;
+        case 2:  out->location = USER_LOCATION_PASSENGER;  break;
+        case 10: out->location = USER_LOCATION_PEDESTRIAN; break;
+        default: out->location = USER_LOCATION_OTHER;      break;
+    }
+
+    // user_type
+    switch (fields[4]) {
+        case 1:  out->user_type = USER_TYPE_DRIVER;     break;
+        case 2:  out->user_type = USER_TYPE_PASSENGER;  break;
+        case 3:  out->user_type = USER_TYPE_PEDESTRIAN; break;
+        default: return false; // invalid, discard
+    }
+
+    // severity
+    switch (fields[5]) {
+        case 1:  out->severity = SEVERITY_UNHARMED;          break;
+        case 2:  out->severity = SEVERITY_KILLED;            break;
+        case 3:  out->severity = SEVERITY_SERIOUSLY_INJURED; break;
+        case 4:  out->severity = SEVERITY_SLIGHTLY_INJURED;  break;
+        default: return false; // invalid, discard
+    }
+
+    // gender
+    switch (fields[6]) {
+        case 1:  out->gender = USER_GENDER_MALE;     break;
+        case 2:  out->gender = USER_GENDER_FEMALE;   break;
+        default: out->gender = USER_GENDER_OTHER;  break;
+    }
+
+
+    // Fill birth_year, it's valid.
     out->birth_year     = (int16_t )fields[7];
-    out->purpose        = (int8_t  )fields[8];
+
+    // purpose
+    switch (fields[8]) {
+        case -1: 
+        case 0:  out->purpose = PURPOSE_UNKNOWN;            break;
+
+        case 1:  out->purpose = PURPOSE_HOME_TO_WORK;       break;
+        case 2:  out->purpose = PURPOSE_HOME_TO_SCHOOL;     break;
+        case 3:  out->purpose = PURPOSE_HOME_TO_SHOPPING;   break;
+        case 4:  out->purpose = PURPOSE_BUSINESS_TRIP;      break;
+        case 5:  out->purpose = PURPOSE_HOBBIES;            break;
+
+        case 6:
+        default: out->purpose = PURPOSE_OTHERS;             break;
+    }
+
 
     return true;
 }

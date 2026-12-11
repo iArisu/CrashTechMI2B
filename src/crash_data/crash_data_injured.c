@@ -3,25 +3,45 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <errno.h>
 
-InjuredLinkedNode *add_injured(InjuredLinkedNode *list, int8_t user_type, int8_t gender, int16_t age, int8_t location, int8_t severity) {
-    InjuredLinkedNode *injured_node = malloc(sizeof(InjuredLinkedNode));
-    // panic : alloc failure
-    if (injured_node == NULL) {
+InjuredLinkedNode *add_injured(
+    InjuredLinkedNode *list,
+    int16_t age,
+    UserType user_type, 
+    UserGender gender, 
+    UserLocation location,
+    CrashSeverity severity
+) {
+    errno = 0;
+    InjuredLinkedNode *node = malloc(sizeof(InjuredLinkedNode));
+
+    if (node == NULL) {
+        // Panic: we just had an allocation failure.
+        // Show meaningful error messages and exit.
+
         fprintf(stderr, "add_injured: erreur d'allocation.\n");
+
+        // malloc supports libc's error code
+        if (errno != 0) {
+            fprintf(stderr, "Motif libc: %s\n", strerror(errno));
+        }
+
+        // Quit (failure).
         exit(EXIT_FAILURE);
     }
 
     // insert in linked list
-    injured_node->next = list;
+    node->next = list;
 
-    injured_node->type = user_type;
-    injured_node->gender = gender;
-    injured_node->age = age;
-    injured_node->location = location;
-    injured_node->severity = severity;
+    node->age = age;
+    node->type = user_type;
+    node->gender = gender;
+    node->location = location;
+    node->severity = severity;
 
-    return injured_node;
+    return node;
 }
 
 void free_injured_list(InjuredLinkedNode *list) {
