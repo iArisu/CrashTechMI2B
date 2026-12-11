@@ -52,7 +52,7 @@ __Avancement__
   * création du mode
   * implémentation d'une partie des statistiques
 
-### 29~05 NOV 2026
+### 29 NOV ~ 05 DEC 2026
 __Avancement__
 - Mise à jour du rapport
 - Refactorisation du code et corrections diverses
@@ -75,3 +75,17 @@ __Avancement__
 - PLACE_DU_MORT (bonus): **Mathias**
   * correction des warnings GCC
   * implémentation de la nouvelle API pour l'affichage
+
+### 06~12 DEC 2026
+
+__Avancement__
+- Mise à jour du rapport
+- nettoyage du code et correction des warnings
+- optimisation de l'afichage
+- ajout de commentaires
+
+- AGE_DATA:
+  * implémentation de checkboxes pour le choix de filtre
+
+- YEAR_DATA:
+  * implémentation du bonus
