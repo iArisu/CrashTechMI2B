@@ -4,10 +4,11 @@
 #include <stdint.h>
 
 #include "year_data.h"
+#include "load.h"
 
 typedef struct YearDataCrashNode_s {
     uint32_t collision_id;
-    int8_t severity;
+    CrashSeverity severity;
 
     struct YearDataCrashNode_s* next;
 } YearDataCrashNode;

@@ -23,10 +23,11 @@ typedef struct RenderData_s {
 } RenderData;
 
 
-static const char *gender_to_string(int8_t gender);
-static const char *user_type_to_string(int8_t gender);
-static const char *severity_to_string(int8_t severity);
-static const char *purpose_to_string(int8_t purpose);
+
+static const char *gender_to_string(const UserGender gender);
+static const char *user_type_to_string(const UserType type);
+static const char *severity_to_string(const CrashSeverity severity);
+static const char *purpose_to_string(const TravelPurpose purpose);
 
 static void crash_data_render(void *render_data, FILE *fmt);
 static bool ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
@@ -70,43 +71,41 @@ int main_crash_data(FILE *file) {
 }
 
 
-static const char *gender_to_string(const int8_t gender) {
+static const char *gender_to_string(const UserGender gender) {
     switch (gender) {
-        case 1: return "Homme";
-        case 2: return "Femme";
+        case USER_GENDER_MALE: return "Homme";
+        case USER_GENDER_FEMALE: return "Femme";
         default: return "Autre";
     }
 }
 
-static const char *user_type_to_string(const int8_t gender) {
-    switch (gender) {
-        case 1: return "Conducteur";
-        case 2: return "Passager";
-        case 3: return "Piéton";
+static const char *user_type_to_string(const UserType type) {
+    switch (type) {
+        case USER_TYPE_DRIVER: return "Conducteur";
+        case USER_TYPE_PASSENGER: return "Passager";
+        case USER_TYPE_PEDESTRIAN: return "Piéton";
         default: return "Inconnu";
     }
 }
 
-static const char *severity_to_string(const int8_t severity) {
+static const char *severity_to_string(const CrashSeverity severity) {
     switch (severity) {
-        case 1: return "indemne";
-        case 2: return "tué";
-        case 3: return "blessé grave";
+        case SEVERITY_UNHARMED: return "indemne";
+        case SEVERITY_KILLED: return "tué";
+        case SEVERITY_SERIOUSLY_INJURED: return "blessé grave";
         default: return "blessé léger";
     }
 }
 
-static const char *purpose_to_string(const int8_t purpose) {
+static const char *purpose_to_string(const TravelPurpose purpose) {
     switch (purpose) {
-        case -1:
-        case 0: return "Non renseigné";
+        case PURPOSE_UNKNOWN: return "Non renseigné";
+        case PURPOSE_HOME_TO_WORK: return "Domicile – travail";
+        case PURPOSE_HOME_TO_SCHOOL: return "Domicile – ecole";
+        case PURPOSE_HOME_TO_SHOPPING: return "Courses";
+        case PURPOSE_BUSINESS_TRIP: return "Déplacement professionnel";
+        case PURPOSE_HOBBIES: return "Loisirs";
 
-        case 1: return "Domicile – travail";
-        case 2: return "Domicile – ecole";
-        case 3: return "Courses";
-        case 4: return "Déplacement professionnel";
-        case 5: return "Loisirs";
-        case 6: 
         default: return "Autres";
     }
 }

@@ -9,19 +9,19 @@
 
 
 
-// private definitions
+/* ========= PRIVATE DEFINITIONS ========= */
 
-YearDataCrashNode *create_crash_node(CarCrashCSVRow row);
-YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row);
-void free_crash_list(YearDataCrashNode *list);
+static YearDataCrashNode *create_crash_node(CarCrashCSVRow row);
+static YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row);
+static void free_crash_list(YearDataCrashNode *list);
 
-YearDataCrashNode *merge_sort(YearDataCrashNode *head);
-YearDataCrashNode *merge_sort_split(YearDataCrashNode *head);
-YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode *second);
+static YearDataCrashNode *merge_sort(YearDataCrashNode *head);
+static YearDataCrashNode *merge_sort_split(YearDataCrashNode *head);
+static YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode *second);
 
 
 
-// public implementation
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 YearDataBucket *load_crashes_by_year(FILE *file) {
     if (file == NULL) {
@@ -73,9 +73,10 @@ void free_crashes_by_year(YearDataBucket *bucket) {
 
 
 
-// private implementation
 
-YearDataCrashNode *create_crash_node(CarCrashCSVRow row) {
+/* ========= PRIVATE IMPLEMENTATION ========= */
+
+static YearDataCrashNode *create_crash_node(CarCrashCSVRow row) {
     YearDataCrashNode *new = malloc(sizeof(YearDataCrashNode));
     if (new == NULL) {
         fprintf(stderr, "create_crash_node: erreur d'allocation.\n");
@@ -90,7 +91,7 @@ YearDataCrashNode *create_crash_node(CarCrashCSVRow row) {
 }
 
 
-YearDataCrashNode *merge_sort_split(YearDataCrashNode *head) {
+static YearDataCrashNode *merge_sort_split(YearDataCrashNode *head) {
     if (head == NULL) return NULL;
     YearDataCrashNode *fast = head;
     YearDataCrashNode *slow = head;
@@ -110,7 +111,7 @@ YearDataCrashNode *merge_sort_split(YearDataCrashNode *head) {
     return tmp;
 }
 
-YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode *second) {
+static YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode *second) {
     YearDataCrashNode dummy = { .next = NULL };
     YearDataCrashNode *tail = &dummy;
 
@@ -135,7 +136,7 @@ YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCrashNode 
     return dummy.next;
 }
 
-YearDataCrashNode *merge_sort(YearDataCrashNode *head) {
+static YearDataCrashNode *merge_sort(YearDataCrashNode *head) {
     if (head == NULL || head->next == NULL)
         return head;
 
@@ -150,14 +151,14 @@ YearDataCrashNode *merge_sort(YearDataCrashNode *head) {
     return merge_sort_merge(head, second);
 }
 
-YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row) {
+static YearDataCrashNode *insert_crash(YearDataCrashNode *list, CarCrashCSVRow row) {
     YearDataCrashNode *new = create_crash_node(row);
     new->next = list;
     return new;
 }
 
 
-void free_crash_list(YearDataCrashNode *list) {
+static void free_crash_list(YearDataCrashNode *list) {
     if (list == NULL) return;
     YearDataCrashNode *iter = list;
 
