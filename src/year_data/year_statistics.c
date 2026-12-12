@@ -30,7 +30,7 @@ SeverityReport *get_severity_report(YearDataBucket *bucket, int16_t year) {
     }
 
 
-    YearDataCrashNode *iter = year_node;
+    const YearDataCrashNode *iter = year_node;
     while (iter != NULL) {
         if (iter->severity == SEVERITY_UNHARMED)          report->unharmed++;
         if (iter->severity == SEVERITY_KILLED)            report->killed++;

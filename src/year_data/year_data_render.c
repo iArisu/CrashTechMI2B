@@ -8,7 +8,7 @@
 
 
 
-void render_year_data(const void *render_data, FILE *fmt) {
+void render_year_data(void *render_data, FILE *fmt) {
     const SeverityReport *data = render_data;
 
     if (data->total_unique_collisions <= 0) {
@@ -27,7 +27,7 @@ void render_year_data(const void *render_data, FILE *fmt) {
     }
 }
 
-void year_data_bonus_render(const void *render_data, FILE *fmt) {
+void year_data_bonus_render(void *render_data, FILE *fmt) {
     const YearBonus *data = render_data;
 
     fprintf(fmt, "Les pires et meilleures années entre %d et %d :\n", START_YEAR, END_YEAR);
