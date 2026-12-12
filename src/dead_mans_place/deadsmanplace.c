@@ -8,6 +8,7 @@
 #include "crash_data/crash_data_avl.h"
 #include "display/display.h"
 #include "display/modals/modal.h"
+#include "display/modals/lines_failed_to_load.h"
 #include "display/modals/show_message.h"
 #include "display/modals/ask_choice.h"
 #include "display/modals/ask_int.h"
@@ -34,11 +35,15 @@ static void count_dead_mans_place_render(void *render_data, FILE *fmt);
 
 
 int main_dead_mans_place(FILE *file) {
-    CrashDataAVL *avl = avl_load_data(file); // avl is non-null
+    int failed = 0;
+    CrashDataAVL *avl = avl_load_data(file, &failed); // avl is non-null
 
     Display display;
     display_open(&display);
 
+    if (failed > 0) {
+        display_lines_failed(failed);
+    }
 
     RenderData data = {
         .mode = DMP_MODE_GLOBAL, // default

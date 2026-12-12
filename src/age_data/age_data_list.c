@@ -28,7 +28,7 @@ static int age_data_count(const GenderStatistics *stats, StatFilter filter);
 
 /* ========= PUBLIC IMPLEMENTATION ========= */
 
-AgeDataNode *age_data_load(FILE *file) {
+AgeDataNode *age_data_load(FILE *file, int *failed) {
     if (file == NULL) {
         fprintf(stderr, "age_data_load: Erreur, file est NULL.\n");
         exit(EXIT_FAILURE);
@@ -37,8 +37,12 @@ AgeDataNode *age_data_load(FILE *file) {
 
     AgeDataNode *list = NULL;
 
+    if (failed != NULL) {
+        *failed = 0;
+    }
+
     CarCrashCSVRow row;
-    while (read_crash_row(file, &row)) {
+    while (read_crash_row(file, &row, failed)) {
         const int16_t age = user_age(&row);
         AgeDataNode *found = age_data_find_age(list, age);
 

@@ -38,8 +38,16 @@ typedef struct CrashDataAVL_s {
 
 uint64_t derive_node_key(int16_t year, uint32_t collision_id);
 
-
-CrashDataAVL *avl_load_data(FILE *file);
+/**
+ * Loads the AVL tree from a CSV file.
+ * 
+ * @param file The CSV file to load from.
+ * @param failed The pointer to the number of failed rows (can be NULL, else must be 0 initially).
+ * 
+ * @warning This function will never return NULL, instead the program 
+ * will be terminated.
+ */
+CrashDataAVL *avl_load_data(FILE *file, int *failed);
 
 CrashDataAVL *avl_find(CrashDataAVL *avl, uint64_t key);
 CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint64_t key, CrashDataAVL **found);

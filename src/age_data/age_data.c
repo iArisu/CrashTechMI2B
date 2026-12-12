@@ -14,6 +14,7 @@
 #include "display/ansi_codes.h"
 #include "display/display.h"
 #include "display/modals/modal.h"
+#include "display/modals/lines_failed_to_load.h"
 #include "display/modals/ask_choice.h"
 #include "display/modals/show_message.h"
 
@@ -64,10 +65,15 @@ static bool age_ask_should_filter(bool *should_filter);
 /* ========= PUBLIC IMPLEMENTATION ========= */
 
 int main_age_data(FILE *file) {
-    AgeDataNode *list = age_data_load(file); // list is non-null
+    int failed = 0;
+    AgeDataNode *list = age_data_load(file, &failed); // list is non-null
     
     Display display;
     display_open(&display);
+
+    if (failed > 0) {
+        display_lines_failed(failed);
+    }
 
     RenderData data;
     for (;;) {

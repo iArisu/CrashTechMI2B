@@ -21,12 +21,8 @@
 /* ========= PUBLIC IMPLEMENTATION ========= */
 
 int main_year_data(FILE *file) {
-    YearDataBucket *bucket = load_crashes_by_year(file);
-    if (bucket == NULL) {
-        perror("load_crashes_by_year");
-        fprintf(stderr, "Erreur lors du chargement des données\n");
-        return EXIT_FAILURE;
-    }
+    int failed = 0;
+    YearDataBucket *bucket = load_crashes_by_year(file, &failed); // bucket is non-null
 
     Display display;
     display_open(&display);

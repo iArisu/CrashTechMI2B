@@ -15,7 +15,7 @@ uint64_t derive_node_key(int16_t year, uint32_t collision_id) {
 
 
 
-CrashDataAVL *avl_load_data(FILE *file) {
+CrashDataAVL *avl_load_data(FILE *file, int *failed) {
     if (file == NULL) {
         fprintf(stderr, "avl_load_data: Erreur, file est NULL.\n");
         exit(EXIT_FAILURE);
@@ -23,8 +23,12 @@ CrashDataAVL *avl_load_data(FILE *file) {
 
     CrashDataAVL *avl = NULL;
 
+    if (failed != NULL) {
+        *failed = 0;
+    }
+
     CarCrashCSVRow row;
-    while (read_crash_row(file, &row)) {
+    while (read_crash_row(file, &row, failed)) {
         avl = avl_insert(avl, &row);
     }
     

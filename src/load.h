@@ -161,6 +161,7 @@ typedef struct CarCrashCSVRow_s {
  *
  * @param file The file to read the row from.
  * @param out The pointer to return to.
+ * @param failed The pointer to the number of failed rows (can be NULL, else must be 0 initially).
  *
  * @return true if a row was read, false if no row can be read anymore.
  *
@@ -171,4 +172,4 @@ typedef struct CarCrashCSVRow_s {
  * @warning Passing NULL to either pointer will yield false, independently
  * of the actual file state (e.g. end-of-file or start-of-file).
  */
-bool read_crash_row(FILE *file, CarCrashCSVRow *out);
+bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed);

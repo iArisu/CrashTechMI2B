@@ -48,12 +48,14 @@ typedef struct AgeDataNode_s {
  * If loading fails for any reason, this function will terminate 
  * the program.
  * 
+ * @param failed The pointer to the number of failed rows (can be NULL, else must be 0 initially).
+ * 
  * @warning This function will never return NULL, instead the program 
  * will be terminated..
  * 
  * @warning Passing file = NULL is treated as an error.
  */
-AgeDataNode *age_data_load(FILE *file);
+AgeDataNode *age_data_load(FILE *file, int *failed);
 
 /**
  * Frees the AgeDataNode linked list passed in parameter.

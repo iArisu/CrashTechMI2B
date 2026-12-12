@@ -23,7 +23,7 @@ static bool parse_line(const char *line, size_t read, CarCrashCSVRow *out);
 
 /* ========= PUBLIC IMPLEMENTATION ========= */
 
-bool read_crash_row(FILE *file, CarCrashCSVRow *out) {
+bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
     if (file == NULL || out == NULL) return false;
 
     // Enough to hold a line, a line bigger couldn't fit valid data.
@@ -31,8 +31,22 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out) {
     
     // Parses the file line by line.
     while (fgets(buffer, sizeof(buffer), file) != NULL) {
+        if (strcmp(buffer, "year;collision_id;vehicle_id;location;user_type;severity;gender;birth_year;purpose") == 0) {
+            // Skip the header line.
+            continue;
+        }
+
+        if (strlen(buffer) == 0 || buffer[0] == '\n' || buffer[0] == '\r') {
+            // Skip empty lines.
+            continue;
+        }
+
         if (parse_line(buffer, strlen(buffer), out)) {
             return 1;
+        } else {
+            if (failed != NULL) {
+                (*failed)++;
+            }
         }
     }
 

@@ -10,6 +10,7 @@
 
 #include "display/display.h"
 #include "display/modals/modal.h"
+#include "display/modals/lines_failed_to_load.h"
 #include "display/modals/show_message.h"
 #include "display/modals/ask_int.h"
 #include "main.h"
@@ -34,10 +35,15 @@ static bool ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
 
 
 int main_crash_data(FILE *file) {  
-    CrashDataAVL *avl = avl_load_data(file); // avl is non-null
+    int failed = 0;
+    CrashDataAVL *avl = avl_load_data(file, &failed); // avl is non-null
 
     Display display;
     display_open(&display);
+
+    if (failed > 0) {
+        display_lines_failed(failed);
+    }
 
     while (1) {
         int16_t year = 0;

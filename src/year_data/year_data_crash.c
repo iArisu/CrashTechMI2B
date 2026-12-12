@@ -23,7 +23,7 @@ static YearDataCrashNode *merge_sort_merge(YearDataCrashNode *first, YearDataCra
 
 /* ========= PUBLIC IMPLEMENTATION ========= */
 
-YearDataBucket *load_crashes_by_year(FILE *file) {
+YearDataBucket *load_crashes_by_year(FILE *file, int *failed) {
     if (file == NULL) {
         fprintf(stderr, "load_crashes_by_year: file est NULL.\n");
         exit(EXIT_FAILURE);
@@ -34,9 +34,13 @@ YearDataBucket *load_crashes_by_year(FILE *file) {
         fprintf(stderr, "load_crashes_by_year: erreur d'allocation.\n");
         exit(EXIT_FAILURE);
     }
+
+    if (failed != NULL) {
+        *failed = 0;
+    }
     
     CarCrashCSVRow row;
-    while (read_crash_row(file, &row)) {
+    while (read_crash_row(file, &row, failed)) {
         int index = (int)row.year - START_YEAR;
         if (index < 0 || index >= NUM_YEARS) {
             // throw error?
@@ -51,11 +55,13 @@ YearDataBucket *load_crashes_by_year(FILE *file) {
         exit(EXIT_FAILURE);
     }
 
+    fclose(file);
+    
+
     for (int i = 0; i < NUM_YEARS; i++) {
         bucket->years[i] = merge_sort(bucket->years[i]);
     }
 
-    fclose(file);
     return bucket;
 }
 
