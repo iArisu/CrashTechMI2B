@@ -31,7 +31,7 @@ typedef char VehicleId[VEHICLE_ID_MAX];
  */
 typedef enum UserVehicleLocation_e : uint8_t {
     USER_LOCATION_DRIVER,
-    USER_LOCATION_PASSENGER,
+    USER_LOCATION_FRONT_PASSENGER,
     USER_LOCATION_PEDESTRIAN,
     USER_LOCATION_OTHER,
 } UserLocation;

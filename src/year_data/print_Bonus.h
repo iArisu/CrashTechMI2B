@@ -7,4 +7,4 @@
 #include "year_data_crash.h"
 #include "statistics_year.h"
 
-void print_Bonus(void* result, FILE* fl3);
+void year_data_bonus_render(void* result, FILE* fl3);

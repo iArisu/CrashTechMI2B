@@ -5,11 +5,32 @@
 #include <stdlib.h>
 
 
+Extrem *allocate_extremum() {
+    Extrem *extrem = malloc(sizeof(Extrem));
+    if (extrem == NULL) {
+        fprintf(stderr, "allocate_extremum: Erreur d'allocation mémoire pour Extrem\n");
+        exit(EXIT_FAILURE);
+    }
+
+    extrem->worst = malloc(sizeof(yearCrashReport));
+    extrem->best = malloc(sizeof(yearCrashReport));
+
+    if (extrem->worst == NULL || extrem->best == NULL) {
+        fprintf(stderr, "allocate_extremum: Erreur d'allocation mémoire pour yearCrashReport\n");
+
+        if (extrem->worst != NULL) free(extrem->worst);
+        if (extrem->best != NULL) free(extrem->best);
+        free(extrem);
+        exit(EXIT_FAILURE);
+    }
+
+    return extrem;
+}
+
 
 Extrem* initAcc(YearDataBucket* bucket){
-    Extrem* initAcc = malloc(sizeof(Extrem));
-    initAcc->worst = malloc(sizeof(yearCrashReport));
-    initAcc->best = malloc(sizeof(yearCrashReport));
+    Extrem* initAcc = allocate_extremum();
+
     initAcc->worst->year = START_YEAR;
     initAcc->best->year = START_YEAR;
     initAcc->worst->number = count_crashes(bucket, START_YEAR);
@@ -18,9 +39,7 @@ Extrem* initAcc(YearDataBucket* bucket){
 }
 
 Extrem* initDeath(SeverityReport* start){
-    Extrem* initDeath = malloc(sizeof(Extrem));
-    initDeath->worst = malloc(sizeof(yearCrashReport));
-    initDeath->best = malloc(sizeof(yearCrashReport));
+    Extrem* initDeath = allocate_extremum();
     initDeath->worst->year = START_YEAR;
     initDeath->best->year = START_YEAR;
     initDeath->worst->number = start->killed;
@@ -29,9 +48,7 @@ Extrem* initDeath(SeverityReport* start){
 }
 
 Extrem* initSlight(SeverityReport* start){
-    Extrem* initSl = malloc(sizeof(Extrem));
-    initSl->worst = malloc(sizeof(yearCrashReport));
-    initSl->best = malloc(sizeof(yearCrashReport));
+    Extrem* initSl = allocate_extremum();
     initSl->worst->year = START_YEAR;
     initSl->best->year = START_YEAR;
     initSl->worst->number = start->slightly_injured;
@@ -40,9 +57,8 @@ Extrem* initSlight(SeverityReport* start){
 }
 
 Extrem* initSever(SeverityReport* start){
-    Extrem* initSv = malloc(sizeof(Extrem));
-    initSv->worst = malloc(sizeof(yearCrashReport));
-    initSv->best = malloc(sizeof(yearCrashReport));
+    Extrem* initSv = allocate_extremum();
+    
     initSv->worst->year = START_YEAR;
     initSv->best->year = START_YEAR;
     initSv->worst->number = start->seriously_injured;
@@ -51,9 +67,8 @@ Extrem* initSever(SeverityReport* start){
 }
 
 Extrem* initUn(SeverityReport* start){
-    Extrem* initN = malloc(sizeof(Extrem));
-    initN->worst = malloc(sizeof(yearCrashReport));
-    initN->best = malloc(sizeof(yearCrashReport));
+    Extrem* initN = allocate_extremum();
+
     initN->worst->year = START_YEAR;
     initN->best->year = START_YEAR;
     initN->worst->number = start->unharmed;
@@ -64,6 +79,12 @@ Extrem* initUn(SeverityReport* start){
 
 yearBonus* initBonus(YearDataBucket* bucket){
     yearBonus* initial = malloc(sizeof(yearBonus));
+    
+    if (initial == NULL) {
+        fprintf(stderr, "initBonus: Erreur d'allocation mémoire pour yearBonus\n");
+        exit(EXIT_FAILURE);
+    }
+
     SeverityReport initRep = get_severity_report(bucket, START_YEAR);
     initial->Acc = initAcc(bucket);
     initial->Death = initDeath(&initRep);

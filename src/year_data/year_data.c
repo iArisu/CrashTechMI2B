@@ -77,8 +77,8 @@ int main_year_data(FILE *file) {
                 .title = "YEAR_DATA", 
                 DEFAULT_BUTTONS
             },
-            &display_bonus,
-            &print_Bonus
+            display_bonus,
+            &year_data_bonus_render
         ) == ACTION_EXIT) {
             break;
         }

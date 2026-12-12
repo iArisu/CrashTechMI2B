@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include "statistics_year.h"
 #include "year_data_crash.h"
 
 

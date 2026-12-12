@@ -68,12 +68,12 @@ yearBonus* bonusSlight(YearDataBucket* bucket, int16_t y3, yearBonus* bonus){
 yearBonus* bonusSeverely(YearDataBucket* bucket, int16_t y4, yearBonus* bonus){
     SeverityReport current = get_severity_report(bucket, y4);
     // find the year with the biggest number of severely injured person
-    if (current.seriously_injured > bonus->SeverelyH->worst->year){
+    if (current.seriously_injured > bonus->SeverelyH->worst->number){
         bonus->SeverelyH->worst->year = y4;
         bonus->SeverelyH->worst->number = current.seriously_injured;
     }
     // find the year with the smallest of severely injured person
-    else if(current.seriously_injured < bonus->SlightlyH->worst->year){
+    else if(current.seriously_injured < bonus->SeverelyH->worst->number){
         bonus->SeverelyH->best->year = y4;
         bonus->SeverelyH->best->number = current.seriously_injured;
     }
@@ -81,20 +81,21 @@ yearBonus* bonusSeverely(YearDataBucket* bucket, int16_t y4, yearBonus* bonus){
 }
 
 
-yearBonus* createBonus(YearDataBucket *bucket) {
-    yearBonus* Bonus = malloc(sizeof(yearBonus));
-    if (Bonus == NULL){
+yearBonus* createBonus(YearDataBucket *bucket) {    
+    yearBonus* bonus = initBonus(bucket);
+
+    if (bonus == NULL) {
         printf("ERREUR\n");
         exit(EXIT_FAILURE);
     }
-    Bonus = initBonus(bucket);
-    //search the worst and best year
-    for(int16_t i = 1; i < NUM_YEARS; i++) {
-        Bonus = bonusAcc(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusDeath(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusUnharmed(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusSlight(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusSeverely(bucket, START_YEAR+i, Bonus);
+
+    // search the worst and best year
+    for (int16_t i = 1; i < NUM_YEARS; i++) {
+        bonus = bonusAcc(bucket, START_YEAR+i, bonus);
+        bonus = bonusDeath(bucket, START_YEAR+i, bonus);
+        bonus = bonusUnharmed(bucket, START_YEAR+i, bonus);
+        bonus = bonusSlight(bucket, START_YEAR+i, bonus);
+        bonus = bonusSeverely(bucket, START_YEAR+i, bonus);
     }
-    return Bonus;
+    return bonus;
 }

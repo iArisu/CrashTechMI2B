@@ -68,9 +68,11 @@ void count_deadsplace(const CrashDataAVL *node, size_t *deaths_out, size_t *deat
         while (iter_vhc != NULL) {
             const InjuredLinkedNode *iter_inj = iter_vhc->victims;
             while (iter_inj != NULL) {
-                if (iter_inj->severity == 2) { // 2 is death
+                if (iter_inj->severity == SEVERITY_KILLED) {
                     deaths++;
-                    if (iter_inj->location == 2) { // front-row passenger
+
+                    // front-row passenger
+                    if (iter_inj->location == USER_LOCATION_FRONT_PASSENGER) {
                         deaths_place_du_mort++;
                     }
                 }

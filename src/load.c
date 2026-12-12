@@ -150,7 +150,7 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
     // location
     switch (fields[3]) {
         case 1:  out->location = USER_LOCATION_DRIVER;     break;
-        case 2:  out->location = USER_LOCATION_PASSENGER;  break;
+        case 2:  out->location = USER_LOCATION_FRONT_PASSENGER;  break;
         case 10: out->location = USER_LOCATION_PEDESTRIAN; break;
         default: out->location = USER_LOCATION_OTHER;      break;
     }
