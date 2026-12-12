@@ -22,7 +22,7 @@ void render_year_data(const void *render_data, FILE *fmt) {
 
         fprintf(fmt, "%6d en sortent indemnes.\n", data->unharmed);
         fprintf(fmt, "%6d sont tués par l'accident.\n", data->killed);
-        fprintf(fmt, "%6d sont des blessés grave.\n", data->severely_injured);
+        fprintf(fmt, "%6d sont des blessés graves.\n", data->severely_injured);
         fprintf(fmt, "%6d sont légèrement blessés.\n", data->slightly_injured);
     }
 }
