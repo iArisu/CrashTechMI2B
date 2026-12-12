@@ -160,9 +160,9 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
         term_set_cursor_pos(x, y);
         
         if (data->mode == CHECK_BOX) {
-            printf("%s%s %s%s%s %s",    
+            printf("%s %s %s%s%s %s",    
                 i == data->selected_idx ? TEXT_HIGHLIGHT : ANSI_RESET,
-                data->tick_state[i] ? "☑" : "☐",
+                data->tick_state[i] ? "🗹" : "□",
                 coords_in_rect(mouse, &r) ? TEXT_UNDERLINE : "",
                 data->choices[i],
                 TEXT_NO_UNDERLINE,

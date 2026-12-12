@@ -61,7 +61,9 @@ int main_age_data(FILE *file) {
             data.filter.location = POS_ALL;
         }
 
-        age_data_show_graph(&data);
+        if (age_data_show_graph(&data) != ACTION_OK) {
+            break;
+        }
     }
 
     display_close(&display);
@@ -112,7 +114,7 @@ static bool age_ask_step(size_t *step) {
             DEFAULT_BUTTONS,
         },
         (char*[]) {
-            "1 an",
+            "1 an ",
             "2 ans",
             "5 ans",
             NULL

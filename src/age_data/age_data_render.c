@@ -25,7 +25,26 @@ typedef struct RenderBarElement_s {
 
 
 static void age_graph_render(void *render_data, const struct winsize *win_size, FILE *fmt);
+
+/**
+ * AgeDataNode Helper.
+ * 
+ * Sum counts across a bucket of nodes sharing the same age group.
+ * The bucket is defined by the start node and the end node (exclusive).
+ * The filter is applied to count only the relevant gender/location combinations.
+ */
 static int bucket_count_number(const AgeDataNode *start, const AgeDataNode *end, StatFilter filter);
+
+/**
+ * AgeDataNode Helper.
+ * 
+ * Allows to split an AgeDataNode list into buckets of nodes sharing the same age group.
+ * The bucket is defined by the start node and the end node (exclusive).
+ * The step defines the size of the age group (e.g., step=5 means 0-4, 5-9, 10-14, etc.).
+ * The function returns the first node of the next bucket, or NULL if there are no more nodes.
+ * If the current node's age is negative (unknown), it is treated as its own bucket and the function returns the next node.
+ * If the step is 1 or less, each node is treated as its own bucket and the function returns the next node.
+ */
 static const AgeDataNode *next_age_bucket(const AgeDataNode *iter, size_t step);
 
 
@@ -39,7 +58,7 @@ ModalResult age_data_show_graph(RenderData *data) {
         &(ModalProperties) {
             .title = "AGE_DATA",
             .ok = "Retour",
-            .exit = "Suivant",
+            .exit = "Quitter",
             .sticky = data->mode == BY_USER_GENDER
                 ? ( COLOR_MALE   " Hommes " ANSI_RESET "   " 
                     COLOR_FEMALE " Femmes " ANSI_RESET "   "
@@ -128,17 +147,25 @@ static void age_graph_render(void *graph_settings, const struct winsize *win_siz
         // fixed-width age & total percentage
         if (iter->age == -1) {
             if (step > 1) {
-                fprintf(fmt, "Inconnu     (%6.2f%%)  ", sum_ratio * 100.0f);
+                fprintf(fmt, "Inconnu     (%6d)  ", sum_count);
             } else {
-                fprintf(fmt, "Inconnu (%6.2f%%)  ", sum_ratio * 100.0f);
+                fprintf(fmt, "Inconnu (%6d)  ", sum_count);
             }
         } else {
             if (step > 1) {
                 const int range_start = (iter->age / (int)step) * (int)step;
-                const int range_end   = range_start + (int)step - 1;
-                fprintf(fmt, "%3d-%3d ans (%6.2f%%)  ", range_start, range_end, sum_ratio * 100.0f);
+                int range_end   = (range_start + (int)step - 1);
+                if (next_bucket == NULL) {
+                    // compute the real ending age of the last bucket, which may be smaller than the step size
+                    const AgeDataNode *last_node = iter;
+                    while (last_node->next != NULL) {
+                        last_node = last_node->next;
+                    }
+                    range_end = last_node->age;
+                }
+                fprintf(fmt, "%3d-%3d ans (%6d)  ", range_start, range_end, sum_count);
             } else {
-                fprintf(fmt, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
+                fprintf(fmt, "%3d ans (%6d)  ", iter->age, sum_count);
             }
         }
 
@@ -163,8 +190,6 @@ static void age_graph_render(void *graph_settings, const struct winsize *win_siz
 }
 
 
-
-// Helper: sum counts across a bucket of nodes sharing the same age group
 static int bucket_count_number(const AgeDataNode *start, const AgeDataNode *end, StatFilter filter) {
     int total = 0;
     for (const AgeDataNode *n = start; n != end; n = n->next) {
@@ -173,7 +198,6 @@ static int bucket_count_number(const AgeDataNode *start, const AgeDataNode *end,
     return total;
 }
 
-// Helper: advance 'iter' to the first node belonging to the NEXT bucket
 static const AgeDataNode *next_age_bucket(const AgeDataNode *iter, size_t step) {
     if (iter == NULL) return NULL;
 

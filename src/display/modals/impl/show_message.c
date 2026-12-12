@@ -37,6 +37,8 @@ typedef struct ShowMessageModal_s {
     void *render_message_instance;
 
     size_t max_visible_lines;
+    double last_tick_time;
+    unsigned char tick_polar; // alternates between 1 and 0 every second to create a blinking effect
 } ShowMessageModal;
 
 static bool should_render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse);
@@ -60,7 +62,9 @@ ModalResult show_message_dynamic(
         .line_count = 0,
         .scroll_offset = 0, 
         .last_render = { .win_size = { 0 } },
-        .max_visible_lines = 0
+        .max_visible_lines = 0,
+        .last_tick_time = 0.0,
+        .tick_polar = 0
     };
 
     ModalOps ops = {
@@ -92,7 +96,9 @@ ModalResult show_message_static(
         .line_count = 0,
         .scroll_offset = 0,
         .last_render = { .win_size = { 0 } },
-        .max_visible_lines = 0
+        .max_visible_lines = 0,
+        .last_tick_time = 0.0,
+        .tick_polar = 0
     };
 
     const ModalOps ops = {
@@ -121,7 +127,7 @@ static bool should_render_show_message(void *instance, const struct winsize *win
 
     const ShowMessageModal *data = instance;
 
-    if (data->message_cached == NULL) {
+    if (data->message_cached == NULL || get_time_millis() - data->last_tick_time > 2000.0) {
         return true;
     }
 
@@ -143,6 +149,13 @@ static Boundaries render_show_message(void *instance, const struct winsize *win_
 
     size_t max_visible_lines = data->max_visible_lines = 
         (win_size->ws_row < 13) ? 1 : (size_t)(win_size->ws_row - 12);
+
+    double current_time = get_time_millis();
+    if (current_time - data->last_tick_time > 1000.0) {
+        data->tick_polar ^= 1; // toggle between 0 and 1
+        data->last_tick_time = current_time;
+    }
+    
 
     const char *message = data->message_cached;
     if (data->is_dynamic || data->message_cached == NULL) {
@@ -195,7 +208,9 @@ static Boundaries render_show_message(void *instance, const struct winsize *win_
     
     // Top scroll indicator
     if (is_scrollable) {
-        const char *up_indicator = data->scroll_offset ? "▲" : " ";
+        const char *up_indicator = data->scroll_offset ? (
+            data->tick_polar % 2 ? "▲" : "▵"
+        ) : " ";
         const int ind_x = win_center_x(win_size, 1);
         term_set_cursor_pos(ind_x, center_y - 1);
         printf("%s", up_indicator);
@@ -227,7 +242,9 @@ static Boundaries render_show_message(void *instance, const struct winsize *win_
 
     // Bottom scroll indicator
     if (is_scrollable) {
-        const char *down_indicator = (data->scroll_offset + visible_lines < data->line_count) ? "▼" : " ";
+        const char *down_indicator = (data->scroll_offset + visible_lines < data->line_count) ? (
+            data->tick_polar % 2 ? "▼" : "▿"
+        ) : " ";
         int ind_x = win_center_x(win_size, 1);
         term_set_cursor_pos(ind_x, bottom_y + 1);
         printf("%s", down_indicator);
