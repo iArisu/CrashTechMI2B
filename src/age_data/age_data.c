@@ -75,7 +75,9 @@ int main_age_data(FILE *file) {
         display_lines_failed(failed);
     }
 
-    RenderData data;
+    RenderData data = {
+        .list = list,
+    };
     for (;;) {
         bool filter;
 
