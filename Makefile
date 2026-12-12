@@ -7,6 +7,8 @@ BOLD   := $(shell printf '\033[1m')
 
 # ===== Build Mode =====
 MODE ?= release
+ASAN ?= 0
+DEBUG_SYMBOLS ?= 0
 
 ifneq ($(filter $(MODE),debug release),$(MODE))
 $(error Invalid MODE '$(MODE)'. Use debug, or release)
@@ -95,12 +97,17 @@ ifeq ($(filter $(MODE),debug),$(MODE))
 # Safe-guards (canaries)
 	CFLAGS  += -fstack-protector-strong -fstack-clash-protection
 	LDFLAGS += -z noexecstack
-
-# Address Sanitizer (ASan)
-#	CFLAGS  += -fsanitize=address,undefined
-#	LDFLAGS += -fsanitize=address,undefined
 else
 	CFLAGS += -O2 -D_FORTIFY_SOURCE=2
+	
+	ifeq ($(filter $(DEBUG_SYMBOLS),1),$(DEBUG_SYMBOLS))
+		CFLAGS += -g
+	endif
+endif
+
+ifeq ($(filter $(ASAN),1),$(ASAN))
+	CFLAGS  += -fsanitize=address -fno-omit-frame-pointer
+	LDFLAGS += -fsanitize=address
 endif
 
 # ===== Targets =====
@@ -120,6 +127,9 @@ bin: ./$(TARGET)
 clean:
 	@echo "RM $(BUILD_DIR)"
 	@rm -rf $(BUILD_DIR)
+
+	@echo "RM $(TARGET)"
+	@rm -rf $(TARGET)
 
 
 
