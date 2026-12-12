@@ -4,7 +4,12 @@
 #include <stdio.h>
 #include <stdbool.h>
 
-
+/**
+ * The maximum length of a vehicle's id.
+ * 6 characters + 1 for the null terminator.
+ * 
+ * It is arbitrary.
+ */
 #define VEHICLE_ID_MAX 7
 
 /**
