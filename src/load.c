@@ -124,7 +124,12 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
             // Parse a vehicle id (special case).
 
             // special case for possibly alpha-numeric vehicle id
-            while (off < read && (isalnum((unsigned char)line[off]) || line[off] == '-')) {
+            while (off < read && (
+                isalnum((unsigned char)line[off]) 
+                || line[off] == '-'
+                || line[off] == '_'
+                || line[off] == '.'
+            )) {
                 if (vehicle_id_start == 0) {
                     vehicle_id_start = off;
                 }
