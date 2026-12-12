@@ -45,7 +45,7 @@ int main_crash_data(FILE *file) {
         display_lines_failed(failed);
     }
 
-    while (1) {
+    for (;;) {
         int16_t year = 0;
         uint32_t collision_id = 0;
 

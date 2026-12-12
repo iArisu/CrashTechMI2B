@@ -50,7 +50,7 @@ int main_dead_mans_place(FILE *file) {
         .year = 0
     };
     
-    while (1) {
+    for (;;) {
         if (ask_user_mode_and_year(&data.mode, &data.year) == ACTION_EXIT) break;
         
         if (data.mode == DMP_MODE_GLOBAL) {

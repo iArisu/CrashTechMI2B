@@ -23,31 +23,30 @@
 int main_year_data(FILE *file) {
     int failed = 0;
     YearDataBucket *bucket = load_crashes_by_year(file, &failed); // bucket is non-null
+    YearBonus* display_bonus = bonus_initialize(bucket);
 
     Display display;
     display_open(&display);
 
-    int loop = 1;
-    int loopBonus = 1;
+    bool loopBonus = 1;
 
-    while (loop) {
+    for (;;) {
         int64_t year;
 
-        YearBonus* display_bonus = bonus_initialize(bucket);
-        if (loopBonus == 1){
+        if (loopBonus) {
             if (show_message_static(
                 &(ModalProperties) {
                     .title = "YEAR_DATA", 
                     DEFAULT_BUTTONS
-                    },
+                },
                 display_bonus,
                 &year_data_bonus_render
             ) == ACTION_EXIT) {
-                bonus_free(display_bonus);
                 break;
             }
+
+            loopBonus = false;
         }
-        loopBonus = 0;
 
         if (ask_int(
             &(ModalProperties) {
@@ -82,10 +81,11 @@ int main_year_data(FILE *file) {
 
 
         free_severity_report(severity);
-        bonus_free(display_bonus);
+        free_bonus(display_bonus);
     }
 
     free_crashes_by_year(bucket);
+    free_bonus(display_bonus);
     display_close(&display);
 
     return EXIT_SUCCESS;

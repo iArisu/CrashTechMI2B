@@ -124,7 +124,7 @@ YearBonus *bonus_initialize(YearDataBucket *bucket) {
 }
 
 
-void bonus_free(YearBonus *bonus) {
+void free_bonus(YearBonus *bonus) {
     if (bonus != NULL) {
         free(bonus);
     }

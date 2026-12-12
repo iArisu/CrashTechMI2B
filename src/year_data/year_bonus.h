@@ -55,7 +55,7 @@ typedef struct {
  * - unharmed individuals.
  * 
  * The return value is a malloc'ed pointer to a YearBonus structure.
- * The caller is responsible for freeing this memory using bonus_free().
+ * The caller is responsible for freeing this memory using free_bonus().
  */
 YearBonus *bonus_initialize(YearDataBucket *bucket);
 
@@ -63,4 +63,4 @@ YearBonus *bonus_initialize(YearDataBucket *bucket);
 /**
  * Frees the memory allocated for a YearBonus structure.
  */
-void bonus_free(YearBonus *bonus);
+void free_bonus(YearBonus *bonus);
