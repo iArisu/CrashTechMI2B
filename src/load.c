@@ -152,7 +152,7 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
                     }
                 } else {
                     // overflow protection
-                    if (acc > (INT64_MAX / 10) - 9) {
+                    if (acc > (INT64_MAX / 10) - 9 || (off - start) > 18) {
                         return false;
                     }
                     acc = acc * 10 + (int64_t)(line[off] - '0');
