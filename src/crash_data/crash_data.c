@@ -15,6 +15,8 @@
 
 
 
+/* ========= PRIVATE DEFINITIONS ========= */
+
 typedef struct RenderData_s {
     int16_t year;
     uint32_t collision_id;
@@ -31,6 +33,11 @@ static const char *purpose_to_string(const TravelPurpose purpose);
 
 static void crash_data_render(void *render_data, FILE *fmt);
 static bool ask_user_year_and_id(int16_t *year_out, uint32_t *collision_out);
+
+
+
+
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 
 int main_crash_data(FILE *file) {  
@@ -75,6 +82,8 @@ int main_crash_data(FILE *file) {
     return EXIT_SUCCESS;
 }
 
+
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 static const char *gender_to_string(const UserGender gender) {
     switch (gender) {

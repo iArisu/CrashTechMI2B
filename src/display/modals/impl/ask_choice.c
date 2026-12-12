@@ -10,6 +10,8 @@
 #include "utils/util.h"
 
 
+/* ========= PRIVATE DEFINITIONS ========= */
+
 
 typedef enum SelectionMode_e {
     CHECK_BOX,
@@ -17,8 +19,6 @@ typedef enum SelectionMode_e {
 } SelectionMode;
 
 
-
-/* ========= PRIVATE DEFINITIONS ========= */
 
 typedef struct AskChoiceModal_s {
     SelectionMode mode;

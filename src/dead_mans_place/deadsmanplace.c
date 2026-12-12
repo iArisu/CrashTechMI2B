@@ -10,6 +10,10 @@
 #include "display/modals/modals.h"
 
 
+
+/* ========= PRIVATE DEFINITIONS ========= */
+
+
 typedef enum DMPMode_s {
     DMP_MODE_GLOBAL = 0,
     DMP_MODE_YEAR = 1,
@@ -27,6 +31,10 @@ typedef struct RenderData_s {
 
 static ModalResult ask_user_mode_and_year(DMPMode *mode_out, int16_t *year_out);
 static void count_dead_mans_place_render(void *render_data, FILE *fmt);
+
+
+
+/* ========= PUBLIC IMPLEMENTATION ========= */
 
 
 int main_dead_mans_place(FILE *file) {
@@ -77,7 +85,9 @@ int main_dead_mans_place(FILE *file) {
 }
 
 
-ModalResult ask_user_mode_and_year(
+/* ========= PRIVATE IMPLEMENTATION ========= */
+
+static ModalResult ask_user_mode_and_year(
     DMPMode *mode_out,
     int16_t *year_out
 ) {
@@ -133,7 +143,7 @@ ModalResult ask_user_mode_and_year(
 }
 
 
-void count_dead_mans_place_render(void *render_data, FILE *fmt) {
+static void count_dead_mans_place_render(void *render_data, FILE *fmt) {
     const RenderData *data = render_data;
 
     const bool year_exists = data->year_exists;
