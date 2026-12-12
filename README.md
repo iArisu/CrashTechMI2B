@@ -28,10 +28,18 @@ make clean program
 - `CRASH_DATA`: permet d'obtenir des informations sur un accident donné
 - `PLACE_DU_MORT`: permet de voir la proportion de morts à la place du mort
 
-La souris et le clavier sont fonctionnels. Pour quitter, il suffit d'
+La souris et le clavier sont fonctionnels. Pour quitter, il suffit d'appuyer sur le bouton "Quitter" ou de faire CTRL+C (lorsque le bouton "Quitter" existe).
+
+Dans le cas d'une fermeture forcée, le terminal peut finir dans un état cassé, pour le récupérer, faites:
+
+```sh
+CTRL+C
+CTRL+C
+reset
+```
 
 ## Clean
 
 ```sh
 make clean
-````
+```
