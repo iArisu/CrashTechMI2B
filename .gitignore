@@ -3,8 +3,3 @@
 
 # Build
 /build/
-/crashTech
-
-# Test
-/data.csv
-/data*.csv

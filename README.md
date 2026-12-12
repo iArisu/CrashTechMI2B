@@ -6,8 +6,8 @@
 - Un terminal linux moderne (e.g. Gnome Terminal)
 - Une copie de ce dépôt
 
-
 ## Compiler
+
 ```sh
 make clean program
 ```
