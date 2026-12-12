@@ -167,9 +167,9 @@ static void crash_data_render(void *render_data, FILE *fmt) {
     
     if (year_exists) {
         if (node == NULL) {
-            fprintf(fmt, "Aucun accident n'a eu lieu en %u, id: %u\n", year, collision_id);
+            fprintf(fmt, "Aucun accident n'a eu lieu en %d, id: %u\n", year, collision_id);
         } else {
-            fprintf(fmt, "Année %u, identifiant: %u\n\n", year, collision_id);
+            fprintf(fmt, "Année %d, identifiant: %u\n\n", year, collision_id);
             fprintf(fmt, ".. Véhicules impliqués ..\n");
 
             const VehiclesLinkedNode *iter = node->vehicles;
@@ -197,6 +197,6 @@ static void crash_data_render(void *render_data, FILE *fmt) {
             }
         }
     } else {
-        fprintf(fmt, "L'année %u n'existe pas.\n", year);
+        fprintf(fmt, "L'année %d n'existe pas.\n", year);
     }
 }

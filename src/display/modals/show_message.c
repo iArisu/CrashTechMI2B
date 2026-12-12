@@ -70,7 +70,13 @@ ModalResult show_message_dynamic(
         .should_render = &should_render_show_message
     };
 
-    return execute_modal(props, &ops);
+    ModalResult result = execute_modal(props, &ops);
+    
+    if (data.message_cached != NULL) {
+        free(data.message_cached);
+    }
+
+    return result;
 }
 
 ModalResult show_message_static(

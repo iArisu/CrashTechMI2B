@@ -160,11 +160,11 @@ void count_dead_mans_place_render(void *render_data, FILE *fmt) {
         }
     } else if (year_exists) {
         if (deaths == 0) {
-            fprintf(fmt, "Aucun tué en %u à la place du mort.\n", year);
+            fprintf(fmt, "Aucun tué en %d à la place du mort.\n", year);
         } else {
-            fprintf(fmt, "La moyenne des tués à la place du mort en %u est: %.2f%%\n", year, ratio);
+            fprintf(fmt, "La moyenne des tués à la place du mort en %d est: %.2f%%\n", year, ratio);
         }
     } else {
-        fprintf(fmt, "L'année %u n'existe pas.\n", year);
+        fprintf(fmt, "L'année %d n'existe pas.\n", year);
     }
 }
