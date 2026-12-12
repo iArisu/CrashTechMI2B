@@ -210,7 +210,7 @@ static bool age_ask_filters(StatFilter *filter) {
         },
         (char*[]) {
             "Conducteur",
-            "Passager   ",
+            "Passager  ",
             "Piéton   ",
             NULL
         },

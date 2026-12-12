@@ -20,7 +20,7 @@ void display_lines_failed(int failed) {
 
     show_message_static(
         &(ModalProperties) {
-            .title = "LINES_FAILED_TO_LOAD",
+            .title = "crashTech Mi2B",
             .ok = "Ok",
             .exit = NULL
         },
