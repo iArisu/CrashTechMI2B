@@ -14,7 +14,7 @@ __Avancement__
 - Création d'une fonction pour charger le CSV.
 - Création d'un système d'affichage primitif.
 - Réparition des trois modes imposés.
-- Correction des relicats dans le Makefile issu du projet de Pré-ing 1.
+- Correction des reliquats dans le Makefile issu du projet de Pré-ing 1.
 - CRASH_DATA:
   * création du mode
   * implémentation des structures
@@ -33,7 +33,7 @@ __Avancement__
 
 ### 22~28 NOV 2026
 __Avancement__
-- Corrections porjet: Makefile, IDE (.vscode), etc...
+- Corrections projet: Makefile, IDE (.vscode), etc...
 - Amélioration du système d'affichage (CTRL+C, scrollbar, ioctl, SGR, ANSI, etc...)
 - CRASH_DATA:
   * réfactorisation en plusieurs fichiers
