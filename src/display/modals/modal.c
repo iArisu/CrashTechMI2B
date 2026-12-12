@@ -368,7 +368,7 @@ static void handle_input(ModalContext *ctx, const ModalOps *ops, const Chrome *c
             case KEY_TAB: {
                 // Changes the focused button.
                 // Works since BTN_OK and BTN_EXIT are, respectively, 0 and 1.
-                ctx->selected_button = (ctx->selected_button + 1) % 2;
+                ctx->selected_button = (ctx->selected_button == BTN_OK) ? BTN_EXIT : BTN_OK;
                 break;
             }
 

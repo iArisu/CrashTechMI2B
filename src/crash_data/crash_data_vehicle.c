@@ -6,7 +6,7 @@
 #include <string.h>
 #include <errno.h>
 
-VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, int8_t purpose) {
+VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const VehicleId vehicle_id, int8_t purpose) {
     if (vehicle_id == NULL) {
         fprintf(stderr, "add_vehicle: vehicle_id est NULL.\n");
         exit(EXIT_FAILURE);
@@ -36,7 +36,7 @@ VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, 
     return vehicle;
 }
 
-VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, VehicleId vehicle_id, int8_t purpose) {
+VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, const VehicleId vehicle_id, int8_t purpose) {
     VehiclesLinkedNode *iter = list;
     while (iter != NULL) {
         // Note: vehicle_id is supposed to be unique, yet we might aswell still compare purposes
