@@ -1,4 +1,4 @@
-#include "ask_int.h"
+#include "display/modals/modals.h"
 
 #include <assert.h>
 #include <stdlib.h>
@@ -7,7 +7,6 @@
 
 
 #include "utils/util.h"
-#include "display/modals/modal.h"
 #include "display/term.h"
 
 

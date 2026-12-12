@@ -146,6 +146,10 @@ typedef struct CarCrashCSVRow_s {
  * to distinguish normal end-of-file from an I/O error.
  *
  * @warning Passing NULL to either pointer returns false.
+ * 
+ * @warning This function allocates memory for the vehicle_id string in the out parameter.
+ *          The caller is responsible for freeing this memory using free_crash_row BEFORE
+ *          a new call to read_crash_row.
  */
 bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed);
 
@@ -156,6 +160,6 @@ void free_crash_row(CarCrashCSVRow *row);
 
 
 /**
- * Returns the age of the user in the given row, or -1 if it cannot be computed.
+ * @returns the age of the user in the given row, or -1 if it cannot be computed.
  */
 int16_t user_age(const CarCrashCSVRow *row);

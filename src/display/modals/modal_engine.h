@@ -1,7 +1,6 @@
 #pragma once
 
-#include "display/display.h"
-#include "display/term_event.h"
+#include "display/term.h"
 #include "display/objects.h"
 #include <sys/ioctl.h>
 
@@ -41,7 +40,9 @@ typedef struct Boundaries_s {
     int end_y;
 } Boundaries;
 
+/** Return true if the modal should be rendered. */
 typedef bool (*modal_should_render_fn_t)(void *instance, const struct winsize *win_size, const Coords *mouse);
+
 typedef Boundaries (*modal_render_fn_t)(void *instance, const struct winsize *win_size, const Coords *mouse);
 
 /** Return true to override default behavior. */
@@ -67,6 +68,4 @@ ModalResult execute_modal(
 );
 
 
-void modal_get_mouse(const ModalContext *ctx, Coords *coords_out);
-void modal_get_win_size(const ModalContext *ctx, struct winsize *win_size_out);
 void modal_set_error(ModalContext *ctx, const char *error_message);

@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "utils/xmalloc.h"
+
 
 
 /* ========= PUBLIC IMPLEMENTAITON ========= */
@@ -17,12 +19,7 @@ InjuredLinkedNode *add_injured(
     UserLocation location,
     CrashSeverity severity
 ) {
-    InjuredLinkedNode *node = malloc(sizeof(InjuredLinkedNode));
-
-    if (node == NULL) {
-        fprintf(stderr, "add_injured: erreur d'allocation.\n");
-        exit(EXIT_FAILURE);
-    }
+    InjuredLinkedNode *node = xmalloc(sizeof(InjuredLinkedNode));
 
     // insert in linked list
     node->next = list;

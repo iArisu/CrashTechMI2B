@@ -5,19 +5,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/ioctl.h>
 
 
 
+#include "display/display.h"
 #include "age_data/age_data_render.h"
 #include "age_data/age_data_list.h"
-
-#include "display/ansi_codes.h"
-#include "display/display.h"
-#include "display/modals/modal.h"
-#include "display/modals/lines_failed_to_load.h"
-#include "display/modals/ask_choice.h"
-#include "display/modals/show_message.h"
 
 
 

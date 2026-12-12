@@ -1,9 +1,6 @@
 #include "load.h"
 
 #include <assert.h>
-
-#include "utils/util.h"
-
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -12,13 +9,18 @@
 #include <sys/types.h>
 
 
+#include "utils/util.h"
+#include "utils/xmalloc.h"
+
+
+
 
 /* ========= PRIVATE DEFINITIONS ========= */
 
 #define HEADER_LINE "year;collision_id;vehicle_id;location;user_type;severity;gender;birth_year;purpose"
 
 /**
- * Returns true on success, false on fail.
+ * @returns true on success, false on fail.
  */
 static bool parse_line(const char *line, size_t read, CarCrashCSVRow *out);
 
@@ -36,16 +38,12 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
     while (getline(&buffer, &buffer_size, file) >= 0) {
         size_t length = strlen(buffer);
         while (length > 0 && (buffer[length - 1] == '\n' || buffer[length - 1] == '\r')) {
-            buffer[--length] = '\0';
+            buffer[--length] = '\0'; // trim trailing newline characters
         }
 
-        if (length == 0) {
-            continue;
-        }
+        if (length == 0) continue;
 
-        if (strcmp(buffer, HEADER_LINE) == 0) {
-            continue;
-        }
+        if (strcmp(buffer, HEADER_LINE) == 0) continue;
 
         out->vehicle_id = NULL;
         if (parse_line(buffer, length, out)) {
@@ -53,14 +51,20 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
             return true;
         }
 
-        free(out->vehicle_id);
-        out->vehicle_id = NULL;
+        if (out->vehicle_id != NULL) {
+            free(out->vehicle_id);
+            out->vehicle_id = NULL;
+        }
+
         if (failed != NULL) {
             (*failed)++;
         }
     }
 
-    free(buffer);
+    if (buffer != NULL) {
+        free(buffer);
+    }
+    
     return false;
 }
 
@@ -249,12 +253,7 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
     }
 
     const size_t vehicle_id_length = vehicle_id_end - vehicle_id_start;
-    out->vehicle_id = malloc(vehicle_id_length + 1);
-    if (out->vehicle_id == NULL) {
-        fprintf(stderr, "parse_line: Erreur d'allocation mémoire pour vehicle_id\n");
-        exit(EXIT_FAILURE);
-    }
-
+    out->vehicle_id = xmalloc(vehicle_id_length + 1);
     memcpy(out->vehicle_id, line + vehicle_id_start, vehicle_id_length);
     out->vehicle_id[vehicle_id_length] = '\0';
 

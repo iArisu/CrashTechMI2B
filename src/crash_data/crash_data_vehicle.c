@@ -1,9 +1,12 @@
 #include "crash_data_vehicle.h"
-#include "load.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+
+#include "load.h"
+#include "utils/xmalloc.h"
 
 
 
@@ -16,11 +19,7 @@ VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const char *vehicle_id
         exit(EXIT_FAILURE);
     }
 
-    VehiclesLinkedNode *vehicle = malloc(sizeof(VehiclesLinkedNode));
-    if (vehicle == NULL) {
-        fprintf(stderr, "add_vehicle: erreur d'allocation.\n");
-        exit(EXIT_FAILURE);
-    }
+    VehiclesLinkedNode *vehicle = xmalloc(sizeof(VehiclesLinkedNode));
 
     // insert in linked list
     vehicle->next = list;

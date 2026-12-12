@@ -2,6 +2,10 @@
 
 #include <termios.h>
 
+#include "display/ansi_codes.h"
+#include "display/modals/modal_engine.h"
+#include "display/modals/modals.h"
+
 
 /** Represents an open display */
 typedef struct Display_s {

@@ -1,10 +1,9 @@
-#include "show_message.h"
+#include "display/modals/modals.h"
 
 #include <assert.h>
 
-#include "display/modals/modal.h"
+
 #include "display/term.h"
-#include "display/term_event.h"
 #include "utils/util.h"
 
 #include <stdio.h>
@@ -36,9 +35,9 @@ typedef struct ShowMessageModal_s {
         render_message_dyn_fn_t render_dynamic;
     };
     void *render_message_instance;
-} ShowMessageModal;
 
-static size_t count_max_visible_lines(const struct winsize *win_size);
+    size_t max_visible_lines;
+} ShowMessageModal;
 
 static bool should_render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse);
 static Boundaries render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse);
@@ -60,7 +59,8 @@ ModalResult show_message_dynamic(
         .message_cached = NULL,
         .line_count = 0,
         .scroll_offset = 0, 
-        .last_render = { .win_size = { 0 } }
+        .last_render = { .win_size = { 0 } },
+        .max_visible_lines = 0
     };
 
     ModalOps ops = {
@@ -91,7 +91,8 @@ ModalResult show_message_static(
         .message_cached = NULL,
         .line_count = 0,
         .scroll_offset = 0,
-        .last_render = { .win_size = { 0 } }
+        .last_render = { .win_size = { 0 } },
+        .max_visible_lines = 0
     };
 
     const ModalOps ops = {
@@ -112,16 +113,6 @@ ModalResult show_message_static(
 
 /* ========= PRIVATE IMPLEMENTATION ========= */
 
-static size_t count_max_visible_lines(const struct winsize *win_size) {
-    assert(win_size != NULL);
-
-    const unsigned short int height = win_size->ws_row;
-
-    if (height < 13) {
-        return 1;
-    }
-    return (size_t)(height - 12);
-}
 
 static bool should_render_show_message(void *instance, const struct winsize *win_size, const Coords *mouse) {
     assert(instance != NULL);
@@ -150,7 +141,8 @@ static Boundaries render_show_message(void *instance, const struct winsize *win_
 
     ShowMessageModal *data = instance;
 
-    size_t max_visible_lines = count_max_visible_lines(win_size);
+    size_t max_visible_lines = data->max_visible_lines = 
+        (win_size->ws_row < 13) ? 1 : (size_t)(win_size->ws_row - 12);
 
     const char *message = data->message_cached;
     if (data->is_dynamic || data->message_cached == NULL) {
@@ -257,10 +249,7 @@ static bool handle_show_message(void *instance, const KeyEvent *event, ModalCont
     assert(ctx != NULL);
     ShowMessageModal *data = instance;
 
-    struct winsize win_size;
-    modal_get_win_size(ctx, &win_size);
-
-    const size_t max_visible_lines = count_max_visible_lines(&win_size);
+    const size_t max_visible_lines = data->max_visible_lines;
 
     if (data->line_count <= max_visible_lines) {
         return false;

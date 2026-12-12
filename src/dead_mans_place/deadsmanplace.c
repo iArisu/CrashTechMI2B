@@ -7,12 +7,7 @@
 
 #include "crash_data/crash_data_avl.h"
 #include "display/display.h"
-#include "display/modals/modal.h"
-#include "display/modals/lines_failed_to_load.h"
-#include "display/modals/show_message.h"
-#include "display/modals/ask_choice.h"
-#include "display/modals/ask_int.h"
-
+#include "display/modals/modals.h"
 
 
 typedef enum DMPMode_s {

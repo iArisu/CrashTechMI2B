@@ -1,8 +1,6 @@
-#include "lines_failed_to_load.h"
+#include "display/modals/modals.h"
 
 #include <stdio.h>
-#include "modal.h"
-#include "show_message.h"
 
 
 

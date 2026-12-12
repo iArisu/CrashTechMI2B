@@ -1,13 +1,12 @@
-#include "modal.h"
+#include "modal_engine.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
+#include "display/display.h"
 #include "display/term.h"
-#include "display/term_event.h"
-#include "display/ansi_codes.h"
 #include "utils/util.h"
 
 
@@ -225,15 +224,6 @@ ModalResult execute_modal(
     return ACTION_OK;
 }
 
-void modal_get_mouse(const ModalContext *ctx, Coords *coords_out) {
-    if (ctx == NULL || coords_out == NULL) return;
-    *coords_out = ctx->mouse;
-}
-
-void modal_get_win_size(const ModalContext *ctx, struct winsize *win_size_out) {
-    if (ctx == NULL || win_size_out == NULL) return;
-    *win_size_out = ctx->win_size;
-}
 
 void modal_set_error(ModalContext *ctx, const char *error_message) {
     if (ctx == NULL) return;
@@ -352,7 +342,7 @@ static void handle_input(ModalContext *ctx, const ModalOps *ops, const Chrome *c
     assert(chrome != NULL);
 
     KeyEvent key;
-    read_key(&key);
+    term_read_key(&key);
 
     // special case, handle mouse anyway to track it's  (x,y) position
     if (key.kind == KEY_MOUSE) {

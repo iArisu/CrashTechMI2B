@@ -1,11 +1,7 @@
-#include "ask_choice.h"
-
+#include "display/display.h"
 #include <assert.h>
 
-#include "display/modals/modal.h"
-#include "display/ansi_codes.h"
 #include "display/term.h"
-#include "display/term_event.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -35,7 +31,8 @@ typedef struct AskChoiceModal_s {
     char **choices;
     size_t choices_len;
 
-    size_t field_y;
+    int field_y;
+    struct winsize last_win_size;
 } AskChoiceModal;
 
 
@@ -146,19 +143,18 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
     assert(win_size != NULL);
     assert(mouse != NULL);
 
-    const AskChoiceModal *data = instance;
+    AskChoiceModal *data = instance;
 
-    // ansi starts coords at 1
-    // we center the field
-    //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-    const int field_y = win_center_y(win_size, (int)data->choices_len);
 
-    const int end_y = field_y + (int)data->choices_len;
+    data->last_win_size = *win_size;
+    data->field_y = win_center_y(win_size, (int)data->choices_len);
+
+    const int end_y = data->field_y + (int)data->choices_len;
 
     for (size_t i = 0; i < data->choices_len; i++) {
         const int width = (int)strlen(data->choices[i]) + 4;
         const int x = win_center_x(win_size, width);
-        const int y = field_y + (int)i;
+        const int y = data->field_y + (int)i;
         Rect r = rect(x, y, width, 1);
 
         term_set_cursor_pos(x, y);
@@ -183,7 +179,7 @@ static Boundaries render_ask_choice(void *instance, const struct winsize* win_si
         }
     }
 
-    return (Boundaries) { .start_y = field_y, .end_y = end_y };
+    return (Boundaries) { .start_y = data->field_y, .end_y = end_y };
 }
 
 
@@ -221,27 +217,23 @@ static bool handle_ask_choice(void *instance, const KeyEvent *event, ModalContex
         case KEY_MOUSE: {
             const MousePayload m = event->payload.mouse;
 
-            struct winsize w;
-            modal_get_win_size(ctx, &w);
+            if (m.pressed && m.button == 0) {
+                const int field_y = data->field_y;
 
-            // ansi starts coords at 1
-            // we center the field
-            //int field_x = ((w.ws_col - (int)choices_len) / 2) + 1;
-            const int field_y = win_center_y(&w, (int)data->choices_len);
+                for (size_t i = 0; i < data->choices_len; i++) {
+                    const int width = (int)strlen(data->choices[i]) + 4;
+                    const int x = win_center_x(&data->last_win_size, width);
+                    const int y = field_y + (int)i;
+                    Rect r = rect(x, y, width, 1);
 
-            for (size_t i = 0; i < data->choices_len; i++) {
-                const int width = (int)strlen(data->choices[i]) + 4;
-                const int x = win_center_x(&w, width);
-                const int y = field_y + (int)i;
-                Rect r = rect(x, y, width, 1);
+                    if (coords_in_rect(&m.coords, &r)) {
+                        data->selected_idx = i;
 
-                if (m.pressed && m.button == 0 && coords_in_rect(&m.coords, &r)) {
-                    data->selected_idx = i;
-
-                    if (data->mode == CHECK_BOX) {
-                        data->tick_state[data->selected_idx] ^= true;
+                        if (data->mode == CHECK_BOX) {
+                            data->tick_state[data->selected_idx] ^= true;
+                        }
+                        return true; // overridden
                     }
-                    return true; // overridden
                 }
             }
             break;

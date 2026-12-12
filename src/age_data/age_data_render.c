@@ -3,9 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "display/ansi_codes.h"
-#include "display/modals/modal.h"
-#include "display/modals/show_message.h"
+#include "display/display.h"
 
 
 

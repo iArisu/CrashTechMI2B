@@ -1,11 +1,11 @@
-#include <assert.h>
-#include <stdint.h>
+#include "year_data_crash.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "load.h"
-#include "year_data.h"
-#include "year_data_crash.h"
+#include "utils/xmalloc.h"
+#include "year_data/year_data.h"
 
 
 
@@ -84,11 +84,7 @@ void free_crashes_by_year(YearDataBucket *bucket) {
 /* ========= PRIVATE IMPLEMENTATION ========= */
 
 static YearDataCrashNode *create_crash_node(CarCrashCSVRow row) {
-    YearDataCrashNode *new = malloc(sizeof(YearDataCrashNode));
-    if (new == NULL) {
-        fprintf(stderr, "create_crash_node: erreur d'allocation.\n");
-        exit(EXIT_FAILURE);
-    }
+    YearDataCrashNode *new = xmalloc(sizeof(YearDataCrashNode));
 
     new->collision_id = row.collision_id;
     new->severity = row.severity;

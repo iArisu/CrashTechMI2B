@@ -1,12 +1,15 @@
 #include "crash_data_avl.h"
-#include "crash_data_vehicle.h"
-#include "utils/util.h"
 
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+
+#include "utils/util.h"
+#include "utils/xmalloc.h"
+#include "crash_data/crash_data_vehicle.h"
 
 
 /* ========= PRIVATE DEFINITIONS ========= */
@@ -149,12 +152,8 @@ static CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint6
     if (h == NULL) return avl;
 
     if (avl == NULL) {
-        CrashDataAVL *const new_node = malloc(sizeof(CrashDataAVL));
-        if (!new_node) {
-            fprintf(stderr, "avl_find_or_create_node: erreur d'allocation.\n");
-            exit(EXIT_FAILURE);
-        }
-
+        CrashDataAVL *const new_node = xmalloc(sizeof(CrashDataAVL));
+    
         new_node->eq = 0;
         new_node->key = key & 0x0000FFFFFFFFFFFFULL; // silences -Wconversion, 48 bits only
         new_node->left = NULL;

@@ -1,3 +1,5 @@
+#include "main.h"
+
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -9,11 +11,8 @@
 #include "crash_data_vehicle.h"
 
 #include "display/display.h"
-#include "display/modals/modal.h"
-#include "display/modals/lines_failed_to_load.h"
-#include "display/modals/show_message.h"
-#include "display/modals/ask_int.h"
-#include "main.h"
+#include "display/modals/modals.h"
+
 
 
 typedef struct RenderData_s {

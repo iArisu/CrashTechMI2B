@@ -5,10 +5,7 @@
 #include <stdint.h>
 
 #include "display/display.h"
-#include "display/modals/modal.h"
-#include "display/modals/ask_int.h"
-#include "display/modals/lines_failed_to_load.h"
-#include "display/modals/show_message.h"
+#include "display/modals/modals.h"
 
 #include "year_statistics.h"
 #include "year_data_crash.h"

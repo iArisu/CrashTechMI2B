@@ -48,17 +48,12 @@ int main(int argc, char *argv[]) {
     FILE *const file = fopen(file_path, "rb");
 
     if (file == NULL) {
-        // Failed to open the file, show meaningful error messages and exit.
-
-        // Default message.
         fprintf(stderr, "Erreur d'ouverture du fichier : %s\n", file_path);
 
         if (errno != 0) {
-            // libc's error code, fopen supports errno.
-            fprintf(stderr, "Motif libc: %s\n", strerror(errno));
+            fprintf(stderr, "%s\n", strerror(errno));
         }
 
-        // Quit (failure).
         return EXIT_FAILURE;
     }
 
