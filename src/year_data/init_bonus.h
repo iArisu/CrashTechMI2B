@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 #include "year_data_crash.h"
-
+#include "statistics_year.h"
 
 
 typedef struct {
