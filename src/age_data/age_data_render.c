@@ -118,8 +118,6 @@ static void age_graph_render(void *graph_settings, const struct winsize *win_siz
 
         const int sum_count = bucket_count_number(iter, next_bucket, filter);
 
-        float sum_ratio = 0.0f;
-
         // compute exact segment widths so padding + segments == (int)bar_size
         int total_bar_len = 0;
 
@@ -131,11 +129,11 @@ static void age_graph_render(void *graph_settings, const struct winsize *win_siz
 
                 // fixed-width percentages
                 const float bar_ratio = (max_count > 0) ? (count / (float)max_count) : 0.0f;
+
                 const float ratio = (sum_count > 0) ? (count / (float)sum_count) : 0.0f;
 
 
                 element->bar_size = (int)((float)bar_size * bar_ratio);
-                sum_ratio += ratio;
                 fprintf(fmt, "%s%6.2f%% " ANSI_RESET, element->color, ratio * 100.0f);
             } else {
                 element->bar_size = 0;
