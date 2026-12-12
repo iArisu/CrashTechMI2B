@@ -153,7 +153,7 @@ bool parse_int64(char *str, int64_t *out) {
     }
 
     // check for overflow
-    if ((errno == ERANGE && val == LLONG_MAX) || val < INT64_MIN || val > INT64_MAX) {
+    if ((errno == ERANGE && (val == LLONG_MAX || val == LLONG_MIN)) || val < INT64_MIN || val > INT64_MAX) {
         return false;
     }
 
