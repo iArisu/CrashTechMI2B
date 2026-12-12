@@ -25,10 +25,10 @@ int main(int argc, char *argv[]) {
             <data.csv>: path to a user-readable CSV file, formatted
             according to the assignement's examples.
     */
-    if (argc <= 2 || argv[1] == NULL || argv[2] == NULL) {
+    if (argc != 3 || argv[1] == NULL || argv[2] == NULL) {
         // Name of the executable, defaults to: "(null)"
         // Note: can't be trusted
-        const char *self_name = (argc == 1 && argv[0] != NULL) ? argv[0] : "(null)";
+        const char *self_name = (argc >= 1 && argv[0] != NULL) ? argv[0] : "(null)";
 
         // Show useful error messages and exit.
         fprintf(stderr, "Arguments manquants !\n");
