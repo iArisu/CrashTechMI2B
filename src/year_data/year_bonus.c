@@ -81,27 +81,27 @@ YearBonus *bonus_initialize(YearDataBucket *bucket) {
     }
 
     bonus->crashes = (Extrem) {
-        .higest_year.year = YEAR_NOT_SET,
+        .highest_year.year = YEAR_NOT_SET,
         .lowest_year.year = YEAR_NOT_SET,
     };
 
     bonus->deaths = (Extrem) {
-        .higest_year.year = YEAR_NOT_SET,
+        .highest_year.year = YEAR_NOT_SET,
         .lowest_year.year = YEAR_NOT_SET,
     };
 
     bonus->slightly_injured = (Extrem) {
-        .higest_year.year = YEAR_NOT_SET,
+        .highest_year.year = YEAR_NOT_SET,
         .lowest_year.year = YEAR_NOT_SET,
     };
 
     bonus->severely_injured = (Extrem) {
-        .higest_year.year = YEAR_NOT_SET,
+        .highest_year.year = YEAR_NOT_SET,
         .lowest_year.year = YEAR_NOT_SET,
     };
 
     bonus->unharmed = (Extrem) {
-        .higest_year.year = YEAR_NOT_SET,
+        .highest_year.year = YEAR_NOT_SET,
         .lowest_year.year = YEAR_NOT_SET,
     };
 
@@ -138,9 +138,9 @@ void bonus_free(YearBonus *bonus) {
 static void replaceHighestIfHigher(Extrem *extrem, int16_t year, int number) {
     assert(extrem != NULL);
 
-    if (extrem->higest_year.year == YEAR_NOT_SET || number > extrem->higest_year.number) {
-        extrem->higest_year.year = year;
-        extrem->higest_year.number = number;
+    if (extrem->highest_year.year == YEAR_NOT_SET || number > extrem->highest_year.number) {
+        extrem->highest_year.year = year;
+        extrem->highest_year.number = number;
     }
 }
 

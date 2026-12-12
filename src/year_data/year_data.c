@@ -28,8 +28,26 @@ int main_year_data(FILE *file) {
     display_open(&display);
 
     int loop = 1;
+    int loopBonus = 1;
+
     while (loop) {
         int64_t year;
+
+        YearBonus* display_bonus = bonus_initialize(bucket);
+        if (loopBonus == 1){
+            if (show_message_static(
+                &(ModalProperties) {
+                    .title = "YEAR_DATA", 
+                    DEFAULT_BUTTONS
+                    },
+                display_bonus,
+                &year_data_bonus_render
+            ) == ACTION_EXIT) {
+                bonus_free(display_bonus);
+                break;
+            }
+        }
+        loopBonus = 0;
 
         if (ask_int(
             &(ModalProperties) {
@@ -47,6 +65,8 @@ int main_year_data(FILE *file) {
 
         SeverityReport *severity = get_severity_report(bucket, (int16_t)year);
 
+        
+
         if (show_message_static(
             &(ModalProperties) {
                 .title = "YEAR_DATA", 
@@ -59,21 +79,7 @@ int main_year_data(FILE *file) {
             break;
         }
 
-        
 
-        YearBonus* display_bonus = bonus_initialize(bucket);
-
-        if (show_message_static(
-            &(ModalProperties) {
-                .title = "YEAR_DATA", 
-                DEFAULT_BUTTONS
-            },
-            display_bonus,
-            &year_data_bonus_render
-        ) == ACTION_EXIT) {
-            bonus_free(display_bonus);
-            break;
-        }
 
         free_severity_report(severity);
         bonus_free(display_bonus);

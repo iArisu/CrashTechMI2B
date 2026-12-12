@@ -24,7 +24,7 @@ typedef struct {
  * Care should be taken when interpreting the data.
  */
 typedef struct {
-    YearCrashReport higest_year;
+    YearCrashReport highest_year;
     YearCrashReport lowest_year;
 } Extrem;
 
