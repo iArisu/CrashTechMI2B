@@ -78,7 +78,7 @@ void free_crash_row(CarCrashCSVRow *row) {
 
 int16_t user_age(const CarCrashCSVRow *row) {
     if (row == NULL) return -1;
-    if (row->year == 0 || row->birth_year == 0 || row->year < row->birth_year) return -1;
+    if (row->year <= 0 || row->birth_year <= 0 || row->year < row->birth_year) return -1;
 
     const int64_t age = (int64_t)row->year - (int64_t)row->birth_year;
 
