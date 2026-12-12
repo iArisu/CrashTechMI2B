@@ -76,12 +76,14 @@ AgeDataNode *age_data_load(FILE *file, int *failed) {
         exit(EXIT_FAILURE);
     }
 
+    fclose(file);
+
+    
     if (list == NULL) {
         fprintf(stderr, "age_data_load: Erreur, aucun accident chargé depuis le CSV dans la liste.\n");
         exit(EXIT_FAILURE);
     }
 
-    fclose(file);
 
     return list;
 }

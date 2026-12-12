@@ -1,0 +1,15 @@
+{
+    "tasks": [
+        {
+            "label": "Make Clean All",
+            "type": "shell",
+            "command": "MODE=debug make clean all",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"]
+        }
+    ],
+    "version": "2.0.0"
+}

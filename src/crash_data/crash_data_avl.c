@@ -37,12 +37,13 @@ CrashDataAVL *avl_load_data(FILE *file, int *failed) {
         exit(EXIT_FAILURE);
     }
 
+    fclose(file);
+    
+
     if (avl == NULL) {
         fprintf(stderr, "avl_load_data: Erreur, aucun accident chargé depuis le CSV dans l'AVL.\n");
         exit(EXIT_FAILURE);
     }
-
-    fclose(file);
 
     return avl;
 }

@@ -2,6 +2,7 @@
 #include "display/term.h"
 
 #include <stdio.h>
+#include <unistd.h>
 
 
 /* ========= PUBLIC IMPLEMENTATION ========= */
@@ -40,6 +41,9 @@ void display_close(const Display *display) {
 
     term_exit_alt_screen();
     fflush(stdout);
+
+    // Discard any unread input.
+    tcflush(STDIN_FILENO, TCIFLUSH);
 
     term_clear_raw_mode(&display->original);
 }

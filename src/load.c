@@ -42,7 +42,7 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
         }
 
         if (parse_line(buffer, strlen(buffer), out)) {
-            return 1;
+            return true;
         } else {
             if (failed != NULL) {
                 (*failed)++;
@@ -50,7 +50,7 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
         }
     }
 
-    return 0;
+    return false;
 }
 
 
@@ -61,7 +61,9 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
     assert(line != NULL);
     assert(out != NULL);
 
-    if (read < 9) return false;
+    if (read < 9) {
+        return false;
+    }
 
     // Parse manually each field as an int64_t.
 
@@ -149,7 +151,9 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
         !fits_int16(fields[0])  || // year
         !fits_uint32(fields[1]) || // collision_id
         !fits_int16(fields[7])     // birth_year
-    ) return false;
+    ) {
+        return false;
+    }
 
     // Fill year, it's valid.
     out->year           = (int16_t )fields[0];
