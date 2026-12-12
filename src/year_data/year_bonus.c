@@ -6,7 +6,7 @@
 #include <stdlib.h>
 
 #include "year_data_crash.h"
-#include "statistics_year.h"
+#include "year_statistics.h"
 
 
 /* ========= PRIVATE DEFINITIONS ========= */
@@ -109,14 +109,16 @@ YearBonus *bonus_initialize(YearDataBucket *bucket) {
     // Search the higest_year and lowest_year year
     // END_YEAR is included (<=)
     for (int16_t year = START_YEAR; year <= END_YEAR; year++) {
-        const SeverityReport report = get_severity_report(bucket, year);
+        SeverityReport *report = get_severity_report(bucket, year);
 
-        account_extremum_crash(bonus, year, &report);
+        account_extremum_crash(bonus, year, report);
 
-        account_extremum_deaths(bonus, year, &report);
-        account_extremum_unharmed(bonus, year, &report);
-        account_extremum_slightly_harmed(bonus, year, &report);
-        account_extremum_severely_harmed(bonus, year, &report);
+        account_extremum_deaths(bonus, year, report);
+        account_extremum_unharmed(bonus, year, report);
+        account_extremum_slightly_harmed(bonus, year, report);
+        account_extremum_severely_harmed(bonus, year, report);
+
+        free_severity_report(report);
     }
     return bonus;
 }

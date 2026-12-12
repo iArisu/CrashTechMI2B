@@ -47,6 +47,12 @@ SeverityReport *get_severity_report(YearDataBucket *bucket, int16_t year) {
     return report;
 }
 
+void free_severity_report(SeverityReport *report) {
+    if (report != NULL) {
+        free(report);
+    }
+}
+
 
 int count_crashes(YearDataBucket *bucket, int16_t year) {
     int index = year - START_YEAR;
