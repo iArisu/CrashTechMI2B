@@ -51,5 +51,5 @@ void year_data_bonus_render(const void *render_data, FILE *fmt) {
     fprintf(fmt, "\n");
     fprintf(fmt, "Indemnes :\n");
     fprintf(fmt, "%6d  ☆ Pire année : %d en sortent indemnes.\n", data->unharmed.lowest_year.year, data->unharmed.lowest_year.number);
-    fprintf(fmt, "%6d  ☆ Meilleure année : %d en sorte indemnes.\n", data->unharmed.highest_year.year, data->unharmed.highest_year.number);
+    fprintf(fmt, "%6d  ☆ Meilleure année : %d en sortent indemnes.\n", data->unharmed.highest_year.year, data->unharmed.highest_year.number);
 }
