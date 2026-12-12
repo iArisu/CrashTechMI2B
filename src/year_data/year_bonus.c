@@ -109,6 +109,11 @@ YearBonus *bonus_initialize(YearDataBucket *bucket) {
     // Search the higest_year and lowest_year year
     // END_YEAR is included (<=)
     for (int16_t year = START_YEAR; year <= END_YEAR; year++) {
+        if (bucket->years[year - START_YEAR] == NULL) {
+            // No data for this year, skip it
+            continue;
+        }
+        
         SeverityReport *report = get_severity_report(bucket, year);
 
         account_extremum_crash(bonus, year, report);
