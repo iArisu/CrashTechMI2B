@@ -98,10 +98,7 @@ typedef enum TravelPurpose_e : uint8_t {
 /**
  * Represents a CSV row read from the file.
  * 
- * @note
- *       The structure is ordered as is the CSV.
- *       It is no point to sort it by field size since it is always 
- *       returned by pointer and never actually stored nor malloc'ed.
+ * @note The structure follows the CSV column order.
  */
 typedef struct CarCrashCSVRow_s {
     /** 
@@ -145,14 +142,17 @@ typedef struct CarCrashCSVRow_s {
  *
  * @return true if a row was read, false if no row can be read anymore.
  *
- * @warning When this function will eventually return false, it's the caller's
- * responsability to check whether the file was fully processed (via feof) or 
- * if an error happened (via ferror).
+ * @warning When this function returns false, the caller must check feof or ferror
+ * to distinguish normal end-of-file from an I/O error.
  *
- * @warning Passing NULL to either pointer will yield false, independently
- * of the actual file state (e.g. end-of-file or start-of-file).
+ * @warning Passing NULL to either pointer returns false.
  */
 bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed);
+
+/**
+ * Releases memory owned by a successfully parsed CSV row.
+ */
+void free_crash_row(CarCrashCSVRow *row);
 
 
 /**

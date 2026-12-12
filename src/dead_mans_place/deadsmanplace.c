@@ -115,7 +115,7 @@ ModalResult ask_user_mode_and_year(
 
     int64_t year;
 
-    // can be merged with a single return
+
     if (ask_int(
         &(ModalProperties) {
             .title = "PLACE_DU_MORT",

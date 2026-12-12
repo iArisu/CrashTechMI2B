@@ -5,6 +5,7 @@
 
 #include "display/ansi_codes.h"
 #include "display/modals/modal.h"
+#include "display/modals/show_message.h"
 
 
 
@@ -26,9 +27,11 @@ typedef struct RenderBarElement_s {
 
 
 static void age_graph_render(void *render_data, const struct winsize *win_size, FILE *fmt);
+static int bucket_count_number(const AgeDataNode *start, const AgeDataNode *end, StatFilter filter);
+static const AgeDataNode *next_age_bucket(const AgeDataNode *iter, size_t step);
 
 
-ModalResult age_data_show_graph(const RenderData *data) {
+ModalResult age_data_show_graph(RenderData *data) {
     if (data == NULL || data->list == NULL) {
         fprintf(stderr, "age_data_show_graph: data or data->list is NULL.\n");
         exit(EXIT_FAILURE);
@@ -47,7 +50,7 @@ ModalResult age_data_show_graph(const RenderData *data) {
                     COLOR_PASSENGER  " Passagers "   ANSI_RESET "   "
                     COLOR_PEDESTRIAN " Piétons "     ANSI_RESET "\n\n")
         },
-        &data,
+        data,
         &age_graph_render
     );
 }
@@ -59,7 +62,7 @@ static void age_graph_render(void *graph_settings, const struct winsize *win_siz
     const AgeDataNode *list = graph->list;
     const StatisticsMode stat_mode = graph->mode;
     const StatFilter filter = graph->filter;
-    const int step = graph->step;
+    const size_t step = graph->step;
 
     const int bar_size = win_size->ws_col > 60 ? win_size->ws_col - 50 : 10;
 
@@ -133,8 +136,8 @@ static void age_graph_render(void *graph_settings, const struct winsize *win_siz
             }
         } else {
             if (step > 1) {
-                const int range_start = (iter->age / step) * step;
-                const int range_end   = range_start + step - 1;
+                const int range_start = (iter->age / (int)step) * (int)step;
+                const int range_end   = range_start + (int)step - 1;
                 fprintf(fmt, "%3d-%3d ans (%6.2f%%)  ", range_start, range_end, sum_ratio * 100.0f);
             } else {
                 fprintf(fmt, "%3d ans (%6.2f%%)  ", iter->age, sum_ratio * 100.0f);
@@ -173,7 +176,7 @@ static int bucket_count_number(const AgeDataNode *start, const AgeDataNode *end,
 }
 
 // Helper: advance 'iter' to the first node belonging to the NEXT bucket
-static const AgeDataNode *next_age_bucket(const AgeDataNode *iter, int step) {
+static const AgeDataNode *next_age_bucket(const AgeDataNode *iter, size_t step) {
     if (iter == NULL) return NULL;
 
     // Keep "Inconnu" (-1) as its own bucket
@@ -181,8 +184,8 @@ static const AgeDataNode *next_age_bucket(const AgeDataNode *iter, int step) {
         return iter->next;
     }
 
-    const int bucket_start = (iter->age / step) * step;
-    const int bucket_end   = bucket_start + step;
+    const int bucket_start = (iter->age / (int)step) * (int)step;
+    const int bucket_end   = bucket_start + (int)step;
 
     const AgeDataNode *curr = iter->next;
     while (curr != NULL && curr->age >= 0 && curr->age < bucket_end) {

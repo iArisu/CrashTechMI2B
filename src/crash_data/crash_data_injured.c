@@ -7,6 +7,8 @@
 
 
 
+/* ========= PUBLIC IMPLEMENTAITON ========= */
+
 InjuredLinkedNode *add_injured(
     InjuredLinkedNode *list,
     int16_t age,
@@ -18,10 +20,7 @@ InjuredLinkedNode *add_injured(
     InjuredLinkedNode *node = malloc(sizeof(InjuredLinkedNode));
 
     if (node == NULL) {
-        // Panic: we just had an allocation failure.
         fprintf(stderr, "add_injured: erreur d'allocation.\n");
-
-        // Quit (failure).
         exit(EXIT_FAILURE);
     }
 

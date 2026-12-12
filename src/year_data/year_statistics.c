@@ -25,7 +25,7 @@ SeverityReport *get_severity_report(YearDataBucket *bucket, int16_t year) {
 
     const YearDataCrashNode *year_node = bucket->years[year - START_YEAR];
     if (year_node == NULL) {
-        // return a report with all fields set to 0, except for the year
+        // All report counters remain zero for a year with no matching events.
         return report;
     }
 

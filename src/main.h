@@ -2,10 +2,6 @@
 
 #include <stdio.h>
 
-// In this file we define was statistics modes are 
-// recognized as valid ones. Each one is implemented 
-// in a separate .c file that includes this header.
-
 /**
  * YEAR_DATA mode's main.
  * 

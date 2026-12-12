@@ -9,13 +9,13 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <sys/types.h>
 
 
 
 /* ========= PRIVATE DEFINITIONS ========= */
 
 #define HEADER_LINE "year;collision_id;vehicle_id;location;user_type;severity;gender;birth_year;purpose"
-#define HEADER_LINE_LENGTH 82
 
 /**
  * Returns true on success, false on fail.
@@ -30,34 +30,46 @@ static bool parse_line(const char *line, size_t read, CarCrashCSVRow *out);
 bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
     if (file == NULL || out == NULL) return false;
 
-    // Enough to hold a line, a line bigger couldn't fit valid data.
-    char buffer[512];
-    
-    // Parses the file line by line.
-    while (fgets(buffer, sizeof(buffer), file) != NULL) {
-        // Check if buffer starts with the header line, if so skip it.
-        if (strncmp(buffer, HEADER_LINE, HEADER_LINE_LENGTH) == 0) {
+    char *buffer = NULL;
+    size_t buffer_size = 0;
+
+    while (getline(&buffer, &buffer_size, file) >= 0) {
+        size_t length = strlen(buffer);
+        while (length > 0 && (buffer[length - 1] == '\n' || buffer[length - 1] == '\r')) {
+            buffer[--length] = '\0';
+        }
+
+        if (length == 0) {
             continue;
         }
 
-        if (strlen(buffer) == 0 || buffer[0] == '\n' || buffer[0] == '\r') {
-            // Skip empty lines.
+        if (strcmp(buffer, HEADER_LINE) == 0) {
             continue;
         }
 
-        if (parse_line(buffer, strlen(buffer), out)) {
+        out->vehicle_id = NULL;
+        if (parse_line(buffer, length, out)) {
+            free(buffer);
             return true;
-        } else {
-            if (failed != NULL) {
-                (*failed)++;
-            }
+        }
+
+        free(out->vehicle_id);
+        out->vehicle_id = NULL;
+        if (failed != NULL) {
+            (*failed)++;
         }
     }
 
+    free(buffer);
     return false;
 }
 
-
+void free_crash_row(CarCrashCSVRow *row) {
+    if (row != NULL) {
+        free(row->vehicle_id);
+        row->vehicle_id = NULL;
+    }
+}
 
 
 int16_t user_age(const CarCrashCSVRow *row) {
@@ -185,18 +197,6 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
     // Fill collision_id, it's valid.
     out->collision_id   = (uint32_t)fields[1];
 
-    // Dupe the vehicle_id string, it's valid.
-    size_t vhid_length = vehicle_id_end - vehicle_id_start;
-    out->vehicle_id = malloc(vhid_length + 1); // +1 for null terminator
-    if (out->vehicle_id == NULL) {
-        fprintf(stderr, "parse_line: Erreur d'allocation mémoire pour vehicle_id\n");
-        exit(EXIT_FAILURE);
-    }
-
-    memcpy(out->vehicle_id, vehicle_id_start + line, vhid_length);
-    out->vehicle_id[vhid_length] = '\0'; // null-terminate
-
-
     // location
     switch (fields[3]) {
         case 1:  out->location = USER_LOCATION_DRIVER;     break;
@@ -248,6 +248,15 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
         default: out->purpose = PURPOSE_OTHERS;             break;
     }
 
+    const size_t vehicle_id_length = vehicle_id_end - vehicle_id_start;
+    out->vehicle_id = malloc(vehicle_id_length + 1);
+    if (out->vehicle_id == NULL) {
+        fprintf(stderr, "parse_line: Erreur d'allocation mémoire pour vehicle_id\n");
+        exit(EXIT_FAILURE);
+    }
+
+    memcpy(out->vehicle_id, line + vehicle_id_start, vehicle_id_length);
+    out->vehicle_id[vehicle_id_length] = '\0';
 
     return true;
 }

@@ -67,6 +67,7 @@ AgeDataNode *age_data_load(FILE *file, int *failed) {
         if (found != NULL) {
             append_row_to_counts(found, &row);
         }
+        free_crash_row(&row);
     }
 
     if (ferror(file) || !feof(file)) {
@@ -130,7 +131,6 @@ int age_data_count_number(const AgeDataNode *node, const StatFilter filter) {
 static AgeDataNode *age_data_create_node(const int16_t age) {
     AgeDataNode *node = calloc(1, sizeof(AgeDataNode));
     if (node == NULL) {
-        // Panic: we just had an allocation failure.
         fprintf(stderr, "age_data_create_node: erreur d'allocation.\n");
         exit(EXIT_FAILURE);
     }

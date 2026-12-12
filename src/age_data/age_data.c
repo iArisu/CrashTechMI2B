@@ -29,11 +29,6 @@
 
 
 
-/**
- * Callback function to render the age-pyramid.
- */
-static void age_graph_render(void *graph_settings, const struct winsize *win_size, FILE *fmt);
-
 static bool age_ask_mode(StatisticsMode *mode);
 static bool age_ask_step(size_t *step);
 static bool age_ask_should_filter(bool *should_filter);

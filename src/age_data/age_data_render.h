@@ -1,11 +1,11 @@
 #pragma once
 
-
+#include "display/modals/modal.h"
 #include "age_data/age_data_list.h"
 
 
 /**
- * Represents the user-choosed statistics mode.
+ * Represents the statistics mode selected by the user.
  */
 typedef enum StatisticsMode_e {
     BY_USER_LOCATION,   // by user location and age
@@ -16,9 +16,9 @@ typedef struct RenderData_s {
     const AgeDataNode *list;
     StatisticsMode mode;
     StatFilter filter;
-    int step;
+    size_t step;
 } RenderData;
 
 
 
-ModalResult age_data_show_graph(const RenderData *data);
+ModalResult age_data_show_graph(RenderData *data);

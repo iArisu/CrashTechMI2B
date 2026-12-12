@@ -7,6 +7,7 @@
 #include "display/display.h"
 #include "display/modals/modal.h"
 #include "display/modals/ask_int.h"
+#include "display/modals/lines_failed_to_load.h"
 #include "display/modals/show_message.h"
 
 #include "year_statistics.h"
@@ -28,12 +29,16 @@ int main_year_data(FILE *file) {
     Display display;
     display_open(&display);
 
-    bool loopBonus = 1;
+    if (failed > 0) {
+        display_lines_failed(failed);
+    }
+
+    bool loop_bonus = true;
 
     for (;;) {
         int64_t year;
 
-        if (loopBonus) {
+        if (loop_bonus) {
             if (show_message_static(
                 &(ModalProperties) {
                     .title = "YEAR_DATA", 
@@ -45,7 +50,7 @@ int main_year_data(FILE *file) {
                 break;
             }
 
-            loopBonus = false;
+            loop_bonus = false;
         }
 
         if (ask_int(

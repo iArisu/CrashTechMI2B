@@ -64,7 +64,7 @@ static CrashDataAVL *avl_equilibrate(CrashDataAVL *a);
 
 
 uint64_t derive_node_key(int16_t year, uint32_t collision_id) {
-    return (((uint64_t)year) << 32) | ((uint64_t)collision_id);
+    return (((uint64_t)(uint16_t)year) << 32) | ((uint64_t)collision_id);
 }
 
 
@@ -83,6 +83,7 @@ CrashDataAVL *avl_load_data(FILE *file, int *failed) {
     CarCrashCSVRow row;
     while (read_crash_row(file, &row, failed)) {
         avl = avl_insert(avl, &row);
+        free_crash_row(&row);
     }
     
     if (ferror(file) || !feof(file)) {
@@ -140,8 +141,9 @@ void avl_free(CrashDataAVL *avl) {
 }
 
 
-/* ========= PRIVATE IMPLEMENTATION ========= */
 
+
+/* ========= PRIVATE IMPLEMENTATION ========= */
 
 static CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint64_t key, CrashDataAVL **found) {
     if (h == NULL) return avl;
@@ -149,7 +151,6 @@ static CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint6
     if (avl == NULL) {
         CrashDataAVL *const new_node = malloc(sizeof(CrashDataAVL));
         if (!new_node) {
-            // Panic: we just had an allocation failure.
             fprintf(stderr, "avl_find_or_create_node: erreur d'allocation.\n");
             exit(EXIT_FAILURE);
         }
@@ -266,9 +267,6 @@ static CrashDataAVL *avl_equilibrate(CrashDataAVL *a) {
 }
 
 
-
-
-
 static CrashDataAVL *avl_insert(CrashDataAVL *avl, const CarCrashCSVRow *row) {
     if (row == NULL) return avl;
 
@@ -288,8 +286,7 @@ static CrashDataAVL *avl_insert(CrashDataAVL *avl, const CarCrashCSVRow *row) {
 
     VehiclesLinkedNode *vehicle = find_vehicle(
         collision->vehicles, 
-        row->vehicle_id, 
-        row->purpose
+        row->vehicle_id
     );
 
     if (vehicle == NULL) {

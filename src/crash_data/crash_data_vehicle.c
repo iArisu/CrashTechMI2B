@@ -6,6 +6,10 @@
 #include <string.h>
 
 
+
+/* ========= PUBLIC IMPLEMENTAITON ========= */
+
+
 VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const char *vehicle_id, TravelPurpose purpose) {
     if (vehicle_id == NULL) {
         fprintf(stderr, "add_vehicle: vehicle_id est NULL.\n");
@@ -14,7 +18,6 @@ VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const char *vehicle_id
 
     VehiclesLinkedNode *vehicle = malloc(sizeof(VehiclesLinkedNode));
     if (vehicle == NULL) {
-        // Panic: we just had an allocation failure.
         fprintf(stderr, "add_vehicle: erreur d'allocation.\n");
         exit(EXIT_FAILURE);
     }
@@ -24,7 +27,6 @@ VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const char *vehicle_id
     vehicle->vehicle_id = strdup(vehicle_id);
     
     if (vehicle->vehicle_id == NULL) {
-        // Panic: we just had an allocation failure.
         fprintf(stderr, "add_vehicle: erreur d'allocation pour vehicle_id.\n");
         exit(EXIT_FAILURE);
     }
@@ -35,11 +37,10 @@ VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const char *vehicle_id
     return vehicle;
 }
 
-VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, const char *vehicle_id, TravelPurpose purpose) {
+VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, const char *vehicle_id) {
     VehiclesLinkedNode *iter = list;
     while (iter != NULL) {
-        // Note: vehicle_id is supposed to be unique, yet we might aswell still compare purposes
-        if (strcmp(iter->vehicle_id, vehicle_id) == 0 && iter->purpose == purpose) {
+        if (strcmp(iter->vehicle_id, vehicle_id) == 0) {
             return iter;
         }
         iter = iter->next;

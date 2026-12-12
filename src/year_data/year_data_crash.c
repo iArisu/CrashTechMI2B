@@ -43,15 +43,16 @@ YearDataBucket *load_crashes_by_year(FILE *file, int *failed) {
     while (read_crash_row(file, &row, failed)) {
         int index = (int)row.year - START_YEAR;
         if (index < 0 || index >= NUM_YEARS) {
-            // throw error?
+            free_crash_row(&row);
             continue;
         }
 
         bucket->years[index] = insert_crash(bucket->years[index], row);
+        free_crash_row(&row);
     }
 
     if (ferror(file) || !feof(file)) {
-        fprintf(stderr, "load_crashes_by_year: erreur lors du chargement des crashs (FILE *cassé).\n");
+        fprintf(stderr, "load_crashes_by_year: erreur lors du chargement des accidents (FILE * cassé).\n");
         exit(EXIT_FAILURE);
     }
 

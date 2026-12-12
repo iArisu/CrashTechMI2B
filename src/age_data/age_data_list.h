@@ -65,7 +65,7 @@ AgeDataNode *age_data_load(FILE *file, int *failed);
 void age_data_free(AgeDataNode *list);
 
 /**
- * Finds a specific node, by it's matching age.
+ * Finds a node by age.
  * 
  * @note Passing NULL yields NULL.
  *       If the age is not found, yields NULL.
