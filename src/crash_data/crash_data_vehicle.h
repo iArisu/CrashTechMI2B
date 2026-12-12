@@ -14,7 +14,7 @@ typedef struct VehiclesLinkedNode_s {
     struct VehiclesLinkedNode_s *next;
     
     InjuredLinkedNode *victims;
-    VehicleId vehicle_id;
+    char *vehicle_id;
     TravelPurpose purpose;
 } VehiclesLinkedNode;
 
@@ -22,10 +22,11 @@ typedef struct VehiclesLinkedNode_s {
  * Adds a vehicle and returns it.
  * The returned value is both the new list's head and the added vehicle.
  */
-VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const VehicleId vehicle_id, int8_t purpose);
+VehiclesLinkedNode *add_vehicle(VehiclesLinkedNode *list, const char *vehicle_id, TravelPurpose purpose);
 
 /**
  * Finds (or adds) a vehicle and returns it.
  */
-VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, const VehicleId vehicle_id, int8_t purpose);
+VehiclesLinkedNode *find_vehicle(VehiclesLinkedNode *list, const char *vehicle_id, TravelPurpose purpose);
+
 void free_crash_vehicle_list(VehiclesLinkedNode *list);

@@ -8,10 +8,14 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 
 
 /* ========= PRIVATE DEFINITIONS ========= */
+
+#define HEADER_LINE "year;collision_id;vehicle_id;location;user_type;severity;gender;birth_year;purpose"
+#define HEADER_LINE_LENGTH 82
 
 /**
  * Returns true on success, false on fail.
@@ -31,8 +35,8 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
     
     // Parses the file line by line.
     while (fgets(buffer, sizeof(buffer), file) != NULL) {
-        if (strcmp(buffer, "year;collision_id;vehicle_id;location;user_type;severity;gender;birth_year;purpose") == 0) {
-            // Skip the header line.
+        // Check if buffer starts with the header line, if so skip it.
+        if (strncmp(buffer, HEADER_LINE, HEADER_LINE_LENGTH) == 0) {
             continue;
         }
 
@@ -55,6 +59,22 @@ bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed) {
 
 
 
+
+int16_t user_age(const CarCrashCSVRow *row) {
+    if (row == NULL) return -1;
+    if (row->year == 0 || row->birth_year == 0 || row->year < row->birth_year) return -1;
+
+    const int64_t age = (int64_t)row->year - (int64_t)row->birth_year;
+
+    if (age < INT16_MIN || age > INT16_MAX) {
+        return -1;
+    }
+
+    return (int16_t)age;
+}
+
+
+
 /* ========= PRIVATE IMPLEMENTATION ========= */
 
 static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out) {
@@ -72,7 +92,8 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
 
     // special case, the actual value is stored here
     // it's the third field, i = 2
-    VehicleId vehicle_id = {0};
+    size_t vehicle_id_start = 0;
+    size_t vehicle_id_end = 0;
 
     for (int i = 0; i < 9; i++) {
         // consume headline spaces **just in case**
@@ -86,16 +107,19 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
         if (i == 2) {
             // Parse a vehicle id (special case).
 
-            int64_t buffer_idx = 0;
-
             // special case for possibly alpha-numeric vehicle id
             while (off < read && (isalnum((unsigned char)line[off]) || line[off] == '-')) {
-                vehicle_id[buffer_idx++] = line[off++];
-                if (buffer_idx == sizeof(vehicle_id)) {
-                    // out of bounds
-                    return false;
+                if (vehicle_id_start == 0) {
+                    vehicle_id_start = off;
                 }
-                vehicle_id[buffer_idx] = '\0';
+
+                vehicle_id_end = ++off;
+            }
+
+            if (vehicle_id_start == 0
+                || vehicle_id_end == 0
+                || vehicle_id_start >= vehicle_id_end) {
+                return false; // malformed, no vehicle id found
             }
         } else {
             // Parse a normal int value.
@@ -161,8 +185,16 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
     // Fill collision_id, it's valid.
     out->collision_id   = (uint32_t)fields[1];
 
-    // vehicle_id is always valid.
-    memcpy(out->vehicle_id, vehicle_id, sizeof(vehicle_id));
+    // Dupe the vehicle_id string, it's valid.
+    size_t vhid_length = vehicle_id_end - vehicle_id_start;
+    out->vehicle_id = malloc(vhid_length + 1); // +1 for null terminator
+    if (out->vehicle_id == NULL) {
+        fprintf(stderr, "parse_line: Erreur d'allocation mémoire pour vehicle_id\n");
+        exit(EXIT_FAILURE);
+    }
+
+    memcpy(out->vehicle_id, vehicle_id_start + line, vhid_length);
+    out->vehicle_id[vhid_length] = '\0'; // null-terminate
 
 
     // location
@@ -219,4 +251,3 @@ static bool parse_line(const char *line, const size_t read, CarCrashCSVRow *out)
 
     return true;
 }
-

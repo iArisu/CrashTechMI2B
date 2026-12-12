@@ -78,10 +78,7 @@ int main_year_data(FILE *file) {
             break;
         }
 
-
-
         free_severity_report(severity);
-        free_bonus(display_bonus);
     }
 
     free_crashes_by_year(bucket);

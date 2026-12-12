@@ -4,7 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
+
+
 
 InjuredLinkedNode *add_injured(
     InjuredLinkedNode *list,
@@ -14,19 +15,11 @@ InjuredLinkedNode *add_injured(
     UserLocation location,
     CrashSeverity severity
 ) {
-    errno = 0;
     InjuredLinkedNode *node = malloc(sizeof(InjuredLinkedNode));
 
     if (node == NULL) {
         // Panic: we just had an allocation failure.
-        // Show meaningful error messages and exit.
-
         fprintf(stderr, "add_injured: erreur d'allocation.\n");
-
-        // malloc supports libc's error code
-        if (errno != 0) {
-            fprintf(stderr, "Motif libc: %s\n", strerror(errno));
-        }
 
         // Quit (failure).
         exit(EXIT_FAILURE);

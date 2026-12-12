@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 
 #include "load.h"
 
@@ -14,7 +13,6 @@
 /* ========= PRIVATE DEFINITIONS ========= */
 
 static AgeDataNode *age_data_create_node(int16_t age);
-static int16_t user_age(const CarCrashCSVRow *row);
 static void append_row_to_counts(AgeDataNode* node, const CarCrashCSVRow *row);
 
 /**
@@ -130,18 +128,10 @@ int age_data_count_number(const AgeDataNode *node, const StatFilter filter) {
 /* ========= PRIVATE IMPLEMENTATION ========= */
 
 static AgeDataNode *age_data_create_node(const int16_t age) {
-    errno = 0;
     AgeDataNode *node = calloc(1, sizeof(AgeDataNode));
     if (node == NULL) {
         // Panic: we just had an allocation failure.
-        // Show meaningful error messages and exit.
-
         fprintf(stderr, "age_data_create_node: erreur d'allocation.\n");
-
-        // malloc supports libc's error code
-        if (errno != 0) {
-            fprintf(stderr, "Motif libc: %s\n", strerror(errno));
-        }
         exit(EXIT_FAILURE);
     }
 
@@ -170,21 +160,6 @@ static void append_row_to_counts(AgeDataNode* node, const CarCrashCSVRow *row) {
         case USER_TYPE_PEDESTRIAN:  info->pedestrian_count++; break;
     }
 }
-
-static int16_t user_age(const CarCrashCSVRow *row) {
-    assert(row != NULL);
-
-    if (row->year == 0 || row->birth_year == 0) return -1;
-
-    const int64_t age = (int64_t)row->year - (int64_t)row->birth_year;
-
-    if (age < INT16_MIN || age > INT16_MAX) {
-        return -1;
-    }
-
-    return (int16_t)age;
-}
-
 
 
 static int age_data_count(const GenderStatistics *stats, const StatFilter filter) {

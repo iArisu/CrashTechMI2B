@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 
 
 /* ========= PRIVATE DEFINITIONS ========= */
@@ -148,18 +147,10 @@ static CrashDataAVL *avl_find_or_create_node(CrashDataAVL *avl, int8_t *h, uint6
     if (h == NULL) return avl;
 
     if (avl == NULL) {
-        errno = 0;
         CrashDataAVL *const new_node = malloc(sizeof(CrashDataAVL));
         if (!new_node) {
             // Panic: we just had an allocation failure.
-            // Show meaningful error messages and exit.
-
             fprintf(stderr, "avl_find_or_create_node: erreur d'allocation.\n");
-
-            // malloc supports libc's error code
-            if (errno != 0) {
-                fprintf(stderr, "Motif libc: %s\n", strerror(errno));
-            }
             exit(EXIT_FAILURE);
         }
 
@@ -309,16 +300,10 @@ static CrashDataAVL *avl_insert(CrashDataAVL *avl, const CarCrashCSVRow *row) {
         ));
     }
 
-    int64_t age = (row->year > 0 && row->birth_year > 0) ? 
-        (int64_t)row->year - (int64_t)row->birth_year : -1;
-
-    if (age < 0 || age > UINT8_MAX) {
-        age = -1; // define overflow
-    }
 
     vehicle->victims = add_injured(
         vehicle->victims,
-        (int16_t)age,
+        user_age(row),
         row->user_type,
         row->gender, 
         row->location,

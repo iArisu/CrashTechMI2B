@@ -91,6 +91,8 @@ int main(int argc, char *argv[]) {
     fprintf(stderr, "Mode invalide: \"%s\"!\n", stat_mode ? stat_mode : "(null)");
     fprintf(stderr, "Seuls YEAR_DATA, AGE_DATA, CRASH_DATA et PLACE_DU_MORT sont reconnus.\n");
 
+    fclose(file); // close the file before exiting
+
     // Quit (failure).
     return EXIT_FAILURE;
 }

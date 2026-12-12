@@ -4,27 +4,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 
-/**
- * The maximum length of a vehicle's id.
- * 6 characters + 1 for the null terminator.
- * 
- * It is arbitrary.
- */
-#define VEHICLE_ID_MAX 7
 
-/**
- * This type represents a vehicle's id (akin to a license plate).
- * 
- * It is unclear whether the VehicleId is supposed to be an int or 
- * a string.
- * 
- * In all the concrete examples, it was an int. Though, it was
- * shown as alpha-numeric on paper.
- *
- * We will admit it to be up to 6 chars (+1 for 0-terminator).
- * Also, being 7 bytes allows to pack VehiclesLinkedNode.
- */
-typedef char VehicleId[VEHICLE_ID_MAX];
 
 /**
  * Represent's a victim's location inside the vehicle.
@@ -134,7 +114,7 @@ typedef struct CarCrashCSVRow_s {
     uint32_t collision_id;
     
     /** Alpha-numeric identifier of the vehicle. */
-    VehicleId vehicle_id;
+    char *vehicle_id;
 
     /** Victim's location inside the vehicle. */
     UserLocation location;
@@ -173,3 +153,9 @@ typedef struct CarCrashCSVRow_s {
  * of the actual file state (e.g. end-of-file or start-of-file).
  */
 bool read_crash_row(FILE *file, CarCrashCSVRow *out, int *failed);
+
+
+/**
+ * Returns the age of the user in the given row, or -1 if it cannot be computed.
+ */
+int16_t user_age(const CarCrashCSVRow *row);
