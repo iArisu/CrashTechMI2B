@@ -108,7 +108,7 @@ static bool handle_ask_int(void *instance, const KeyEvent *event, ModalContext *
         case KEY_CHAR: {
             const char c = event->payload.key;
             if ((data->buffer_fill == 0 && c == '-') || (unsigned char)(c - '0') <= 9) {
-                if (data->buffer_fill == BUFFER_SIZE) {
+                if (data->buffer_fill == BUFFER_SIZE - 1) {
                     modal_set_error(ctx, "Nombre trop grand !");
                 } else {
                     data->buffer[data->buffer_fill++] = c;
