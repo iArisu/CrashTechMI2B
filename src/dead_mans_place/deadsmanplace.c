@@ -65,7 +65,7 @@ int main_dead_mans_place(FILE *file) {
             },
             &data,
             &count_dead_mans_place_render
-        ) != ACTION_EXIT) {
+        ) == ACTION_EXIT) {
             break;
         }
     }

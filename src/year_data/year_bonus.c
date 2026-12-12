@@ -1,100 +1,212 @@
-#include "init_bonus.h"
 #include "year_bonus.h"
-#include "year_data/statistics_year.h"
 
+#include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-yearBonus* bonusAcc(YearDataBucket* bucket, int16_t y1,yearBonus* bonus) {
-    // find the year with the most crashs
-    if(count_crashes(bucket, y1) > bonus->Acc->worst->number){
-        bonus->Acc->worst->year = y1;
-        bonus->Acc->worst->number = count_crashes(bucket, y1);
-    }
-    // find the year with the least crashs
-    else if(count_crashes(bucket, y1) < bonus->Acc->best->number){
-        bonus->Acc->best->year = y1;
-        bonus->Acc->best->number = count_crashes(bucket, y1);
-    }
-    return bonus;
-}
-
-yearBonus* bonusDeath(YearDataBucket* bucket, int16_t y1, yearBonus* bonus){
-    SeverityReport current = get_severity_report(bucket, y1);
-    // find the year with the most deaths
-    if (current.killed > bonus->Death->worst->number){
-        bonus->Death->worst->year = y1;
-        bonus->Death->worst->number = current.killed;
-    }
-    // find the year with the least deaths
-    else if(current.killed < bonus->Death->worst->number){
-        bonus->Death->best->year = y1;
-        bonus->Death->best->number = current.killed;
-    }
-    return bonus;
-}
-
-yearBonus* bonusUnharmed(YearDataBucket* bucket, int16_t y2, yearBonus* bonus){
-    SeverityReport current = get_severity_report(bucket, y2);
-    // find the year with the smallest number of unharmed
-    if (current.unharmed < bonus->Unharmed->worst->number){
-        bonus->Unharmed->worst->year = y2;
-        bonus->Unharmed->worst->number = current.unharmed;
-    }
-    // find the year with the biggest number of unharmed
-    else if(current.unharmed > bonus->Unharmed->worst->number){
-        bonus->Unharmed->best->year = y2;
-        bonus->Unharmed->best->number = current.unharmed;
-    }
-    return bonus;
-}
-
-yearBonus* bonusSlight(YearDataBucket* bucket, int16_t y3, yearBonus* bonus){
-    SeverityReport current = get_severity_report(bucket, y3);
-    // find the year with the biggest number of slightly harmed person
-    if (current.slightly_injured > bonus->SlightlyH->worst->number){
-        bonus->SlightlyH->worst->year = y3;
-        bonus->SlightlyH->worst->number = current.slightly_injured;
-    }
-    // find the year with the smallest number of slightly harmed person
-    else if(current.slightly_injured < bonus->SlightlyH->worst->number){
-        bonus->SlightlyH->best->year = y3;
-        bonus->SlightlyH->best->number = current.slightly_injured;
-    }
-    return bonus;
-}
-
-yearBonus* bonusSeverely(YearDataBucket* bucket, int16_t y4, yearBonus* bonus){
-    SeverityReport current = get_severity_report(bucket, y4);
-    // find the year with the biggest number of severely injured person
-    if (current.seriously_injured > bonus->SeverelyH->worst->year){
-        bonus->SeverelyH->worst->year = y4;
-        bonus->SeverelyH->worst->number = current.seriously_injured;
-    }
-    // find the year with the smallest of severely injured person
-    else if(current.seriously_injured < bonus->SlightlyH->worst->year){
-        bonus->SeverelyH->best->year = y4;
-        bonus->SeverelyH->best->number = current.seriously_injured;
-    }
-    return bonus;
-}
+#include "year_data_crash.h"
+#include "year_statistics.h"
 
 
-yearBonus* createBonus(YearDataBucket *bucket) {
-    yearBonus* Bonus = malloc(sizeof(yearBonus));
-    if (Bonus == NULL){
-        printf("ERREUR\n");
+/* ========= PRIVATE DEFINITIONS ========= */
+
+/**
+ * A sentinel value to indicate that a year has not been set yet.
+ */
+#define YEAR_NOT_SET -1
+
+/**
+ * Helper function to replace the highest year if the new 
+ * number is higher than the current highest.
+ */
+static void replaceHighestIfHigher(Extrem *extrem, int16_t year, int number);
+
+/**
+ * Helper function to replace the lowest year if the new
+ * number is lower than the current lowest.
+ */
+static void replaceLowestIfLower(Extrem *extrem, int16_t year, int number);
+
+
+
+/**
+ * Helper function to account for the extremum crash count for a given year.
+ * This is essentially O(n) extremum searching.
+ */
+static void account_extremum_crash(YearBonus* bonus, int16_t year, const SeverityReport *year_report);
+
+/**
+ * Helper function to account for the extremum deaths count for a given year.
+ * This is essentially O(n) extremum searching.
+ */
+static void account_extremum_deaths(YearBonus* bonus, int16_t year, const SeverityReport *year_report);
+
+/**
+ * Helper function to account for the extremum unharmed count for a given year.
+ * This is essentially O(n) extremum searching.
+ */
+static void account_extremum_unharmed(YearBonus* bonus, int16_t year, const SeverityReport *year_report);
+
+/**
+ * Helper function to account for the extremum slightly harmed count for a given year.
+ * This is essentially O(n) extremum searching.
+ */
+static void account_extremum_slightly_harmed(YearBonus* bonus, int16_t year, const SeverityReport *year_report);
+
+/**
+ * Helper function to account for the extremum severely harmed count for a given year.
+ * This is essentially O(n) extremum searching.
+ */
+static void account_extremum_severely_harmed(YearBonus* bonus, int16_t year, const SeverityReport *year_report);
+
+
+
+
+
+/* ========= PUBLIC IMPLEMENTATION ========= */
+
+YearBonus *bonus_initialize(YearDataBucket *bucket) {
+    if (bucket == NULL) {
+        fprintf(stderr, "bonus_initialize: bucket is NULL\n");
         exit(EXIT_FAILURE);
     }
-    Bonus = initBonus(bucket);
-    //search the worst and best year
-    for(int16_t i = 1; i < NUM_YEARS; i++) {
-        Bonus = bonusAcc(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusDeath(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusUnharmed(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusSlight(bucket, START_YEAR+i, Bonus);
-        Bonus = bonusSeverely(bucket, START_YEAR+i, Bonus);
+
+    /* zero-initialize the bonus structure */
+    YearBonus *bonus = calloc(1, sizeof(YearBonus));
+    
+    if (bonus == NULL) {
+        fprintf(stderr, "bonus_initialize: Erreur d'allocation mémoire pour yearBonus\n");
+        exit(EXIT_FAILURE);
     }
-    return Bonus;
+
+    bonus->crashes = (Extrem) {
+        .higest_year.year = YEAR_NOT_SET,
+        .lowest_year.year = YEAR_NOT_SET,
+    };
+
+    bonus->deaths = (Extrem) {
+        .higest_year.year = YEAR_NOT_SET,
+        .lowest_year.year = YEAR_NOT_SET,
+    };
+
+    bonus->slightly_injured = (Extrem) {
+        .higest_year.year = YEAR_NOT_SET,
+        .lowest_year.year = YEAR_NOT_SET,
+    };
+
+    bonus->severely_injured = (Extrem) {
+        .higest_year.year = YEAR_NOT_SET,
+        .lowest_year.year = YEAR_NOT_SET,
+    };
+
+    bonus->unharmed = (Extrem) {
+        .higest_year.year = YEAR_NOT_SET,
+        .lowest_year.year = YEAR_NOT_SET,
+    };
+
+
+    // Search the higest_year and lowest_year year
+    // END_YEAR is included (<=)
+    for (int16_t year = START_YEAR; year <= END_YEAR; year++) {
+        SeverityReport *report = get_severity_report(bucket, year);
+
+        account_extremum_crash(bonus, year, report);
+
+        account_extremum_deaths(bonus, year, report);
+        account_extremum_unharmed(bonus, year, report);
+        account_extremum_slightly_harmed(bonus, year, report);
+        account_extremum_severely_harmed(bonus, year, report);
+
+        free_severity_report(report);
+    }
+    return bonus;
 }
+
+
+void bonus_free(YearBonus *bonus) {
+    if (bonus != NULL) {
+        free(bonus);
+    }
+}
+
+
+
+/* ========= PRIVATE IMPLEMENTATION ========= */
+
+
+static void replaceHighestIfHigher(Extrem *extrem, int16_t year, int number) {
+    assert(extrem != NULL);
+
+    if (extrem->higest_year.year == YEAR_NOT_SET || number > extrem->higest_year.number) {
+        extrem->higest_year.year = year;
+        extrem->higest_year.number = number;
+    }
+}
+
+static void replaceLowestIfLower(Extrem *extrem, int16_t year, int number) {
+    assert(extrem != NULL);
+
+    if (extrem->lowest_year.year == YEAR_NOT_SET || number < extrem->lowest_year.number) {
+        extrem->lowest_year.year = year;
+        extrem->lowest_year.number = number;
+    }
+}
+
+
+
+static void account_extremum_crash(YearBonus *bonus, int16_t year, const SeverityReport *year_report) {
+    assert(bonus != NULL);
+    assert(year_report != NULL);
+
+    // find the year with the most crashs
+    replaceHighestIfHigher(&bonus->crashes, year, year_report->total_unique_collisions);
+
+    // find the year with the least crashs
+    replaceLowestIfLower(&bonus->crashes, year, year_report->total_unique_collisions);
+}
+
+static void account_extremum_deaths(YearBonus *bonus, int16_t year, const SeverityReport *year_report) {
+    assert(bonus != NULL);
+    assert(year_report != NULL);
+
+    // find the year with the most deaths
+    replaceHighestIfHigher(&bonus->deaths, year, year_report->killed);
+
+    // find the year with the least deaths
+    replaceLowestIfLower(&bonus->deaths, year, year_report->killed);
+}
+
+static void account_extremum_unharmed(YearBonus *bonus, int16_t year, const SeverityReport *year_report) {
+    assert(bonus != NULL);
+    assert(year_report != NULL);
+
+    // find the year with the highest number of unharmed
+    replaceHighestIfHigher(&bonus->unharmed, year, year_report->unharmed);
+
+    // find the year with the lowest number of unharmed
+    replaceLowestIfLower(&bonus->unharmed, year, year_report->unharmed);
+}
+
+static void account_extremum_slightly_harmed(YearBonus *bonus, int16_t year, const SeverityReport *year_report) {
+    assert(bonus != NULL);
+    assert(year_report != NULL);
+
+    // find the year with the biggest number of slightly harmed person
+    replaceHighestIfHigher(&bonus->slightly_injured, year, year_report->slightly_injured);
+
+    // find the year with the smallest number of slightly harmed person
+    replaceLowestIfLower(&bonus->slightly_injured, year, year_report->slightly_injured);
+}
+
+static void account_extremum_severely_harmed(YearBonus *bonus, int16_t year, const SeverityReport *year_report) {
+    assert(bonus != NULL);
+    assert(year_report != NULL);
+
+    // find the year with the biggest number of severely injured person
+    replaceHighestIfHigher(&bonus->severely_injured, year, year_report->severely_injured);
+
+    // find the year with the smallest of severely injured person
+    replaceLowestIfLower(&bonus->severely_injured, year, year_report->severely_injured);
+}
+

@@ -159,9 +159,9 @@ static void append_row_to_counts(AgeDataNode* node, const CarCrashCSVRow *row) {
     }
 
     switch (row->user_type) {
-        case USER_TYPE_DRIVER:          info->driver_count++;     break;
-        case USER_TYPE_PASSENGER:       info->passenger_count++;  break;
-        case USER_LOCATION_PEDESTRIAN:  info->pedestrian_count++; break;
+        case USER_TYPE_DRIVER:      info->driver_count++;     break;
+        case USER_TYPE_PASSENGER:   info->passenger_count++;  break;
+        case USER_TYPE_PEDESTRIAN:  info->pedestrian_count++; break;
     }
 }
 
